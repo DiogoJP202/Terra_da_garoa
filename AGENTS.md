@@ -1,0 +1,94 @@
+# Instruções para agentes de desenvolvimento
+
+Fonte única das regras do projeto, para pessoas e agentes. O [CLAUDE.md](CLAUDE.md) importa este arquivo.
+
+## Contexto
+
+Terra da Garoa é um survival horror autoral com estética PSX, feito como TCC por uma equipe pequena. Está em pré-produção: **nenhum sistema de gameplay existe ainda**. Consulte o estado em [GAMEPLAY_SYSTEMS](Docs/GAMEPLAY_SYSTEMS.md) e a fase atual em [ROADMAP](Docs/ROADMAP.md).
+
+O desenvolvedor responsável precisa conseguir manter e explicar todo o código sem depender de IA. Explique decisões e trade-offs, avance em etapas pequenas e não gere grandes volumes de código sem dizer para que servem.
+
+## Decisões confirmadas
+
+- Unreal Engine 5.7.4, um módulo C++, projeto Blank.
+- C++ para regras e contratos; Blueprints derivados para configuração e apresentação.
+- Um único sistema de combate para qualquer câmera.
+- Referência de desempenho: GPU integrada.
+
+Perspectiva, mecânica central, sanidade, escritório mental e finais **estão em aberto**. Não os trate como requisitos. Detalhes em [DECISIONS](Docs/DECISIONS.md).
+
+## Comandos validados
+
+Execute na raiz do projeto. Os scripts localizam a engine pelo parâmetro `-EngineRoot`, pela variável `TDG_UE_ROOT` ou pelo registro do Windows.
+
+| Comando | Uso |
+|---|---|
+| `.\Scripts\Test-Environment.ps1` | Diagnóstico somente leitura |
+| `.\Scripts\Update-ProjectFiles.ps1` | Solution; após clonar ou criar, mover ou remover arquivos C++ |
+| `.\Scripts\Build-Project.ps1` | Target Editor. Exige o editor fechado |
+| `.\Scripts\Build-Project.ps1 -Target Game` | Executável do jogo |
+| `.\Scripts\Invoke-Tests.ps1` | Testes automatizados |
+| `.\Scripts\Open-Editor.ps1` | Abre o projeto |
+
+Só acrescente comandos a esta tabela depois de executá-los com sucesso.
+
+## Regras de implementação
+
+- Separe input, movimento, câmera, interação, combate e interface. Uma porta não sabe qual câmera está ativa.
+- Não concentre lógica no personagem nem no GameMode.
+- Prefira eventos a `Tick`. Não faça buscas globais recorrentes por atores.
+- Evite referências rígidas a assets em C++. Exponha a propriedade e configure no Blueprint ou em Data Asset.
+- Valores ajustáveis ficam em propriedades ou Data Assets, não no meio do código.
+- Não crie abstração sem dois casos reais de uso.
+- Não adicione plugin, módulo ou framework sem registrar o motivo em [DECISIONS](Docs/DECISIONS.md).
+- Não crie pastas vazias nem código para fases futuras.
+
+## Convenções
+
+- Identificadores em inglês. Comentários, documentação e commits em português.
+- Classes C++ com `TDG` após o prefixo da Unreal: `ATDGCameraZone`, `UTDGInteractionComponent`, `ITDGInteractable`.
+- Pastas por feature dentro do módulo. Includes partem da raiz dele: `#include "Camera/TDGCameraZone.h"`.
+- Log com `UE_LOG(LogTDG, ...)`.
+- Comentários explicam o motivo, não repetem o código.
+- Nomes de assets em [ART_PIPELINE](Docs/ART_PIPELINE.md).
+- Scripts `.ps1` e `.psm1` em **UTF-8 com BOM**, compatíveis com Windows PowerShell 5.1 e sem caminhos fixos.
+
+## Testes e conclusão
+
+Antes de dizer que algo funciona, compile os dois targets e rode os testes. Relate o que foi de fato executado e diferencie: implementado e validado, implementado e não validado, planejado, bloqueado, aguardando decisão. Procedimentos em [TESTING](Docs/TESTING.md).
+
+## Versionamento
+
+- `main` sempre compila e abre. Trabalhe em branches curtas: `feat/`, `proto/`, `art/`, `fix/`, `docs/`.
+- Commits pequenos, no formato `tipo: descrição`. Tipos: `feat`, `fix`, `proto`, `art`, `docs`, `chore`, `test`, `refactor`.
+- Checkpoints estáveis recebem tag `vX.Y.Z` e entrada no [CHANGELOG](CHANGELOG.md).
+- Sem autorização explícita, não faça push, force push, reset destrutivo, exclusão de branches nem publicação do repositório.
+- Verifique `git status` antes de mudar algo e preserve alterações que não são suas.
+
+### Arquivos binários
+
+- `.uasset` e `.umap` ficam no Git LFS e **não aceitam merge**. Em conflito, uma das versões é perdida.
+- Cada mapa e Blueprint tem um dono por vez. Combine com a equipe antes de editar.
+- Mova e renomeie assets pelo Content Browser, nunca pelo Explorer, para preservar referências.
+- Quando o remoto existir: acrescente `lockable` a `*.uasset` e `*.umap` no `.gitattributes` e use `git lfs lock <arquivo>`. Antes disso, o atributo deixaria os arquivos presos em somente leitura.
+
+### Recuperação
+
+- Ver uma versão antiga de um arquivo: `git restore --source=<commit> -- <arquivo>`, com o editor fechado.
+- Desfazer um commit já compartilhado: `git revert <commit>`.
+- Backup: ainda não há remoto. Copie a pasta do projeto, incluindo `.git`, para outro disco.
+
+## Restrições técnicas
+
+- Windows com limite de 260 caracteres por caminho: mantenha nomes curtos.
+- Não altere configurações de renderização sem medir. Mudanças em `r.Substrate`, `r.AllowStaticLighting` e `r.ForwardShading` recompilam shaders.
+- Nunca versione tokens ou credenciais. O template da Unreal gera um token em `DefaultEngine.ini` quando o plugin AndroidFileServer está ativo; ele está desligado neste projeto.
+
+## Erros conhecidos
+
+| Sintoma | Causa | Solução |
+|---|---|---|
+| Compilação recusada com o editor aberto | O editor mantém as DLLs em uso | Feche o editor, ou use Live Coding (Ctrl+Alt+F11) para mudanças em `.cpp` |
+| Script encontra a pasta da Unreal, mas a recusa | Sobras de instalação antiga em `Program Files` | Defina `TDG_UE_ROOT` com a instalação correta |
+| Acentos quebrados ou erro de sintaxe em script | Arquivo salvo sem BOM | Salve como UTF-8 com BOM |
+| Mapa ou asset com cerca de 130 bytes que não abre | Git LFS inativo ao clonar | `git lfs install` e depois `git lfs pull` |
