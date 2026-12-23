@@ -1,0 +1,44 @@
+# Gerados pela Unreal (recriados por build, editor ou cook)
+/Binaries/
+/Intermediate/
+/Saved/
+/DerivedDataCache/
+
+# Pacotes produzidos por Scripts/. Atenção: /Build/ (sem "s") é da Unreal e
+# guarda ícones e recursos de plataforma, então NÃO deve ser ignorado.
+/Builds/
+
+# Plugins do projeto: ignora só o que é gerado.
+# Se um plugin for distribuído sem código-fonte, os binários dele são
+# necessários: adicione uma exceção, por exemplo  !/Plugins/NomeDoPlugin/Binaries/
+/Plugins/*/Binaries/
+/Plugins/*/Intermediate/
+
+# Ferramenta pessoal de IDE (opcional no .uproject). Cada programador instala a sua.
+/Plugins/VisualStudioTools/
+
+# Áreas pessoais do editor
+/Content/Developers/
+/Content/Collections/
+
+# IDEs e solution (gerada por Scripts/Update-ProjectFiles.ps1)
+/.vs/
+/.vscode/
+/.idea/
+*.sln
+*.slnx
+*.code-workspace
+*.VC.db
+*.opensdf
+*.sdf
+*.suo
+*.user
+
+# Backups do Blender
+*.blend[0-9]*
+
+# Sistema operacional e configurações locais
+Thumbs.db
+desktop.ini
+.DS_Store
+/.claude/settings.local.json
