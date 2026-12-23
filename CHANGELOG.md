@@ -4,7 +4,24 @@ Formato inspirado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/)
 
 ## [Não lançado]
 
-Nada ainda.
+Fase 1: protótipo de câmera e movimentação. Aguarda playtest.
+
+### Adicionado
+
+- Mapa `L_Prototype_Camera` em geometria simples, com sete zonas de câmera, duas portas e um interruptor.
+- Movimento de tanque e relativo à câmera, com trava de direção nos cortes.
+- Câmera por zonas e câmera de terceira pessoa, alternáveis sem reiniciar.
+- Interação por proximidade e direção do personagem, independente da câmera.
+- Registro automático de playtest em CSV, sem dados pessoais.
+- Modo de medição de desempenho (`-TDGBench`).
+- Script `New-Package.ps1` e guia de leitura do código.
+
+### Alterado
+
+- Mapa padrão: de `L_Dev_Startup` para `L_Prototype_Camera`.
+- Jogo passa a usar a resolução nativa em Windows com escala de tela.
+- Renderer: Forward, sem Lumen, sem sombras virtuais, sem Substrate e sem antialiasing temporal, por medição ([D-006](Docs/DECISIONS.md)).
+- Testes rodam com passo de tempo fixo.
 
 ## v0.1.0 (23/12/2026)
 

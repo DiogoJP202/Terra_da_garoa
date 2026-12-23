@@ -54,6 +54,14 @@ Sufixos de textura: `_D` cor, `_N` normal, `_E` emissivo, `_M` máscara.
 
 Poucos materiais-base com instâncias. Dithering, redução de cores e pixelização pertencem ao pós-processamento e não devem ser pintados na textura. Transparência só quando necessária, por custo e por problemas de ordenação.
 
+## Iluminação
+
+A luz é dinâmica, sem lightmaps ([D-006](DECISIONS.md)).
+
+- Cada luz com sombra pode alcançar até três outras. Passou disso, a engine desliga a sombra de alguma e avisa em vermelho na tela. Desligue `Cast Shadows` nas de preenchimento.
+- Limite o raio de cada luz (`Attenuation Radius`) ao ambiente dela.
+- Não há reflexo em tempo real: evite materiais que dependam de espelhar a cena.
+
 ## Exportação do Blender
 
 1. Um arquivo `.blend` por asset ou família de assets.

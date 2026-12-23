@@ -18,6 +18,8 @@ Estados: `Aceita`, `Provisória`, `Aberta`, `Substituída`.
 | [D-010](#d-010-perspectiva-e-esquema-de-controle) | Perspectiva e controles | Aberta |
 | [D-011](#d-011-mecânica-central) | Mecânica central | Aberta |
 | [D-012](#d-012-sem-gameplay-ability-system-e-sem-gameplay-cameras) | Sem GAS e sem Gameplay Cameras | Aceita |
+| [D-013](#d-013-zona-de-câmera-com-duas-caixas) | Zona de câmera com duas caixas | Aceita |
+| [D-014](#d-014-resolução-nativa-em-telas-com-escala) | Resolução nativa em telas com escala | Aceita |
 
 ---
 
@@ -137,3 +139,19 @@ GPU em ms no pior de três enquadramentos, medianas de execuções repetidas na 
 - **Decisão:** componentes próprios e simples.
 - **Justificativa:** o escopo atual tem duas armas e poucos estados, e o Gameplay Cameras é experimental na 5.7.
 - **Consequências:** reavaliar o GAS se surgirem muitos efeitos temporários combinados.
+
+## D-013: Zona de câmera com duas caixas
+
+- **Data:** 23/12/2026
+- **Problema:** com uma caixa só, andar em cima da borda de uma zona dentro de outra alterna a câmera a cada passo.
+- **Alternativas:** tempo mínimo entre cortes, que atrasaria cortes legítimos.
+- **Decisão:** entrar pela caixa menor e sair pela maior, com folga de 30 cm.
+- **Consequências:** zonas vizinhas podem se sobrepor na folga, e portas precisam ficar fora dessa faixa. O teste `Prototype.MapSetup` verifica isso.
+
+## D-014: Resolução nativa em telas com escala
+
+- **Data:** 23/12/2026
+- **Problema:** com escala de 125% no Windows, comum em notebooks, o jogo em 1080p rodava em 1536x864 e a imagem era esticada.
+- **Decisão:** `bAllowHighDPIInGameMode=True`.
+- **Justificativa:** sem isso a medição usava outra resolução sem avisar, e o alinhamento de pixels do estilo PSX ficaria errado.
+- **Consequências:** textos de interface precisam escalar com a altura da tela.
