@@ -1,0 +1,83 @@
+// Terra da Garoa
+
+#pragma once
+
+#include "Tests/AutomationCommon.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+#include "Character/TDGCharacter.h"
+#include "Components/BoxComponent.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+
+inline constexpr EAutomationTestFlags TDGTestFlags =
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter;
+
+/**
+ * Mundo temporário com chão, para testar comportamento sem abrir um mapa. Os
+ * quadros avançam manualmente, então o resultado não depende da velocidade do PC.
+ */
+struct FTDGTestWorld : public FTestWorldWrapper
+{
+	static constexpr float FrameTime = 1.f / 60.f;
+
+	FTDGTestWorld()
+	{
+		CreateTestWorld(EWorldType::Game);
+		BeginPlayInTestWorld();
+		SpawnBlock(FVector(0, 0, -50), FVector(5000, 5000, 50));
+	}
+
+	/** Bloco sólido invisível. Extent é metade do tamanho. */
+	AActor* SpawnBlock(const FVector& Center, const FVector& Extent)
+	{
+		AActor* Actor = GetTestWorld()->SpawnActor<AActor>();
+		UBoxComponent* Box = NewObject<UBoxComponent>(Actor);
+		Box->SetBoxExtent(Extent);
+		Box->SetCollisionProfileName(TEXT("BlockAll"));
+		Actor->SetRootComponent(Box);
+		Box->RegisterComponent();
+		Actor->SetActorLocation(Center);
+		return Actor;
+	}
+
+	/** Cria personagem e controller já ligados um ao outro. */
+	template <typename TController = APlayerController>
+	ATDGCharacter* SpawnPlayer(const FVector& Location = FVector(0, 0, 90), float Yaw = 0.f)
+	{
+		ATDGCharacter* Character = GetTestWorld()->SpawnActor<ATDGCharacter>(Location, FRotator(0, Yaw, 0));
+		TController* Controller = GetTestWorld()->SpawnActor<TController>();
+
+		// Não há jogador local no mundo de teste. Sem isto, o CharacterMovement
+		// trataria o controller como remoto e não se moveria.
+		Controller->SetAsLocalPlayerController();
+		Controller->Possess(Character);
+		return Character;
+	}
+
+	void Advance(float Seconds)
+	{
+		for (int32 Frame = FMath::RoundToInt(Seconds / FrameTime); Frame > 0; --Frame)
+		{
+			TickTestWorld(FrameTime);
+		}
+	}
+};
+
+/**
+ * Os testes usam a classe C++ do controller, sem as teclas definidas no Blueprint.
+ * O erro que ele registra é correto no jogo e esperado aqui.
+ */
+inline void TDGExpectMissingInputAssets(FAutomationTestBase& Test)
+{
+	Test.AddExpectedError(TEXT("sem assets de input"), EAutomationExpectedErrorFlags::Contains, 0);
+}
+
+/** Diferença entre dois ângulos, sempre positiva e no menor sentido. */
+inline float TDGAngleBetween(float A, float B)
+{
+	return FMath::Abs(FMath::FindDeltaAngleDegrees(A, B));
+}
+
+#endif // WITH_DEV_AUTOMATION_TESTS

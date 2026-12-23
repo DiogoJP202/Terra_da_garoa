@@ -32,7 +32,10 @@ $log = Join-Path $report 'editor.log'
 # String única: a Unreal exige aspas só em volta do valor de cada opção.
 $arguments = "`"$($project.UProject)`" -ExecCmds=`"Automation RunTests $Filter;Quit`" " +
     "-TestExit=`"Automation Test Queue Empty`" -ReportExportPath=`"$report`" -abslog=`"$log`" " +
-    '-unattended -nopause -nosplash -nosound -nullrhi'
+    '-unattended -nopause -nosplash -nosound -nullrhi ' +
+    # Passo fixo de 1/60 s: o resultado não depende da velocidade do computador, e um
+    # percurso de 60 s no jogo termina em poucos segundos.
+    '-UseFixedTimeStep -FPS=60'
 
 Write-Host "Executando testes '$Filter'..."
 $process = Start-Process -FilePath (Join-Path $engine.Root 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe') -ArgumentList $arguments -PassThru -WindowStyle Hidden

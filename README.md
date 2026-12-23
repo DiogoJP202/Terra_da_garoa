@@ -2,7 +2,7 @@
 
 Survival horror autoral com estética PSX, desenvolvido como TCC de um curso de desenvolvimento de jogos. Nome provisório.
 
-**Fase atual:** pré-produção. A base técnica existe; nenhuma mecânica foi implementada. O próximo passo é o protótipo de câmera e movimentação.
+**Fase atual:** pré-produção. Existe um protótipo jogável de câmera e movimentação, em geometria simples, à espera de playtest. A perspectiva do jogo ainda não foi escolhida.
 
 ## Objetivos
 
@@ -61,8 +61,20 @@ Se a Unreal estiver em um local não detectado, defina a variável de ambiente `
 | `.\Scripts\Build-Project.ps1 -Target Game` | Compila o executável do jogo |
 | `.\Scripts\Open-Editor.ps1` | Abre o projeto |
 | `.\Scripts\Invoke-Tests.ps1` | Executa os testes automatizados |
+| `.\Scripts\New-Package.ps1` | Gera em `Builds/` uma versão que roda fora do editor |
 
-Ainda não há script de empacotamento. Ele está planejado para a Fase 1.
+## Jogar o protótipo
+
+Abra o projeto e aperte Play, ou execute um pacote gerado. O percurso vai da primeira sala até o interruptor da última.
+
+| Tecla | Ação |
+|---|---|
+| `WASD` | Andar |
+| `Shift` | Correr |
+| `E` | Interagir |
+| Mouse | Girar a câmera, só na opção C |
+| `1` `2` `3` | Trocar entre A (câmera fixa e tanque), B (câmera fixa e movimento pela tela) e C (terceira pessoa) |
+| `R` | Voltar ao início e medir de novo |
 
 ## Estrutura
 
@@ -82,6 +94,7 @@ Pastas de conteúdo nascem junto com o primeiro asset real. Experimentos ficam e
 |---|---|
 | [GAME_DESIGN](Docs/GAME_DESIGN.md) | Visão, hipóteses e questões em aberto |
 | [TECHNICAL_ARCHITECTURE](Docs/TECHNICAL_ARCHITECTURE.md) | Organização técnica e responsabilidades |
+| [CODE_GUIDE](Docs/CODE_GUIDE.md) | Por onde começar a ler o código |
 | [GAMEPLAY_SYSTEMS](Docs/GAMEPLAY_SYSTEMS.md) | Estado e regras de cada sistema |
 | [ART_PIPELINE](Docs/ART_PIPELINE.md) | Nomes, escala, exportação e importação |
 | [TESTING](Docs/TESTING.md) | Testes e playtests |

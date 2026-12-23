@@ -35,6 +35,8 @@ flowchart LR
 
 ## Fase 1: Câmera e movimentação
 
+> Implementada, aguardando playtest. Pendência: suporte a controle, que ficou para depois da escolha de perspectiva.
+
 - **Objetivo:** comparar as opções A, B e C e escolher o renderer.
 - **Depende de:** Fase 0.
 - **Entregáveis:** `L_Prototype_Camera`, personagem placeholder, câmera por zonas, interação de teste, medição de renderer e primeiro pacote Development.

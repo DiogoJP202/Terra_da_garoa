@@ -2,9 +2,9 @@
 
 ## Estado atual
 
-**Implementado:** módulo C++ `TerraDaGaroa` com a categoria de log `LogTDG`, dois testes de fumaça e o mapa `L_Dev_Startup`. Não existe nenhuma classe de gameplay.
+**Implementado na Fase 1:** movimento, câmera por zonas, câmera de terceira pessoa e interação de teste, no mapa `L_Prototype_Camera`. Aguarda playtest: a perspectiva definitiva continua aberta ([D-010](DECISIONS.md)).
 
-**Todo o restante deste documento é proposta para a Fase 1**, ainda não implementada.
+Para entender o código, comece pelo [guia de leitura](CODE_GUIDE.md).
 
 ## Princípios
 
@@ -23,31 +23,37 @@ As três opções do primeiro protótipo combinam **2 esquemas de movimento** co
 | B | Relativo à câmera | Fixa por zonas |
 | C | Relativo à câmera | Terceira pessoa |
 
-## Classes propostas
+## Classes
 
 ```mermaid
 flowchart LR
   Input[Enhanced Input] --> PC[ATDGPlayerController]
-  PC -- intenção --> Loco[UTDGLocomotionComponent]
+  PC -- intenção e ângulo da visão --> Loco[UTDGLocomotionComponent]
   Loco --> CMC[CharacterMovement]
   Zone[ATDGCameraZone] -- entrou / saiu --> Dir[UTDGCameraDirectorComponent]
-  Dir -- base de direção e OnCameraCut --> Loco
+  Dir -- OnCameraCut --> PC
   Dir --> VT[View Target]
+  Dir --> Follow[ATDGFollowCamera]
   PC -- interagir --> Int[UTDGInteractionComponent]
   Int -- ITDGInteractable --> Obj[Porta ou objeto]
-  Int -- OnFocusChanged --> UI[Widget]
+  HUD[ATDGPrototypeHUD] -. lê o alvo .-> Int
 ```
 
 | Peça | Vive em | Responsabilidade | Não faz |
 |---|---|---|---|
-| `ATDGPlayerController` | n/a | Traduz input em intenção; alterna A, B e C no teste | Mover o personagem |
-| `UTDGLocomotionComponent` | Personagem | Intenção + base de direção → movimento e rotação | Conhecer câmeras concretas |
+| `ATDGPlayerController` | n/a | Traduz input em intenção; repassa o corte ao personagem | Mover o personagem |
+| `UTDGLocomotionComponent` | Personagem | Intenção + ângulo da visão → movimento e rotação | Conhecer câmeras concretas |
 | `UTDGCameraDirectorComponent` | Controller | Escolhe a câmera ativa; emite `OnCameraCut` | Ler input |
 | `ATDGCameraZone` | Mapa | Volume com câmera associada e prioridade | Decidir a troca sozinho |
+| `ATDGFollowCamera` | Criada pelo diretor | Terceira pessoa com colisão de câmera | Ficar presa ao personagem |
 | `UTDGInteractionComponent` | Personagem | Seleciona o alvo por distância e direção do personagem | Usar o centro da tela |
 | `ITDGInteractable` | Objetos | Pode interagir? Qual texto? Execute | Conhecer o jogador concreto |
 
 O GameMode apenas define classes padrão. Regras de porta, dano ou pista nunca ficam nele.
+
+**Regras sem mundo.** `TDGMovementRules.h`, `TDGZoneSelector.h` e `TDGInteractionRules.h` recebem valores e devolvem valores. Os componentes só fazem a ligação com a Unreal. Isso permite testar a regra sem abrir mapa.
+
+**Dependência proibida.** Nada fora de `Prototype/` inclui arquivos de `Prototype/`. Essa pasta será apagada.
 
 ### Por que a câmera fica no controller
 
@@ -61,10 +67,12 @@ Com câmera fixa, o centro da tela não indica para onde o personagem olha. Sele
 
 1. O personagem entra em uma `ATDGCameraZone`, que avisa o diretor.
 2. O diretor compara prioridades. A zona atual continua ativa enquanto o jogador estiver nela, salvo entrada em zona de prioridade maior.
-3. Se houver troca, muda o View Target e emite `OnCameraCut`.
-4. O locomotion mantém a direção antiga enquanto o direcional seguir pressionado, e adota a nova quando ele for solto ou mudar bastante de direção.
+3. Se houver troca, muda o View Target, descarta o histórico dos efeitos temporais e emite `OnCameraCut`.
+4. O locomotion mantém a direção antiga enquanto a tecla seguir pressionada, e adota a nova quando ela for solta ou a direção mudar mais de 60° (`CutReleaseAngle` em `DA_Locomotion`).
 
 A regra 2 evita que a imagem pisque na fronteira. A regra 4 evita que o personagem dê meia-volta sozinho após um corte.
+
+Cada zona tem duas caixas: a de saída é 30 cm maior que a de entrada. Sem essa folga, uma zona dentro de outra, como a do interruptor, alternaria a câmera a cada passo em cima da linha.
 
 ## Recursos da Unreal
 
@@ -86,27 +94,25 @@ A regra 2 evita que a imagem pisque na fronteira. A regra 4 evita que o personag
 Source/TerraDaGaroa/
 ├── TerraDaGaroa.Build.cs
 ├── TerraDaGaroa.h / .cpp      # módulo e LogTDG
+├── Player/                    # controller e input
+├── Character/                 # personagem e movimento
+├── Camera/                    # zonas, diretor e terceira pessoa
+├── Interaction/               # contrato e seleção de alvo
+├── Prototype/                 # descartável: porta, HUD, playtest, medição
 └── Tests/                     # testes de automação
 ```
 
-Pastas por feature (`Camera/`, `Interaction/`, `Character/`) nascem junto com a primeira classe de cada uma. Os includes partem da raiz do módulo: `#include "Camera/TDGCameraZone.h"`.
+Pastas por feature nascem junto com a primeira classe de cada uma. Os includes partem da raiz do módulo: `#include "Camera/TDGCameraZone.h"`.
 
 ## Renderização
 
-O projeto ainda usa os padrões da Unreal 5.7: Deferred, Lumen, Virtual Shadow Maps, Substrate e DirectX 12 com SM6. A única mudança feita foi desligar Ray Tracing ([D-005](DECISIONS.md)).
+Forward Rendering com luz dinâmica e shadow maps comuns, em DirectX 12 com SM6. Lumen, Virtual Shadow Maps, Substrate, antialiasing temporal e Ray Tracing estão desligados. Números, motivos e limites em [D-006](DECISIONS.md) e [D-005](DECISIONS.md).
 
-A escolha do renderer acontece na Fase 1, com medição e antes de existir arte, porque mudar depois custa recompilar shaders e refazer iluminação.
+O protótipo roda com resolução interna de 640x360 ampliada sem filtro. O valor fica em `BP_PrototypeGameMode`, porque a resolução do jogo ainda será decidida na Fase 3.
 
-**Método:** computador de referência na tomada, build fora do editor, 1080p, três câmeras fixas de `L_Prototype_Camera`, CSV Profiler e `ProfileGPU`. Registrar CPU, GPU, memória e draw calls de cada configuração.
+**Regra para iluminação:** no máximo quatro luzes dinâmicas com sombra alcançando o mesmo ponto. Desligue `Cast Shadows` nas luzes de preenchimento.
 
-| Configuração | O que muda |
-|---|---|
-| 1 | Padrão atual |
-| 2 | Sem Lumen, com shadow maps comuns |
-| 3 | Igual à 2, com luz estática ou estacionária |
-| 4 | Igual à 3, com Forward Rendering |
-
-Hipóteses a testar, ainda sem medição: Lumen e Virtual Shadow Maps são caros demais para GPU integrada; Nanite não traz ganho em malhas low poly; antialiasing temporal borra a pixelização; luz estática combina com câmera fixa, mas exige `r.AllowStaticLighting=True` e lightmaps.
+**Como repetir a medição:** [TESTING.md](TESTING.md#medição-de-desempenho).
 
 ## Riscos técnicos
 

@@ -1,14 +1,15 @@
 # Sistemas de gameplay
 
-**Nenhum sistema de gameplay está implementado.** Atualize a coluna de estado no mesmo commit que mudar o sistema.
+Atualize a coluna de estado no mesmo commit que mudar o sistema. Os sistemas da Fase 1 são protótipo: passam nos testes, mas ainda não foram avaliados por jogadores.
 
 Estados: `Implementado e validado`, `Implementado e não validado`, `Planejado`, `Bloqueado`, `Aguardando decisão`.
 
 | Sistema | Estado | Fase | Depende de |
 |---|---|---|---|
-| Movimentação | Planejado | 1 | n/a |
-| Câmera por zonas | Planejado | 1 | Movimentação |
-| Interação de teste | Planejado | 1 | Movimentação |
+| Movimentação | Implementado, aguardando playtest | 1 | n/a |
+| Câmera por zonas | Implementado, aguardando playtest | 1 | Movimentação |
+| Câmera de terceira pessoa | Implementado, aguardando playtest | 1 | Movimentação |
+| Interação de teste | Implementado, aguardando playtest | 1 | Movimentação |
 | Interação unificada | Bloqueado | 2 | Especificação de um puzzle |
 | Mira e ataque de teste | Planejado | 2b | Câmera |
 | Inventário e recursos | Aguardando decisão | 4 | Mecânica central, regras de cura e recarga |
@@ -30,6 +31,8 @@ Estados: `Implementado e validado`, `Implementado e não validado`, `Planejado`,
 - A zona atual permanece ativa até o jogador sair dela, salvo entrada em zona de prioridade maior.
 - Zonas vizinhas se sobrepõem na passagem.
 - Portas não ficam na fronteira entre duas zonas.
+- A caixa de saída de uma zona é maior que a de entrada, para a câmera não alternar em cima da linha.
+- A porta fecha sozinha quando o jogador se afasta. Fechá-la à mão poderia esconder o personagem atrás dela.
 
 **Regras de movimento**
 

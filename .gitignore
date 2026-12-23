@@ -7,6 +7,8 @@
 # Pacotes produzidos por Scripts/. Atenção: /Build/ (sem "s") é da Unreal e
 # guarda ícones e recursos de plataforma, então NÃO deve ser ignorado.
 /Builds/
+# Gerado a cada empacotamento. O resto de Build/ pode guardar arquivos de distribuição.
+/Build/*/FileOpenOrder/
 
 # Plugins do projeto: ignora só o que é gerado.
 # Se um plugin for distribuído sem código-fonte, os binários dele são

@@ -1,0 +1,76 @@
+// Terra da Garoa
+
+#include "Prototype/TDGPrototypeController.h"
+
+#include "Camera/TDGCameraDirectorComponent.h"
+#include "Character/TDGCharacter.h"
+#include "Character/TDGLocomotionComponent.h"
+#include "EnhancedInputComponent.h"
+#include "GameFramework/PawnMovementComponent.h"
+#include "Prototype/TDGPlaytestRecorder.h"
+
+ATDGPrototypeController::ATDGPrototypeController()
+{
+	Recorder = CreateDefaultSubobject<UTDGPlaytestRecorder>(TEXT("Recorder"));
+}
+
+void ATDGPrototypeController::SetupInputComponent()
+{
+	Super::SetupInputComponent();
+
+	UEnhancedInputComponent* Input = CastChecked<UEnhancedInputComponent>(InputComponent);
+	Input->BindAction(SetupAAction, ETriggerEvent::Started, this, &ATDGPrototypeController::SetSetup, ETDGPrototypeSetup::A);
+	Input->BindAction(SetupBAction, ETriggerEvent::Started, this, &ATDGPrototypeController::SetSetup, ETDGPrototypeSetup::B);
+	Input->BindAction(SetupCAction, ETriggerEvent::Started, this, &ATDGPrototypeController::SetSetup, ETDGPrototypeSetup::C);
+	Input->BindAction(RestartAction, ETriggerEvent::Started, this, &ATDGPrototypeController::RestartRun);
+}
+
+void ATDGPrototypeController::OnPossess(APawn* InPawn)
+{
+	Super::OnPossess(InPawn);
+	StartTransform = InPawn->GetActorTransform();
+	ApplySetup();
+}
+
+void ATDGPrototypeController::SetSetup(ETDGPrototypeSetup InSetup)
+{
+	Setup = InSetup;
+	ApplySetup();
+
+	// Antes do primeiro passo basta trocar a opção que será medida. Depois dele, o
+	// percurso misturaria duas opções e não serve para comparar.
+	if (Recorder->GetState() == ETDGRunState::Ready)
+	{
+		Recorder->Prepare(Setup);
+	}
+	else
+	{
+		Recorder->Interrupt();
+	}
+}
+
+void ATDGPrototypeController::RestartRun()
+{
+	APawn* Body = GetPawn();
+	if (!Body)
+	{
+		return;
+	}
+
+	Recorder->Interrupt();
+	Body->GetMovementComponent()->StopMovementImmediately();
+	Body->SetActorTransform(StartTransform, false, nullptr, ETeleportType::TeleportPhysics);
+	SetControlRotation(FRotator(GetControlRotation().Pitch, StartTransform.Rotator().Yaw, 0.0));
+	Recorder->Prepare(Setup);
+}
+
+void ATDGPrototypeController::ApplySetup()
+{
+	// As três opções são combinações de duas escolhas independentes. Nenhuma tem
+	// código próprio de movimento ou de câmera.
+	GetCameraDirector()->SetMode(Setup == ETDGPrototypeSetup::C ? ETDGCameraMode::ThirdPerson : ETDGCameraMode::FixedZones);
+	if (const ATDGCharacter* Body = GetPawn<ATDGCharacter>())
+	{
+		Body->GetLocomotion()->SetScheme(Setup == ETDGPrototypeSetup::A ? ETDGMovementScheme::Tank : ETDGMovementScheme::CameraRelative);
+	}
+}
