@@ -2,7 +2,7 @@
   "FileVersion": 3,
   "EngineAssociation": "5.7",
   "Category": "",
-  "Description": "",
+  "Description": "Survival horror autoral com estética PSX. Projeto de TCC.",
   "Modules": [
     {
       "Name": "TerraDaGaroa",
@@ -12,12 +12,17 @@
   ],
   "Plugins": [
     {
+      "Name": "AndroidFileServer",
+      "Enabled": false
+    },
+    {
       "Name": "ModelingToolsEditorMode",
       "Enabled": true
     },
     {
       "Name": "VisualStudioTools",
       "Enabled": true,
+      "Optional": true,
       "SupportedTargetPlatforms": [
         "Win64"
       ]
