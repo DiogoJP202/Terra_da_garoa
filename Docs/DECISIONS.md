@@ -11,7 +11,7 @@ Estados: `Aceita`, `Provisória`, `Aberta`, `Substituída`.
 | [D-003](#d-003-um-único-módulo-c) | Um único módulo C++ | Aceita |
 | [D-004](#d-004-referência-de-desempenho-é-gpu-integrada) | Referência de desempenho é GPU integrada | Aceita |
 | [D-005](#d-005-ray-tracing-desligado) | Ray Tracing desligado | Aceita |
-| [D-006](#d-006-renderer-escolhido-por-medição) | Renderer escolhido por medição | Aberta |
+| [D-006](#d-006-renderer-forward-sem-lumen) | Renderer: Forward, sem Lumen | Provisória |
 | [D-007](#d-007-git-com-lfs-e-github-privado) | Git com LFS e GitHub privado | Aceita |
 | [D-008](#d-008-visualstudiotools-é-opcional-e-não-versionado) | VisualStudioTools opcional | Aceita |
 | [D-009](#d-009-combate-único-entre-perspectivas) | Combate único entre perspectivas | Aceita |
@@ -64,13 +64,34 @@ Estados: `Aceita`, `Provisória`, `Aberta`, `Substituída`.
 - **Justificativa:** a Unreal informa que a GPU de referência não oferece suporte, nenhum objetivo visual depende disso, e a opção gera variações extras de shaders.
 - **Consequências:** reativar exige reiniciar o editor e recompilar shaders.
 
-## D-006: Renderer escolhido por medição
+## D-006: Renderer Forward, sem Lumen
 
-- **Data:** 23/12/2026
-- **Problema:** decidir sobre Lumen, Virtual Shadow Maps, Substrate, antialiasing, Forward e luz estática.
-- **Decisão:** aberta. Os padrões ficam como estão até a medição da Fase 1.
-- **Justificativa:** desligar recursos sem medir seria tão arbitrário quanto ligá-los.
-- **Consequências:** a decisão precisa sair **antes** da produção de arte. Método em [TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITECTURE.md#renderização).
+- **Data:** 23/12/2026. Provisória até a confirmação do Diogo.
+- **Problema:** decidir sobre Lumen, Virtual Shadow Maps, Substrate, antialiasing, Forward e luz estática antes de existir arte.
+- **Critério definido antes de medir:** GPU em até 8 ms no pior enquadramento, metade do orçamento de 60 FPS, porque a cena ainda não tem arte, efeitos nem inimigos. Se nada passar em 1080p, vale o mesmo limite em 640x360. Entre as aprovadas, fica a que preserva mais recursos.
+
+GPU em ms no pior de três enquadramentos, medianas de execuções repetidas na máquina de referência (D-004):
+
+| Configuração | 1080p | 640x360 | Passa? |
+|---|---|---|---|
+| R1: padrão da Unreal 5.7 | 159 a 185 | 28 a 37 | Não |
+| R2: sem Lumen, com shadow maps comuns | 100 a 102 | 11 a 13 | Não |
+| R3: R2 sem Substrate | 99 a 100 | 11 | Não |
+| **R4: R3 com Forward** | 70 a 71 | **4,1** | **Sim, em 640x360** |
+| R5: R3 com luz estática | 75 a 86 | 5,7 | Sim, em 640x360 |
+| R4 sem antialiasing temporal | 22 a 23 | 4,1 a 4,3 | Sim, em 640x360 |
+| R4 com MSAA | 29 | 4,2 | Sim, em 640x360 |
+
+- **Decisão:** Forward, sem Lumen, sem Virtual Shadow Maps, sem Substrate, sem antialiasing temporal, com luz dinâmica.
+- **Por que R4 e não R5:** as duas passam. A R4 mantém toda luz dinâmica: lâmpada que apaga, lanterna e porta que projeta sombra funcionam sem recalcular nada. Na R5 cada mudança de cenário exige assar a luz de novo, e luz assada não reage ao jogo.
+- **Por que sem TSR:** o antialiasing temporal padrão custou 40 dos 68 ms em 1080p e borra os pixels que a estética quer mostrar. A medição de 640x360 já é feita sem ele.
+- **Consequências:**
+  - O jogo **não** cabe em 1080p nesta máquina. A resolução interna baixa vira requisito de desempenho, não só de estilo. O valor final é decidido na Fase 3.
+  - No Forward, no máximo **quatro luzes dinâmicas com sombra** podem se sobrepor no mesmo ponto. Acima disso, alguma deixa de projetar sombra.
+  - Não há reflexos em tempo real (Lumen ou SSR). Espelho ou piso molhado exigem outra técnica.
+  - Trocar de renderer depois recompila shaders e obriga a revisar materiais e luzes.
+- **Limites da medição:** feita com `UnrealEditor -game`, em geometria simples e sem personagem. A R1 variou mais de 10% entre três execuções, e a R5 em 1080p também, com o computador em uso; nos dois casos até o menor valor está muito acima do limite. R2 e R3 incluem oclusão por campos de distância, cerca de 0,8 ms em 640x360, que o Forward não executa. Descontá-la não mudaria o resultado.
+- **Como reverter:** desfazer o commit desta decisão.
 
 ## D-007: Git com LFS e GitHub privado
 

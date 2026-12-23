@@ -43,6 +43,16 @@ Nenhum caso ainda. Registre aqui o que o teste automatizado não cobre: passos, 
 
 **Relatório curto:** build testada, participantes sem dados pessoais, observações, decisão (manter, revisar ou descartar).
 
+## Medição de desempenho
+
+O mapa do protótipo tem um modo que percorre três câmeras fixas em 1080p e em 640×360, grava um CSV e uma imagem por passo e fecha o jogo em cerca de um minuto. No pacote Development:
+
+```powershell
+.\TerraDaGaroa.exe -TDGBench=nome -ResX=1920 -ResY=1080 -fullscreen
+```
+
+Os arquivos vão para `Saved/Benchmarks/nome/`. Meça na tomada, sem outros programas pesados, e repita: duas medições que divergem mais de 10% não valem.
+
 ## Critérios de validação
 
 Um sistema só é `Implementado e validado` quando os critérios de aceite de [GAMEPLAY_SYSTEMS.md](GAMEPLAY_SYSTEMS.md) foram verificados de fato, com data ou commit. Compilar não é validar.

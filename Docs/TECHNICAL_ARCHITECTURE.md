@@ -93,20 +93,13 @@ Pastas por feature (`Camera/`, `Interaction/`, `Character/`) nascem junto com a 
 
 ## Renderização
 
-O projeto ainda usa os padrões da Unreal 5.7: Deferred, Lumen, Virtual Shadow Maps, Substrate e DirectX 12 com SM6. A única mudança feita foi desligar Ray Tracing ([D-005](DECISIONS.md)).
+Forward Rendering com luz dinâmica e shadow maps comuns, em DirectX 12 com SM6. Lumen, Virtual Shadow Maps, Substrate, antialiasing temporal e Ray Tracing estão desligados. Números, motivos e limites em [D-006](DECISIONS.md) e [D-005](DECISIONS.md).
 
-A escolha do renderer acontece na Fase 1, com medição e antes de existir arte, porque mudar depois custa recompilar shaders e refazer iluminação.
+O protótipo roda com resolução interna de 640x360 ampliada sem filtro. O valor fica em `BP_PrototypeGameMode`, porque a resolução do jogo ainda será decidida na Fase 3.
 
-**Método:** computador de referência na tomada, build fora do editor, 1080p, três câmeras fixas de `L_Prototype_Camera`, CSV Profiler e `ProfileGPU`. Registrar CPU, GPU, memória e draw calls de cada configuração.
+**Regra para iluminação:** no máximo quatro luzes dinâmicas com sombra alcançando o mesmo ponto. Desligue `Cast Shadows` nas luzes de preenchimento.
 
-| Configuração | O que muda |
-|---|---|
-| 1 | Padrão atual |
-| 2 | Sem Lumen, com shadow maps comuns |
-| 3 | Igual à 2, com luz estática ou estacionária |
-| 4 | Igual à 3, com Forward Rendering |
-
-Hipóteses a testar, ainda sem medição: Lumen e Virtual Shadow Maps são caros demais para GPU integrada; Nanite não traz ganho em malhas low poly; antialiasing temporal borra a pixelização; luz estática combina com câmera fixa, mas exige `r.AllowStaticLighting=True` e lightmaps.
+**Como repetir a medição:** [TESTING.md](TESTING.md#medição-de-desempenho).
 
 ## Riscos técnicos
 
