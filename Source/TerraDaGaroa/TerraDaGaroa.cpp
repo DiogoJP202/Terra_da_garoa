@@ -1,6 +1,8 @@
-// Copyright Epic Games, Inc. All Rights Reserved.
+// Terra da Garoa
 
 #include "TerraDaGaroa.h"
 #include "Modules/ModuleManager.h"
 
-IMPLEMENT_PRIMARY_GAME_MODULE( FDefaultGameModuleImpl, TerraDaGaroa, "TerraDaGaroa" );
+DEFINE_LOG_CATEGORY(LogTDG);
+
+IMPLEMENT_PRIMARY_GAME_MODULE(FDefaultGameModuleImpl, TerraDaGaroa, "TerraDaGaroa");

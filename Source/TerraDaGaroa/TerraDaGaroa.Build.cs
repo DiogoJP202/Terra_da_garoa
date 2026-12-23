@@ -1,4 +1,4 @@
-// Copyright Epic Games, Inc. All Rights Reserved.
+// Terra da Garoa
 
 using UnrealBuildTool;
 
@@ -7,17 +7,14 @@ public class TerraDaGaroa : ModuleRules
 	public TerraDaGaroa(ReadOnlyTargetRules Target) : base(Target)
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
-	
+
+		// Código organizado por feature, sem pastas Public/Private. Os includes
+		// partem da raiz do módulo, por exemplo: #include "Camera/TDGCameraZone.h"
+		PublicIncludePaths.Add(ModuleDirectory);
+
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput" });
 
-		PrivateDependencyModuleNames.AddRange(new string[] {  });
-
-		// Uncomment if you are using Slate UI
-		// PrivateDependencyModuleNames.AddRange(new string[] { "Slate", "SlateCore" });
-		
-		// Uncomment if you are using online features
-		// PrivateDependencyModuleNames.Add("OnlineSubsystem");
-
-		// To include OnlineSubsystemSteam, add it to the plugins section in your uproject file with the Enabled attribute set to true
+		// EngineSettings: usado pelo teste que confere o mapa padrão.
+		PrivateDependencyModuleNames.AddRange(new string[] { "EngineSettings" });
 	}
 }
