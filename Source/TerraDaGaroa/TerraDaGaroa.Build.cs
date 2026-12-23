@@ -15,6 +15,7 @@ public class TerraDaGaroa : ModuleRules
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput" });
 
 		// EngineSettings: usado pelo teste que confere o mapa padrão.
-		PrivateDependencyModuleNames.AddRange(new string[] { "EngineSettings" });
+		// RHI: nome da GPU no log das medições de desempenho.
+		PrivateDependencyModuleNames.AddRange(new string[] { "EngineSettings", "RHI" });
 	}
 }
