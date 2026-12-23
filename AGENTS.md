@@ -92,3 +92,4 @@ Antes de dizer que algo funciona, compile os dois targets e rode os testes. Rela
 | Script encontra a pasta da Unreal, mas a recusa | Sobras de instalação antiga em `Program Files` | Defina `TDG_UE_ROOT` com a instalação correta |
 | Acentos quebrados ou erro de sintaxe em script | Arquivo salvo sem BOM | Salve como UTF-8 com BOM |
 | Mapa ou asset com cerca de 130 bytes que não abre | Git LFS inativo ao clonar | `git lfs install` e depois `git lfs pull` |
+| Dezenas de arquivos em `Content/__ExternalActors__/Untitled/` | Mapa temporário baseado no template OpenWorld foi salvo ao fechar o editor | Escolha não salvar mapas `Untitled`. Se já foi salvo, apague-o pelo Content Browser |
