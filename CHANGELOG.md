@@ -4,7 +4,11 @@ Formato inspirado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/)
 
 ## [Não lançado]
 
-Fase 1: protótipo de câmera e movimentação. Aguarda playtest.
+Nada ainda.
+
+## v0.2.0 (23/12/2026)
+
+Protótipo de câmera e movimentação. A Fase 1 está implementada e aguarda playtest: a perspectiva do jogo continua em aberto e o renderer é provisório.
 
 ### Adicionado
 
