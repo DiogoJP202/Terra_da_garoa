@@ -84,6 +84,15 @@ GPU em ms no pior de três enquadramentos, medianas de execuções repetidas na 
 | R4 sem antialiasing temporal | 22 a 23 | 4,1 a 4,3 | Sim, em 640x360 |
 | R4 com MSAA | 29 | 4,2 | Sim, em 640x360 |
 
+Confirmação com o protótipo completo (portas, interruptor, personagem e luzes corrigidas), duas execuções de cada, no pior enquadramento:
+
+| Onde | 1080p | 640x360 |
+|---|---|---|
+| Pacote Development `c5c43aa` | 22,0 e 23,3 | 4,2 e 4,6 |
+| `UnrealEditor -game` | 25,9 e 23,6 | 4,2 e 4,2 |
+
+O quadro inteiro, com CPU, ficou entre 5,4 e 6,4 ms a 640x360 no pacote. Medir pelo editor é uma aproximação válida.
+
 - **Decisão:** Forward, sem Lumen, sem Virtual Shadow Maps, sem Substrate, sem antialiasing temporal, com luz dinâmica.
 - **Por que R4 e não R5:** as duas passam. A R4 mantém toda luz dinâmica: lâmpada que apaga, lanterna e porta que projeta sombra funcionam sem recalcular nada. Na R5 cada mudança de cenário exige assar a luz de novo, e luz assada não reage ao jogo.
 - **Por que sem TSR:** o antialiasing temporal padrão custou 40 dos 68 ms em 1080p e borra os pixels que a estética quer mostrar. A medição de 640x360 já é feita sem ele.
@@ -92,7 +101,8 @@ GPU em ms no pior de três enquadramentos, medianas de execuções repetidas na 
   - No Forward, no máximo **quatro luzes dinâmicas com sombra** podem se sobrepor no mesmo ponto. Acima disso, alguma deixa de projetar sombra.
   - Não há reflexos em tempo real (Lumen ou SSR). Espelho ou piso molhado exigem outra técnica.
   - Trocar de renderer depois recompila shaders e obriga a revisar materiais e luzes.
-- **Limites da medição:** feita com `UnrealEditor -game`, em geometria simples e sem personagem. A R1 variou mais de 10% entre três execuções, e a R5 em 1080p também, com o computador em uso; nos dois casos até o menor valor está muito acima do limite. R2 e R3 incluem oclusão por campos de distância, cerca de 0,8 ms em 640x360, que o Forward não executa. Descontá-la não mudaria o resultado.
+- **Limites da medição:** a tabela comparativa foi feita com `UnrealEditor -game`, em geometria simples e sem personagem. Nela, uma das luzes da Sala 2 estava sem sombra nas linhas com Forward, por excesso de luzes vizinhas; a confirmação já tem todas as sombras. A R1 variou mais de 10% entre três execuções, e a R5 em 1080p também, com o computador em uso; nos dois casos até o menor valor está muito acima do limite. R2 e R3 incluem oclusão por campos de distância, cerca de 0,8 ms em 640x360, que o Forward não executa. Descontá-la não mudaria o resultado.
+- **Cuidado ao repetir:** uma primeira rodada de confirmação chegou a 8,5 ms e foi descartada, porque o tempo de CPU dobrava junto com o de GPU em uma cena parada. O Windows registrou falta de memória virtual causada por outros programas no mesmo período.
 - **Como reverter:** desfazer o commit desta decisão.
 
 ## D-007: Git com LFS e GitHub privado
