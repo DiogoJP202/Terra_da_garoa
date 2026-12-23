@@ -5,6 +5,8 @@
 #include "Player/TDGPlayerController.h"
 #include "TDGPrototypeController.generated.h"
 
+class UTDGPlaytestRecorder;
+
 /** Combinações de câmera e controle comparadas no protótipo. */
 UENUM(BlueprintType)
 enum class ETDGPrototypeSetup : uint8
@@ -17,15 +19,23 @@ enum class ETDGPrototypeSetup : uint8
 	C
 };
 
-/** Controller do protótipo: acrescenta a troca entre as opções sem reiniciar o mapa. */
+/** Controller do protótipo: acrescenta a troca entre as opções e o registro de playtest. */
 UCLASS()
 class ATDGPrototypeController : public ATDGPlayerController
 {
 	GENERATED_BODY()
 
 public:
+	ATDGPrototypeController();
+
+	/** Troca a opção sem reiniciar o mapa. No meio de um percurso, interrompe a medição. */
 	void SetSetup(ETDGPrototypeSetup InSetup);
 	ETDGPrototypeSetup GetSetup() const { return Setup; }
+
+	/** Volta ao início do percurso e prepara uma medição nova. */
+	void RestartRun();
+
+	UTDGPlaytestRecorder* GetRecorder() const { return Recorder; }
 
 protected:
 	virtual void SetupInputComponent() override;
@@ -43,6 +53,14 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input")
 	TObjectPtr<UInputAction> SetupCAction;
 
+	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input")
+	TObjectPtr<UInputAction> RestartAction;
+
+	UPROPERTY(VisibleAnywhere, Category = "TDG")
+	TObjectPtr<UTDGPlaytestRecorder> Recorder;
+
 	UPROPERTY(EditDefaultsOnly, Category = "TDG")
 	ETDGPrototypeSetup Setup = ETDGPrototypeSetup::A;
+
+	FTransform StartTransform;
 };

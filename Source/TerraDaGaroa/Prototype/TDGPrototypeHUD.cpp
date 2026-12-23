@@ -7,6 +7,7 @@
 #include "Engine/Engine.h"
 #include "Interaction/TDGInteractable.h"
 #include "Interaction/TDGInteractionComponent.h"
+#include "Prototype/TDGPlaytestRecorder.h"
 #include "Prototype/TDGPrototypeController.h"
 
 void ATDGPrototypeHUD::DrawHUD()
@@ -38,13 +39,30 @@ void ATDGPrototypeHUD::DrawHUD()
 	}
 
 	DrawLine(SetupName, 32.f, 28.f, 1.4f, FLinearColor::White);
-	DrawLine(FString::Printf(TEXT("%s   Shift corre   E interage   1/2/3 trocam a opção"), MoveHelp), 32.f, 62.f, 1.f, FLinearColor(0.7f, 0.7f, 0.7f));
+	DrawLine(FString::Printf(TEXT("%s   Shift corre   E interage   1/2/3 trocam a opção   R volta ao início"), MoveHelp), 32.f, 62.f, 1.f, FLinearColor(0.7f, 0.7f, 0.7f));
+	DrawLine(DescribeRun(*Player->GetRecorder()), 32.f, 90.f, 1.f, FLinearColor(1.f, 0.85f, 0.5f));
 
 	const ATDGCharacter* Body = Player->GetPawn<ATDGCharacter>();
 	const ITDGInteractable* Focus = Body ? Cast<ITDGInteractable>(Body->GetInteraction()->GetFocus()) : nullptr;
 	if (Focus)
 	{
 		DrawLine(FString::Printf(TEXT("[E] %s"), *Focus->GetInteractionText().ToString()), 32.f, -90.f, 1.6f, FLinearColor(0.4f, 0.95f, 1.f));
+	}
+}
+
+FString ATDGPrototypeHUD::DescribeRun(const UTDGPlaytestRecorder& Recorder)
+{
+	const int32 Seconds = FMath::FloorToInt32(Recorder.GetElapsedSeconds());
+	switch (Recorder.GetState())
+	{
+	case ETDGRunState::Ready:
+		return TEXT("Objetivo: chegar à última sala e usar o interruptor. O tempo conta a partir do primeiro passo.");
+	case ETDGRunState::Running:
+		return FString::Printf(TEXT("Percurso em andamento: %d s"), Seconds);
+	case ETDGRunState::Completed:
+		return FString::Printf(TEXT("Percurso concluído em %d s. R volta ao início."), Seconds);
+	default:
+		return TEXT("Medição interrompida pela troca de opção. R volta ao início.");
 	}
 }
 

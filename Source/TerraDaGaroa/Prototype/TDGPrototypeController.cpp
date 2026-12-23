@@ -6,6 +6,13 @@
 #include "Character/TDGCharacter.h"
 #include "Character/TDGLocomotionComponent.h"
 #include "EnhancedInputComponent.h"
+#include "GameFramework/PawnMovementComponent.h"
+#include "Prototype/TDGPlaytestRecorder.h"
+
+ATDGPrototypeController::ATDGPrototypeController()
+{
+	Recorder = CreateDefaultSubobject<UTDGPlaytestRecorder>(TEXT("Recorder"));
+}
 
 void ATDGPrototypeController::SetupInputComponent()
 {
@@ -15,11 +22,13 @@ void ATDGPrototypeController::SetupInputComponent()
 	Input->BindAction(SetupAAction, ETriggerEvent::Started, this, &ATDGPrototypeController::SetSetup, ETDGPrototypeSetup::A);
 	Input->BindAction(SetupBAction, ETriggerEvent::Started, this, &ATDGPrototypeController::SetSetup, ETDGPrototypeSetup::B);
 	Input->BindAction(SetupCAction, ETriggerEvent::Started, this, &ATDGPrototypeController::SetSetup, ETDGPrototypeSetup::C);
+	Input->BindAction(RestartAction, ETriggerEvent::Started, this, &ATDGPrototypeController::RestartRun);
 }
 
 void ATDGPrototypeController::OnPossess(APawn* InPawn)
 {
 	Super::OnPossess(InPawn);
+	StartTransform = InPawn->GetActorTransform();
 	ApplySetup();
 }
 
@@ -27,6 +36,32 @@ void ATDGPrototypeController::SetSetup(ETDGPrototypeSetup InSetup)
 {
 	Setup = InSetup;
 	ApplySetup();
+
+	// Antes do primeiro passo basta trocar a opção que será medida. Depois dele, o
+	// percurso misturaria duas opções e não serve para comparar.
+	if (Recorder->GetState() == ETDGRunState::Ready)
+	{
+		Recorder->Prepare(Setup);
+	}
+	else
+	{
+		Recorder->Interrupt();
+	}
+}
+
+void ATDGPrototypeController::RestartRun()
+{
+	APawn* Body = GetPawn();
+	if (!Body)
+	{
+		return;
+	}
+
+	Recorder->Interrupt();
+	Body->GetMovementComponent()->StopMovementImmediately();
+	Body->SetActorTransform(StartTransform, false, nullptr, ETeleportType::TeleportPhysics);
+	SetControlRotation(FRotator(GetControlRotation().Pitch, StartTransform.Rotator().Yaw, 0.0));
+	Recorder->Prepare(Setup);
 }
 
 void ATDGPrototypeController::ApplySetup()

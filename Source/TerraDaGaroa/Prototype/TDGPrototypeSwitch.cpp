@@ -22,6 +22,7 @@ void ATDGPrototypeSwitch::Interact(AActor*)
 			Light->GetLightComponent()->SetVisibility(bOn);
 		}
 	}
+	OnToggled.Broadcast(bOn);
 }
 
 #undef LOCTEXT_NAMESPACE

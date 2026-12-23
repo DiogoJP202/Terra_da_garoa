@@ -7,6 +7,8 @@
 
 class ALight;
 
+DECLARE_MULTICAST_DELEGATE_OneParam(FTDGOnSwitchToggled, bool /*bIsOn*/);
+
 /** Interruptor do protótipo: liga e desliga luzes do mapa. */
 UCLASS()
 class ATDGPrototypeSwitch : public ATDGPrototypeInteractable
@@ -19,6 +21,8 @@ public:
 	virtual void Interact(AActor* Interactor) override;
 
 	bool IsOn() const { return bOn; }
+
+	FTDGOnSwitchToggled OnToggled;
 
 private:
 	UPROPERTY(EditInstanceOnly, Category = "TDG")
