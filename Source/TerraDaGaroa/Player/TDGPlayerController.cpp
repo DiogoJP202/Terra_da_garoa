@@ -2,7 +2,7 @@
 
 #include "Player/TDGPlayerController.h"
 
-#include "Camera/PlayerCameraManager.h"
+#include "Camera/TDGCameraDirectorComponent.h"
 #include "Character/TDGCharacter.h"
 #include "Character/TDGLocomotionComponent.h"
 #include "EnhancedInputComponent.h"
@@ -11,9 +11,20 @@
 #include "InputActionValue.h"
 #include "TerraDaGaroa.h"
 
+ATDGPlayerController::ATDGPlayerController()
+{
+	CameraDirector = CreateDefaultSubobject<UTDGCameraDirectorComponent>(TEXT("CameraDirector"));
+
+	// Por padrão a Unreal devolve a visão ao personagem sempre que ele é assumido.
+	// Aqui quem escolhe a visão é o diretor.
+	bAutoManageActiveCameraTarget = false;
+}
+
 void ATDGPlayerController::BeginPlay()
 {
 	Super::BeginPlay();
+
+	CameraDirector->OnCameraCut.AddUObject(this, &ATDGPlayerController::HandleCameraCut);
 
 	UEnhancedInputLocalPlayerSubsystem* Input = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer());
 	if (Input && InputMapping)
@@ -45,7 +56,7 @@ void ATDGPlayerController::HandleMove(const FInputActionValue& Value)
 {
 	if (const ATDGCharacter* Body = GetPawn<ATDGCharacter>())
 	{
-		Body->GetLocomotion()->SetMoveInput(Value.Get<FVector2D>(), GetViewYaw());
+		Body->GetLocomotion()->SetMoveInput(Value.Get<FVector2D>(), CameraDirector->GetViewYaw());
 	}
 }
 
@@ -57,7 +68,10 @@ void ATDGPlayerController::HandleRun(const FInputActionValue& Value)
 	}
 }
 
-float ATDGPlayerController::GetViewYaw() const
+void ATDGPlayerController::HandleCameraCut(float PreviousYaw, float NewYaw)
 {
-	return PlayerCameraManager ? PlayerCameraManager->GetCameraRotation().Yaw : GetControlRotation().Yaw;
+	if (const ATDGCharacter* Body = GetPawn<ATDGCharacter>())
+	{
+		Body->GetLocomotion()->HandleCameraCut(PreviousYaw);
+	}
 }

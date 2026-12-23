@@ -65,6 +65,15 @@ struct FTDGTestWorld : public FTestWorldWrapper
 	}
 };
 
+/**
+ * Os testes usam a classe C++ do controller, sem as teclas definidas no Blueprint.
+ * O erro que ele registra é correto no jogo e esperado aqui.
+ */
+inline void TDGExpectMissingInputAssets(FAutomationTestBase& Test)
+{
+	Test.AddExpectedError(TEXT("sem assets de input"), EAutomationExpectedErrorFlags::Contains, 0);
+}
+
 /** Diferença entre dois ângulos, sempre positiva e no menor sentido. */
 inline float TDGAngleBetween(float A, float B)
 {

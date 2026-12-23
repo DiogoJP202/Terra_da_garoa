@@ -8,16 +8,23 @@
 class ATDGCharacter;
 class UInputAction;
 class UInputMappingContext;
+class UTDGCameraDirectorComponent;
 struct FInputActionValue;
 
 /**
  * Traduz teclas em intenção: "andar para a direita da tela", "correr". Não move o
- * personagem nem sabe como ele se move.
+ * personagem nem sabe como ele se move. Também é dono do diretor de câmera e avisa
+ * o personagem quando a câmera corta.
  */
 UCLASS()
 class ATDGPlayerController : public APlayerController
 {
 	GENERATED_BODY()
+
+public:
+	ATDGPlayerController();
+
+	UTDGCameraDirectorComponent* GetCameraDirector() const { return CameraDirector; }
 
 protected:
 	virtual void BeginPlay() override;
@@ -27,8 +34,10 @@ private:
 	void HandleMove(const FInputActionValue& Value);
 	void HandleRun(const FInputActionValue& Value);
 
-	/** Para onde a visão do jogador aponta. É a referência do movimento relativo à câmera. */
-	float GetViewYaw() const;
+	void HandleCameraCut(float PreviousYaw, float NewYaw);
+
+	UPROPERTY(VisibleAnywhere, Category = "TDG")
+	TObjectPtr<UTDGCameraDirectorComponent> CameraDirector;
 
 	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input")
 	TObjectPtr<UInputMappingContext> InputMapping;
