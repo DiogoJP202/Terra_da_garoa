@@ -5,10 +5,14 @@
 #include "Character/TDGLocomotionComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/Controller.h"
+#include "Interaction/TDGInteractionComponent.h"
 
 ATDGCharacter::ATDGCharacter()
 {
 	Locomotion = CreateDefaultSubobject<UTDGLocomotionComponent>(TEXT("Locomotion"));
+
+	Interaction = CreateDefaultSubobject<UTDGInteractionComponent>(TEXT("Interaction"));
+	Interaction->SetupAttachment(GetCapsuleComponent());
 
 	// Quem decide para onde o corpo olha é o Locomotion, não a rotação de controle.
 	bUseControllerRotationYaw = false;

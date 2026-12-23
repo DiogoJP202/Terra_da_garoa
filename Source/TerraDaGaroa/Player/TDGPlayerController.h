@@ -34,6 +34,7 @@ private:
 	void HandleMove(const FInputActionValue& Value);
 	void HandleRun(const FInputActionValue& Value);
 	void HandleLook(const FInputActionValue& Value);
+	void HandleInteract();
 
 	void HandleCameraCut(float PreviousYaw, float NewYaw);
 
@@ -51,6 +52,9 @@ private:
 
 	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input")
 	TObjectPtr<UInputAction> LookAction;
+
+	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input")
+	TObjectPtr<UInputAction> InteractAction;
 
 	/** Multiplica o movimento do mouse na câmera de terceira pessoa. */
 	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input", meta = (ClampMin = "0"))

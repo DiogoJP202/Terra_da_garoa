@@ -9,6 +9,7 @@
 #include "EnhancedInputSubsystems.h"
 #include "Engine/LocalPlayer.h"
 #include "InputActionValue.h"
+#include "Interaction/TDGInteractionComponent.h"
 #include "TerraDaGaroa.h"
 
 ATDGPlayerController::ATDGPlayerController()
@@ -37,7 +38,7 @@ void ATDGPlayerController::SetupInputComponent()
 {
 	Super::SetupInputComponent();
 
-	if (!InputMapping || !MoveAction || !RunAction || !LookAction)
+	if (!InputMapping || !MoveAction || !RunAction || !LookAction || !InteractAction)
 	{
 		UE_LOG(LogTDG, Error, TEXT("%s está sem assets de input. Use o Blueprint derivado, não a classe C++."), *GetName());
 		return;
@@ -51,6 +52,7 @@ void ATDGPlayerController::SetupInputComponent()
 	Input->BindAction(RunAction, ETriggerEvent::Started, this, &ATDGPlayerController::HandleRun);
 	Input->BindAction(RunAction, ETriggerEvent::Completed, this, &ATDGPlayerController::HandleRun);
 	Input->BindAction(LookAction, ETriggerEvent::Triggered, this, &ATDGPlayerController::HandleLook);
+	Input->BindAction(InteractAction, ETriggerEvent::Started, this, &ATDGPlayerController::HandleInteract);
 }
 
 void ATDGPlayerController::HandleMove(const FInputActionValue& Value)
@@ -77,6 +79,14 @@ void ATDGPlayerController::HandleLook(const FInputActionValue& Value)
 		const FVector2D Look = Value.Get<FVector2D>() * LookSensitivity;
 		AddYawInput(Look.X);
 		AddPitchInput(-Look.Y);
+	}
+}
+
+void ATDGPlayerController::HandleInteract()
+{
+	if (const ATDGCharacter* Body = GetPawn<ATDGCharacter>())
+	{
+		Body->GetInteraction()->TryInteract();
 	}
 }
 
