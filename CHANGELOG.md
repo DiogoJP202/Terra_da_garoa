@@ -4,7 +4,11 @@ Formato inspirado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/)
 
 ## [Não lançado]
 
-Proposta para `v0.1.0`: base técnica, sem gameplay.
+Nada ainda.
+
+## v0.1.0 (23/12/2026)
+
+Base técnica, sem gameplay. Fim da Fase 0.
 
 ### Adicionado
 
