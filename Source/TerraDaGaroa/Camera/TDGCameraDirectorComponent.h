@@ -8,6 +8,17 @@
 
 class APlayerController;
 class ATDGCameraZone;
+class ATDGFollowCamera;
+
+/** De onde o jogador vê o jogo. Independe de como o personagem se move. */
+UENUM(BlueprintType)
+enum class ETDGCameraMode : uint8
+{
+	/** Câmeras do mapa, trocadas pelas zonas. */
+	FixedZones,
+	/** Câmera atrás do personagem, girada pelo jogador. */
+	ThirdPerson
+};
 
 /** PreviousYaw e NewYaw são as direções das câmeras antes e depois do corte. */
 DECLARE_MULTICAST_DELEGATE_TwoParams(FTDGOnCameraCut, float /*PreviousYaw*/, float /*NewYaw*/);
@@ -24,6 +35,12 @@ class UTDGCameraDirectorComponent : public UActorComponent
 	GENERATED_BODY()
 
 public:
+	UTDGCameraDirectorComponent();
+
+	/** Troca de modo. As zonas continuam sendo acompanhadas em terceira pessoa, então voltar é imediato. */
+	void SetMode(ETDGCameraMode InMode);
+	ETDGCameraMode GetMode() const { return Mode; }
+
 	void EnterZone(ATDGCameraZone* Zone);
 	void ExitZone(ATDGCameraZone* Zone);
 
@@ -42,7 +59,21 @@ private:
 	/** Aplica a zona escolhida, se ela mudou. */
 	void UpdateActiveZone();
 
+	void StartFollowing();
+
+	/** Troca a visão sem transição. */
+	void CutTo(AActor* ViewTarget);
+
 	APlayerController* GetPlayer() const;
+
+	UPROPERTY(EditDefaultsOnly, Category = "TDG")
+	TSubclassOf<ATDGFollowCamera> FollowCameraClass;
+
+	/** Criada na primeira vez em que a terceira pessoa é usada. */
+	UPROPERTY(Transient)
+	TObjectPtr<ATDGFollowCamera> FollowCamera;
+
+	ETDGCameraMode Mode = ETDGCameraMode::FixedZones;
 
 	FTDGZoneSelector Selector;
 

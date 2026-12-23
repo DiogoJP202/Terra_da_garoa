@@ -12,7 +12,9 @@ enum class ETDGPrototypeSetup : uint8
 	/** Câmera fixa e controle de tanque. */
 	A,
 	/** Câmera fixa e movimento relativo ao enquadramento. */
-	B
+	B,
+	/** Terceira pessoa, como referência de comparação. */
+	C
 };
 
 /** Controller do protótipo: acrescenta a troca entre as opções sem reiniciar o mapa. */
@@ -37,6 +39,9 @@ private:
 
 	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input")
 	TObjectPtr<UInputAction> SetupBAction;
+
+	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input")
+	TObjectPtr<UInputAction> SetupCAction;
 
 	UPROPERTY(EditDefaultsOnly, Category = "TDG")
 	ETDGPrototypeSetup Setup = ETDGPrototypeSetup::A;

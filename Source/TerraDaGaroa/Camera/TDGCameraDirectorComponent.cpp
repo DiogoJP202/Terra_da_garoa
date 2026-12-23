@@ -5,8 +5,15 @@
 #include "Camera/CameraActor.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Camera/TDGCameraZone.h"
+#include "Camera/TDGFollowCamera.h"
+#include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+
+UTDGCameraDirectorComponent::UTDGCameraDirectorComponent()
+{
+	FollowCameraClass = ATDGFollowCamera::StaticClass();
+}
 
 void UTDGCameraDirectorComponent::BeginPlay()
 {
@@ -43,6 +50,64 @@ void UTDGCameraDirectorComponent::HandlePawnChanged(APawn*, APawn* NewPawn)
 			EnterZone(Zone);
 		}
 	}
+
+	if (Mode == ETDGCameraMode::ThirdPerson)
+	{
+		StartFollowing();
+	}
+}
+
+void UTDGCameraDirectorComponent::SetMode(ETDGCameraMode InMode)
+{
+	if (Mode == InMode)
+	{
+		return;
+	}
+	Mode = InMode;
+
+	if (Mode == ETDGCameraMode::ThirdPerson)
+	{
+		StartFollowing();
+		return;
+	}
+
+	if (FollowCamera)
+	{
+		FollowCamera->Follow(nullptr);
+	}
+	if (ActiveZone.IsValid())
+	{
+		CutTo(ActiveZone->GetCamera());
+	}
+}
+
+void UTDGCameraDirectorComponent::StartFollowing()
+{
+	APlayerController* Player = GetPlayer();
+	APawn* Pawn = Player->GetPawn();
+	if (!Pawn)
+	{
+		return; // Um corpo novo passa por HandlePawnChanged, que tenta de novo.
+	}
+
+	if (!FollowCamera)
+	{
+		FActorSpawnParameters SpawnParameters;
+		SpawnParameters.Owner = Player;
+		FollowCamera = GetWorld()->SpawnActor<ATDGFollowCamera>(FollowCameraClass, SpawnParameters);
+	}
+
+	// Começa atrás do personagem. Sem isto, a câmera nasceria no ângulo em que o
+	// mouse parou da última vez.
+	Player->SetControlRotation(FRotator(FollowCamera->GetInitialPitch(), Pawn->GetActorRotation().Yaw, 0.0));
+	if (Player->PlayerCameraManager)
+	{
+		Player->PlayerCameraManager->ViewPitchMin = FollowCamera->GetMinPitch();
+		Player->PlayerCameraManager->ViewPitchMax = FollowCamera->GetMaxPitch();
+	}
+
+	FollowCamera->Follow(Pawn);
+	CutTo(FollowCamera);
 }
 
 void UTDGCameraDirectorComponent::EnterZone(ATDGCameraZone* Zone)
@@ -76,24 +141,33 @@ void UTDGCameraDirectorComponent::UpdateActiveZone()
 	const bool bFirstCamera = !ActiveZone.IsValid();
 	ActiveZone = *Selected;
 
-	APlayerController* Player = GetPlayer();
-	Player->SetViewTargetWithBlend(ActiveZone->GetCamera(), 0.f);
-	if (Player->PlayerCameraManager)
+	if (Mode != ETDGCameraMode::FixedZones)
 	{
-		// Descarta o histórico dos efeitos temporais. Sem isto, restos da imagem
-		// anterior aparecem por alguns quadros após o corte.
-		Player->PlayerCameraManager->SetGameCameraCutThisFrame();
+		return;
 	}
 
+	CutTo(ActiveZone->GetCamera());
 	if (!bFirstCamera)
 	{
 		OnCameraCut.Broadcast(PreviousYaw, GetViewYaw());
 	}
 }
 
+void UTDGCameraDirectorComponent::CutTo(AActor* ViewTarget)
+{
+	APlayerController* Player = GetPlayer();
+	Player->SetViewTargetWithBlend(ViewTarget, 0.f);
+	if (Player->PlayerCameraManager)
+	{
+		// Descarta o histórico dos efeitos temporais. Sem isto, restos da imagem
+		// anterior aparecem por alguns quadros após o corte.
+		Player->PlayerCameraManager->SetGameCameraCutThisFrame();
+	}
+}
+
 float UTDGCameraDirectorComponent::GetViewYaw() const
 {
-	if (ActiveZone.IsValid())
+	if (Mode == ETDGCameraMode::FixedZones && ActiveZone.IsValid())
 	{
 		return ActiveZone->GetCamera()->GetActorRotation().Yaw;
 	}

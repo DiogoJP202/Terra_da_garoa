@@ -3,6 +3,7 @@
 #include "Character/TDGCharacter.h"
 
 #include "Character/TDGLocomotionComponent.h"
+#include "Components/CapsuleComponent.h"
 #include "GameFramework/Controller.h"
 
 ATDGCharacter::ATDGCharacter()
@@ -11,6 +12,10 @@ ATDGCharacter::ATDGCharacter()
 
 	// Quem decide para onde o corpo olha é o Locomotion, não a rotação de controle.
 	bUseControllerRotationYaw = false;
+
+	// A câmera de terceira pessoa é outro ator. Sem isto, o braço dela colidiria com
+	// o próprio corpo que está seguindo.
+	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
 }
 
 void ATDGCharacter::PossessedBy(AController* NewController)
