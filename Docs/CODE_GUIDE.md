@@ -1,6 +1,6 @@
 # Guia de leitura do código
 
-Para quem vai manter o projeto. Leia nesta ordem: cada passo usa apenas o que veio antes. Os commits da Fase 1 trazem as mesmas peças na ordem em que foram construídas: movimento, zonas, terceira pessoa, interação e playtest. Os da Fase 2b seguem com arma, mira, alvos e registro.
+Para quem vai manter o projeto. Leia nesta ordem: cada passo usa apenas o que veio antes. Os commits da Fase 1 trazem as mesmas peças na ordem em que foram construídas: movimento, zonas, terceira pessoa, interação e playtest. Os da Fase 2b seguem com arma, mira, alvos e registro. A terceira pessoa foi removida depois, então só aparece no histórico.
 
 ## O quadro em uma linha
 
@@ -56,7 +56,6 @@ Leia cada uma junto com o teste correspondente em `Tests/`. Os testes descrevem 
 
 1. `Camera/TDGCameraZone.cpp`: só avisa entrada e saída. A caixa de saída é maior que a de entrada, e essa folga impede a oscilação na linha.
 2. `Camera/TDGCameraDirectorComponent.cpp`: decide e troca. `UpdateActiveZone` é o coração.
-3. `Camera/TDGFollowCamera.cpp`: terceira pessoa.
 
 **Detalhe que costuma confundir:** o personagem nasce **antes** de ter um controller, então a zona em que ele nasce não acha a quem avisar. `HandlePawnChanged` recupera isso.
 
@@ -66,7 +65,7 @@ Leia cada uma junto com o teste correspondente em `Tests/`. Os testes descrevem 
 
 ## 5. Interação
 
-`Interaction/TDGInteractable.h` é o contrato e `TDGInteractionComponent.cpp` escolhe o alvo. Procure por "câmera" nesses arquivos: aparece só em comentários. É isso que faz a mesma porta servir às três opções.
+`Interaction/TDGInteractable.h` é o contrato e `TDGInteractionComponent.cpp` escolhe o alvo. Procure por "câmera" nesses arquivos: aparece só em comentários. É isso que faz a mesma porta servir a qualquer câmera.
 
 ## 6. Combate
 
@@ -78,13 +77,13 @@ Leia cada uma junto com o teste correspondente em `Tests/`. Os testes descrevem 
 
 Tiro e faca passam pelo mesmo caminho. O que muda é o Data Asset: a faca tem alcance curto, raio e um atraso antes do golpe.
 
-Quem liga isso à câmera é o controller, em `PlayerTick`: só na terceira pessoa ele informa o ponto sob a mira. Procure por "Camera/" nos includes de `Combat/`: não há nenhum.
+O combate não sabe que existe câmera: procure por "Camera/" nos includes de `Combat/` e não vai achar nenhum. Em B, o "lado da tela" chega pronto do locomotion, que já converteu o direcional.
 
 **Experimente:** troque `Range` de `DA_Knife` para 300 e jogue. Depois veja qual frase do teste `KnifeReach` descreve o que mudou.
 
 ## 7. Protótipo (descartável)
 
-Tudo em `Prototype/` será apagado ou refeito. Nada fora dessa pasta pode incluir arquivos dela. A opção A, B ou C inteira cabe em `ATDGPrototypeController::ApplySetup`, porque é só a combinação de duas escolhas.
+Tudo em `Prototype/` será apagado ou refeito. Nada fora dessa pasta pode incluir arquivos dela. A diferença inteira entre A e B cabe em `ATDGPrototypeController::ApplySetup`: é uma linha, que escolhe o esquema de movimento.
 
 ## Onde mexer para
 

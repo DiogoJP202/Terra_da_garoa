@@ -137,7 +137,7 @@ O quadro inteiro, com CPU, ficou entre 5,4 e 6,4 ms a 640x360 no pacote. Medir p
 - **Decisão sobre a câmera:** fixa, por zonas. Confirmada em 23/12/2026 pelo desenvolvedor responsável, antes do playtest com pessoas de fora. A terceira pessoa está descartada.
 - **Decisão sobre o controle:** aberta entre A (tanque) e B (movimento relativo à câmera). As fases 1 e 2b permitem compará-los com movimento, interação e combate no mesmo trecho.
 - **Justificativa:** a registrar pela equipe. Ela fará falta ao explicar a escolha no TCC.
-- **Consequências:** a opção C ainda existe no protótipo e será removida em uma etapa própria: câmera, mira central e aproximação ao mirar. O playtest passa a comparar só A e B.
+- **Consequências:** a opção C saiu do protótipo, com a câmera, a mira central e o giro pelo mouse. A última versão com ela é o commit `0d6aa18`. O playtest compara só A e B.
 
 ## D-011: Mecânica central
 
@@ -181,4 +181,4 @@ O quadro inteiro, com CPU, ficou entre 5,4 e 6,4 ms a 640x360 no pacote. Medir p
   - Um dos alvos avança até o jogador, sem causar dano.
 - **Justificativa:** se só a opção C andasse mirando, o teste compararia duas regras de combate. O alvo que avança mostra se dá para mirar e fugir em cada câmera, o que um alvo parado não mostra.
 - **Consequências:** a trava acerta quase sempre, então a taxa de acerto não compara C com as outras duas. Ver [TESTING.md](TESTING.md#playtests).
-- **Estado:** provisória. Vale para o teste. As regras do combate definitivo saem do portão G1. A parte da opção C perde o efeito quando ela for removida.
+- **Estado:** provisória. Vale para o teste. As regras do combate definitivo saem do portão G1. O que trata da opção C ficou como histórico, porque ela foi removida.

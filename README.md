@@ -74,8 +74,7 @@ Abra o projeto e aperte Play, ou execute um pacote gerado. O objetivo é derruba
 | `E` | Interagir |
 | Botão direito, segurado | Mirar. O personagem para de andar |
 | Botão esquerdo | Disparar ao mirar; golpe de faca sem mirar |
-| Mouse | Girar a câmera, só na opção C |
-| `1` `2` `3` | Trocar entre A (câmera fixa e tanque), B (câmera fixa e movimento pela tela) e C (terceira pessoa) |
+| `1` `2` | Trocar entre os controles A (tanque) e B (movimento pela tela) |
 | `R` | Voltar ao início e medir de novo |
 
 ## Estrutura

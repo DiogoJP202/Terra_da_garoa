@@ -21,7 +21,7 @@ O tempo do jogo avança em passos fixos de 1/60 s. O resultado não depende da v
 | `TerraDaGaroa.Aim.*` | Trava no alvo errado, troca para o lado errado, personagem que anda mirando, dano diferente entre opções |
 | `TerraDaGaroa.Playtest.*` | Dados de playtest incompletos ou contados em dobro |
 | `TerraDaGaroa.Prototype.MapSetup` | Alvo faltando, zona sem câmera, porta na fronteira entre zonas e luz que perderia a sombra por excesso de vizinhas |
-| `TerraDaGaroa.Prototype.SameRouteInEverySetup` | Percurso ou alvo impossível em A, B ou C. Joga o mapa inteiro e derruba os cinco alvos com teclas simuladas |
+| `TerraDaGaroa.Prototype.SameRouteInEverySetup` | Percurso ou alvo impossível em A ou B. Joga o mapa inteiro e derruba os cinco alvos com teclas simuladas |
 
 ### Como escrever
 
@@ -51,7 +51,7 @@ Registre aqui o que o teste automatizado não cobre: passos, resultado esperado 
 
 **Protocolo de movimento e mira (fases 1 e 2b)**
 
-Compara A e B. A terceira pessoa foi descartada ([D-010](DECISIONS.md)): espere a versão sem ela antes de convidar alguém.
+Compara os controles A e B, com a mesma câmera fixa. Use uma versão sem a tecla `3`: as anteriores ainda têm a terceira pessoa, que foi descartada ([D-010](DECISIONS.md)).
 
 Teclado e mouse. Convide pessoas de fora do desenvolvimento. Não explique nada além das teclas, que aparecem na tela.
 

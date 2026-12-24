@@ -8,7 +8,7 @@ Estados: `Implementado e validado`, `Implementado e não validado`, `Planejado`,
 |---|---|---|---|
 | Movimentação | Implementado, aguardando playtest | 1 | n/a |
 | Câmera por zonas | Implementado, aguardando playtest | 1 | Movimentação |
-| Câmera de terceira pessoa | Descartado, com remoção pendente ([D-010](DECISIONS.md)) | 1 | Movimentação |
+| Câmera de terceira pessoa | Descartado e removido ([D-010](DECISIONS.md)) | 1 | Movimentação |
 | Interação de teste | Implementado, aguardando playtest | 1 | Movimentação |
 | Interação unificada | Bloqueado | 2 | Especificação de um puzzle |
 | Mira e ataque de teste | Implementado, aguardando playtest | 2b | Câmera |
@@ -46,10 +46,10 @@ Estados: `Implementado e validado`, `Implementado e não validado`, `Planejado`,
 
 **Critérios de aceite**
 
-- [ ] A, B e C percorrem o mesmo trajeto, com troca por tecla e sem reiniciar o mapa.
+- [ ] A e B percorrem o mesmo trajeto, com troca por tecla e sem reiniciar o mapa.
 - [ ] Parado na fronteira entre zonas, a câmera não alterna.
 - [ ] Segurando o direcional durante um corte, o personagem não inverte a direção.
-- [ ] A mesma porta funciona nas três opções sem código específico de câmera.
+- [ ] A mesma porta funciona nas duas opções sem código específico de câmera.
 - [ ] Testes automatizados cobrem a escolha de zona e a conversão de direção.
 - [ ] Observações de playtest registradas em [DECISIONS.md](DECISIONS.md).
 
@@ -59,10 +59,9 @@ Estados: `Implementado e validado`, `Implementado e não validado`, `Planejado`,
 
 **Regras de mira**
 
-- Segurar a mira ergue a arma e prende os pés, nas três opções. O disparo só sai com a arma no alto.
-- Com câmera fixa, a arma trava no alvo mais próximo à frente do corpo. Alvo atrás do corpo, atrás de parede ou já caído não conta.
+- Segurar a mira ergue a arma e prende os pés, nas duas opções. O disparo só sai com a arma no alto.
+- A arma trava no alvo mais próximo à frente do corpo. Alvo atrás do corpo, atrás de parede ou já caído não conta.
 - `A` e `D` passam para outro alvo daquele lado: o lado do corpo na opção A, o lado da tela na opção B. Sem alvo, o direcional vira o corpo.
-- Em terceira pessoa, a arma segue o centro da tela e a câmera se aproxima.
 - Se o alvo travado estiver fora do quadro, uma seta na borda aponta para ele.
 
 **Regras de ataque**
@@ -77,9 +76,9 @@ Estados: `Implementado e validado`, `Implementado e não validado`, `Planejado`,
 
 **Critérios de aceite**
 
-- [ ] O mesmo alvo recebe o mesmo dano em A, B e C, sem código de combate por câmera.
+- [ ] O mesmo alvo recebe o mesmo dano em A e B, sem código de combate por câmera.
 - [ ] A troca de alvo vai para o lado pedido, inclusive com a câmera de frente para o personagem.
-- [ ] Os cinco alvos podem ser derrubados nas três opções.
+- [ ] Os cinco alvos podem ser derrubados nas duas opções.
 - [ ] Observações de playtest registradas em [DECISIONS.md](DECISIONS.md).
 
 ## Fases seguintes

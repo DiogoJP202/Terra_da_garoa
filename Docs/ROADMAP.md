@@ -37,7 +37,7 @@ flowchart LR
 
 > Implementada, aguardando playtest. Pendência: suporte a controle, que ficou para depois da escolha entre A e B.
 
-- **Objetivo:** comparar as opções A, B e C e escolher o renderer.
+- **Objetivo:** comparar as opções A, B e C e escolher o renderer. A opção C, terceira pessoa, foi descartada depois ([D-010](DECISIONS.md)).
 - **Depende de:** Fase 0.
 - **Entregáveis:** `L_Prototype_Camera`, personagem placeholder, câmera por zonas, interação de teste, medição de renderer e primeiro pacote Development.
 - **Aceite:** critérios em [GAMEPLAY_SYSTEMS.md](GAMEPLAY_SYSTEMS.md#fase-1-movimentação-câmera-e-interação-de-teste).
@@ -63,7 +63,6 @@ flowchart LR
 - **Aceite:** playtest com pessoas de fora do desenvolvimento, registrado.
 - **Não implementar:** munição, recarga, dano ao jogador, inimigos com IA, animação final.
 - **Situação:** implementada, aguardando playtest.
-- **Antes do playtest:** remover a terceira pessoa do protótipo.
 
 > **Portão G1: esquema de controle, A ou B (D-010).** A câmera já está decidida: fixa. Sem o controle o combate não começa.
 
