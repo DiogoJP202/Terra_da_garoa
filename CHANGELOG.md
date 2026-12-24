@@ -2,7 +2,7 @@
 
 Formato inspirado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões seguem `vX.Y.Z`; antes da `v1.0.0`, cada versão menor marca o fim de uma fase.
 
-## [Não lançado]
+## v0.3.0 (24/12/2026)
 
 Teste de mira da Fase 2b, que aguarda playtest, e visual PSX da Fase 3, que aguarda aprovação da equipe. A câmera fixa foi confirmada; a escolha entre os controles A e B continua em aberto.
 
