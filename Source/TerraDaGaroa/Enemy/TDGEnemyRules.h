@@ -37,6 +37,9 @@ struct FTDGEnemySituation
 	/** Já decidiu procurar em um lugar e ainda não terminou. */
 	bool bSearching = false;
 
+	/** O ruído veio de onde ela não entra, como a rua, e ela já está na abertura. */
+	bool bNowhereToGo = false;
+
 	/** Encostou em alguém. */
 	bool bTouched = false;
 
@@ -62,6 +65,12 @@ namespace TDGEnemyRules
 		if (Now.bTouched)
 		{
 			return Now.bFirstTouch ? ETDGEnemyState::Hunt : ETDGEnemyState::Attack;
+		}
+
+		// Mais perto que isto ela não chega, por mais alto que seja o ruído.
+		if (Now.bNowhereToGo)
+		{
+			return ETDGEnemyState::Listen;
 		}
 
 		if (Now.News > HuntAbove)

@@ -12,6 +12,9 @@ namespace
 	/** Até esta distância da parede, um ponto conta nos dois cômodos. Só cabe um corpo tão perto dela em um vão. */
 	constexpr double DoorwayDepth = 15.0;
 
+	/** Do centro de uma abertura até a borda, nas mais largas. */
+	constexpr double DoorwayWidth = 75.0;
+
 	/** Distância da abertura em que se procura o cômodo de cada lado. */
 	constexpr double SideDistance = 50.0;
 
@@ -147,6 +150,13 @@ FTDGSoundSum UTDGSoundSubsystem::Measure(const FTDGNoise& Noise, const FVector& 
 			Sum.Via = Portals[Path->LastOpening];
 			Sum.ViaRoom = Rooms[Path->LastRoom];
 		}
+		else if (const UTDGPortalComponent* Doorway = FindDoorway(Noise.Location))
+		{
+			// Foi na própria porta. Quem ouve pensa no outro lado: alguém veio de lá ou saiu por ela.
+			const TPair<const ATDGRoomVolume*, const ATDGRoomVolume*> Sides = GetRoomsOf(*Doorway);
+			Sum.Via = Doorway;
+			Sum.ViaRoom = Sides.Key == GetRoomAt(Ear) ? Sides.Value : Sides.Key;
+		}
 	}
 	else
 	{
@@ -178,6 +188,19 @@ TOptional<FTDGSoundPath> UTDGSoundSubsystem::FindPath(const FVector& From, const
 		return Straight;
 	}
 	return TDGSoundPath::Find(GetOpenings(), FindRooms(From), From, FindRooms(To), To);
+}
+
+const UTDGPortalComponent* UTDGSoundSubsystem::FindDoorway(const FVector& Location) const
+{
+	for (const UTDGPortalComponent* Portal : GetPortals())
+	{
+		const FVector Offset = Location - Portal->GetComponentLocation();
+		if (FMath::Abs(Offset | Portal->GetForwardVector()) <= DoorwayDepth && Offset.Size2D() <= DoorwayWidth)
+		{
+			return Portal;
+		}
+	}
+	return nullptr;
 }
 
 TArray<int32> UTDGSoundSubsystem::FindRooms(const FVector& Location) const

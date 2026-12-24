@@ -8,6 +8,7 @@
 #include "Misc/Parse.h"
 #include "Prototype/TDGPrototypeDocument.h"
 #include "Prototype/TDGPrototypeMatch.h"
+#include "Sound/TDGSoundSubsystem.h"
 #include "Tests/TDGCreatureStage.h"
 #include "Tests/TDGKeyboardPlayer.h"
 
@@ -49,11 +50,73 @@ namespace TDGCreatureMatchTest
 		{ FVector2D(300, -200) },
 	};
 
-	/** Joga sem se esconder: vai e volta pelo caminho mais curto, sempre no mesmo passo. */
+	/**
+	 * Decide como andar só pelo que se ouve dela, como na brincadeira de estátua: para quando ela
+	 * para, pisa leve quando ela está perto e corre quando ela grita. Não olha onde ela está.
+	 */
+	struct FCarefulEar
+	{
+		struct FHeard
+		{
+			float Margin = 0.f;
+			double Time = -100.0;
+		};
+		TSharedRef<FHeard> Step = MakeShared<FHeard>();
+		TSharedRef<FHeard> Alert = MakeShared<FHeard>();
+		TWeakObjectPtr<UTDGSoundSubsystem> Sound;
+
+		void ListenTo(UWorld& World, const APawn& Body)
+		{
+			UTDGSoundSubsystem* Now = World.GetSubsystem<UTDGSoundSubsystem>();
+			if (Sound == Now)
+			{
+				return;
+			}
+			Sound = Now;
+			*Step = FHeard();
+			*Alert = FHeard();
+			Now->OnNoise.AddWeakLambda(&Body, [Now, &Body, Step = Step, Alert = Alert](const FTDGNoise& Noise)
+			{
+				const float Margin = Now->Measure(Noise, Body.GetActorLocation(), 1.f).GetMargin();
+				if (Margin > 0.f && Noise.Kind == ETDGNoiseKind::EnemyStep)
+				{
+					*Step = { Margin, Now->GetWorld()->GetTimeSeconds() };
+				}
+				else if (Margin > 0.f && (Noise.Kind == ETDGNoiseKind::EnemyAlert || Noise.Kind == ETDGNoiseKind::EnemyWarning))
+				{
+					*Alert = { Margin, Now->GetWorld()->GetTimeSeconds() };
+				}
+			});
+		}
+
+		/** Vazio é ficar parado. */
+		TOptional<ETDGGait> ChooseGait() const
+		{
+			const double Now = Sound->GetWorld()->GetTimeSeconds();
+			if (Now - Alert->Time < 1.5)
+			{
+				return ETDGGait::Run;
+			}
+			const double Silence = Now - Step->Time;
+			if (Silence > 4.0)
+			{
+				return ETDGGait::Walk; // Não se ouve um passo dela há tempo: está longe.
+			}
+			if (Silence > 0.8 && Step->Margin > 1.f)
+			{
+				return {}; // Os passos pararam. Ela está escutando.
+			}
+			return Step->Margin > 3.f ? ETDGGait::Soft : ETDGGait::Walk;
+		}
+	};
+
+	/** Vai e volta pelo caminho mais curto, sem se esconder. Sempre no mesmo passo, ou escolhendo o passo pelo que ouve. */
 	struct FVisitor
 	{
 		FTDGKeyboardPlayer Hands;
 		ETDGGait Gait = ETDGGait::Walk;
+		bool bCareful = false;
+		FCarefulEar Ear;
 		int32 Stop = 0;
 		bool bAtStop = false;
 
@@ -64,6 +127,17 @@ namespace TDGCreatureMatchTest
 			{
 				Hands.HoldOnly(Player, {});
 				return;
+			}
+			if (bCareful)
+			{
+				Ear.ListenTo(World, *Player.GetPawn());
+				const TOptional<ETDGGait> Chosen = Ear.ChooseGait();
+				if (!Chosen)
+				{
+					Hands.HoldOnly(Player, {});
+					return;
+				}
+				Gait = *Chosen;
 			}
 			const FStop& Point = ShortestWay[Stop];
 			if (!bAtStop && !Hands.WalkTo(Player, Point.Location, Gait))
@@ -385,10 +459,12 @@ namespace TDGCreatureMatchTest
 	/**
 	 * Quantas partidas cada jeito de andar ganha. Não é um teste: serve para ajustar a
 	 * dificuldade, e por isso fica fora da suíte. Uso: -TDGGait=0|1|2 -TDGFrom=1 -TDGCount=10.
+	 * O jeito 3 escolhe o passo pelo que ouve dela.
 	 */
 	struct FWinRateSeries : public FSeries
 	{
 		FVisitor Visitor;
+		int32 GaitIndex = 1;
 		int32 Won = 0;
 		int32 Lost = 0;
 		int32 LostOnWayBack = 0;
@@ -396,18 +472,24 @@ namespace TDGCreatureMatchTest
 
 		FWinRateSeries()
 		{
-			int32 GaitIndex = 1;
 			int32 From = 1;
 			int32 Count = 10;
 			FParse::Value(FCommandLine::Get(), TEXT("TDGGait="), GaitIndex);
 			FParse::Value(FCommandLine::Get(), TEXT("TDGFrom="), From);
 			FParse::Value(FCommandLine::Get(), TEXT("TDGCount="), Count);
-			Visitor.Gait = static_cast<ETDGGait>(GaitIndex);
+			Prepare();
 			Seeds.Reset();
 			for (int32 Index = 0; Index < Count; ++Index)
 			{
 				Seeds.Add(From + Index);
 			}
+		}
+
+		void Prepare()
+		{
+			Visitor = FVisitor();
+			Visitor.bCareful = GaitIndex == 3;
+			Visitor.Gait = Visitor.bCareful ? ETDGGait::Walk : static_cast<ETDGGait>(GaitIndex);
 		}
 
 		virtual bool Tick(FAutomationTestBase& Test, ATDGPrototypeMatch& Match, ATDGPlayerController& Player) override
@@ -421,24 +503,22 @@ namespace TDGCreatureMatchTest
 				Visitor.Play(*Match.GetWorld(), Player);
 				return false;
 			}
-			const ETDGGait Gait = Visitor.Gait;
 			const int32 Stop = Visitor.Stop;
 			Visitor.Hands.HoldOnly(Player, {});
-			Visitor = FVisitor();
-			Visitor.Gait = Gait;
+			Prepare();
 
 			const bool bWon = Match.GetState() == ETDGMatchState::Won;
 			(bWon ? Won : Lost)++;
 			LostOnWayBack += !bWon && Match.HasDocument() ? 1 : 0;
 			Seconds += bWon ? Match.GetSeconds() : 0.f;
-			Test.AddInfo(FString::Printf(TEXT("PARTIDA semente=%d jeito=%d fim=%s tempo=%.0f ponto=%d"), Seeds[Current], static_cast<int32>(Gait),
+			Test.AddInfo(FString::Printf(TEXT("PARTIDA semente=%d jeito=%d fim=%s tempo=%.0f ponto=%d"), Seeds[Current], GaitIndex,
 				bWon ? TEXT("ganhou") : Match.GetState() == ETDGMatchState::Caught ? TEXT("pego") : TEXT("tempo"), Match.GetSeconds(), Stop));
 			return true;
 		}
 
 		virtual void Finish(FAutomationTestBase& Test) override
 		{
-			Test.AddInfo(FString::Printf(TEXT("RESULTADO jeito=%d ganhou=%d perdeu=%d na_volta=%d tempo_medio=%.0f"), static_cast<int32>(Visitor.Gait), Won, Lost, LostOnWayBack, Won > 0 ? Seconds / Won : 0.f));
+			Test.AddInfo(FString::Printf(TEXT("RESULTADO jeito=%d ganhou=%d perdeu=%d na_volta=%d tempo_medio=%.0f"), GaitIndex, Won, Lost, LostOnWayBack, Won > 0 ? Seconds / Won : 0.f));
 		}
 	};
 }

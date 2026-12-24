@@ -49,6 +49,7 @@ bool FTDGEnemyRulesTest::RunTest(const FString& Parameters)
 		ETDGEnemyState To;
 	};
 	const auto Hears = [](float News) { FTDGEnemySituation Now; Now.News = News; return Now; };
+	const auto HearsOutside = [](float News) { FTDGEnemySituation Now; Now.News = News; Now.bNowhereToGo = true; return Now; };
 	const auto Ends = [](bool bSearching) { FTDGEnemySituation Now; Now.bDone = true; Now.bSearching = bSearching; return Now; };
 	const auto Touches = [](bool bFirst) { FTDGEnemySituation Now; Now.bTouched = true; Now.bFirstTouch = bFirst; return Now; };
 
@@ -73,7 +74,11 @@ bool FTDGEnemyRulesTest::RunTest(const FString& Parameters)
 		{ TEXT("T33: até no meio de uma caça"), Hunt, Touches(true), Hunt },
 		{ TEXT("T33: o segundo é ataque"), Hunt, Touches(false), Attack },
 		{ TEXT("Encostar vale em qualquer estado"), Listen, Touches(false), Attack },
+		{ TEXT("Já está na porta da rua, e o ruído vem de fora: escuta"), Patrol, HearsOutside(5.f), Listen },
+		{ TEXT("Continua a ouvir alguém lá fora: continua escutando"), Listen, HearsOutside(5.f), Listen },
+		{ TEXT("Nem um ruído forte a faz correr sem sair do lugar"), Listen, HearsOutside(20.f), Listen },
 		{ TEXT("Nada interrompe o golpe"), Attack, Hears(20.f), Attack },
+		{ TEXT("Nem um ruído da rua"), Attack, HearsOutside(20.f), Attack },
 		{ TEXT("Errou o golpe e volta a caçar"), Attack, Ends(true), Hunt },
 	};
 	for (const FCase& Case : Cases)

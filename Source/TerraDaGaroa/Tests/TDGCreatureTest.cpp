@@ -2,11 +2,13 @@
 
 #include "Components/StaticMeshComponent.h"
 #include "Enemy/TDGEnemyProfile.h"
+#include "GameFramework/PawnMovementComponent.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Paths.h"
 #include "Prototype/TDGPrototypeTV.h"
 #include "Tests/TDGCreatureStage.h"
+#include "Tests/TDGKeyboardPlayer.h"
 #include "UnrealClient.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -231,7 +233,7 @@ namespace TDGCreatureTest
 		}
 	};
 
-	/** Caçando, ela corre para o último ruído que reconheceu. E o primeiro encontrão sempre soa. */
+	/** Caçando ou procurando, ela segue o último ruído que reconheceu. E o primeiro encontrão sempre soa. */
 	struct FChaseScene : public FTDGCreatureScene
 	{
 		const FVector2D Behind = FVector2D(650, 150);
@@ -280,10 +282,162 @@ namespace TDGCreatureTest
 				StepEnd = Elapsed + 0.3f;
 				return false;
 
-			default:
+			case 3:
 				Test.TestEqual(TEXT("T33: o primeiro encontrão soa, mesmo logo depois de outro grito"), *Alerts, 2);
+				Stage.MovePlayer(Street);
+				StepEnd = Elapsed + GetDefault<UTDGEnemyProfile>()->GraceSeconds + 1.f;
+				return false;
+
+			default:
+				Test.TestTrue(TEXT("Sem ouvir mais nada, ela procura onde encostou"), Stage.Mind->GetState() == ETDGEnemyState::Investigate && Target && Target->bTouch);
+				Stage.MakeNoise(ETDGNoiseKind::RunStep, FVector2D(Stage.Creature->GetActorLocation()) + FVector2D(250, 0));
+				Test.TestTrue(TEXT("mas quem corre ao lado a faz voltar a caçar"), Stage.Mind->GetState() == ETDGEnemyState::Hunt && Target && !Target->bTouch);
 				return true;
 			}
+		}
+	};
+
+	/** Ela está escutando, e alguém abre a porta da rua e fica andando lá fora. Vai até a porta e escuta, sem ficar mudando de ideia. */
+	struct FStreetScene : public FTDGCreatureScene
+	{
+		FTDGKeyboardPlayer Hands;
+		TSharedRef<int32> Changes = MakeShared<int32>(0);
+		bool bOpened = false;
+		float ListeningAt = -1.f;
+		float StoppedAt = -1.f;
+		int32 Turns = 0;
+
+		virtual void Start(FAutomationTestBase& Test) override
+		{
+			Stage.MovePlayer(FVector2D(300, -200));
+			Stage.Respawn(FVector2D(364, 311), 1);
+			Stage.Mind->OnStateChanged.AddLambda([Changes = Changes](ETDGEnemyState, ETDGEnemyState) { ++*Changes; });
+			Stage.MakeNoise(ETDGNoiseKind::SoftStep, FVector2D(364, 400)); // Fraco: ela só para e escuta.
+		}
+
+		virtual bool Tick(FAutomationTestBase& Test) override
+		{
+			Hands.Tick(Stage.World->GetDeltaSeconds());
+			const ETDGEnemyState State = Stage.Mind->GetState();
+			if (!bOpened)
+			{
+				if (Elapsed > 0.5f)
+				{
+					Test.TestTrue(TEXT("Ela estava parada, escutando"), State == ETDGEnemyState::Listen);
+					TDGFindOpening(*Stage.World, TEXT("Porta_Rua"))->Interact(nullptr);
+					bOpened = true;
+				}
+				return false;
+			}
+			if (ListeningAt < 0.f)
+			{
+				const double ToDoor = FVector2D::Distance(FVector2D(Stage.Creature->GetActorLocation()), FVector2D(300, 0));
+				if (State == ETDGEnemyState::Listen && ToDoor < 130.0)
+				{
+					ListeningAt = Elapsed;
+					*Changes = 0;
+				}
+				else if (Elapsed > 6.f)
+				{
+					Test.AddError(FString::Printf(TEXT("Abriram a porta da rua a 3 m dela, e 6 s depois ela está a %.1f m da porta, em %s."), ToDoor / 100.0, *Describe(State)));
+					return true;
+				}
+				return false;
+			}
+			if (Elapsed < ListeningAt + 8.f)
+			{
+				Turns += Hands.WalkTo(*Stage.Player, FVector2D(Turns % 2 == 0 ? 480 : 120, -200), ETDGGait::Walk) ? 1 : 0;
+				return false;
+			}
+			if (StoppedAt < 0.f)
+			{
+				Hands.HoldOnly(*Stage.Player, {});
+				StoppedAt = Elapsed;
+				Test.TestTrue(TEXT("O jogador foi e voltou lá fora"), Turns >= 2);
+				Test.TestEqual(TEXT("Enquanto há passos na rua, ela só escuta: trocas de estado"), *Changes, 0);
+			}
+			if (Elapsed > StoppedAt + 4.f)
+			{
+				Test.AddError(FString::Printf(TEXT("4 s de silêncio depois, ela ainda está em %s."), *Describe(State)));
+				return true;
+			}
+			return State == ETDGEnemyState::Patrol;
+		}
+	};
+
+	/** T33: no segundo encontrão ela pega, mesmo quem corre em frente, e avisa uma vez só. */
+	struct FSecondTouchScene : public FTDGCreatureScene
+	{
+		struct FCount
+		{
+			int32 Touches = 0;
+			int32 Warnings = 0;
+			int32 Caught = 0;
+		};
+		TSharedRef<FCount> Count = MakeShared<FCount>();
+
+		/** Primeiro, os dois já vêm correndo quando ela encosta. Depois, ele está parado e só corre ao ouvir o aviso. */
+		int32 Case = 0;
+		bool bRunning = false;
+
+		virtual void Start(FAutomationTestBase& Test) override
+		{
+			Stage.Sound->OnNoise.AddLambda([Count = Count](const FTDGNoise& Noise) { Count->Warnings += Noise.Kind == ETDGNoiseKind::EnemyWarning ? 1 : 0; });
+			TDGSendKey(*Stage.Player, EKeys::LeftShift, IE_Pressed);
+			Begin();
+		}
+
+		void Begin()
+		{
+			Stage.Respawn(FVector2D(650, 150), 1);
+			Stage.MovePlayer(FVector2D(716, 150));
+			*Count = FCount();
+			bRunning = false;
+			Elapsed = 0.01f;
+			Stage.Mind->OnTouched.AddLambda([Count = Count](bool) { ++Count->Touches; });
+			Stage.Mind->OnCaught.AddLambda([Count = Count](APawn&) { ++Count->Caught; });
+		}
+
+		virtual bool Tick(FAutomationTestBase& Test) override
+		{
+			APawn* Runner = Stage.Player->GetPawn();
+			if (!bRunning && Case == 0 && Count->Touches == 1)
+			{
+				const FVector Hers = Stage.Creature->GetActorLocation();
+				if (Stage.Creature->GetVelocity().Size2D() > 400.0 && Hers.X > 850.0)
+				{
+					Stage.MovePlayer(FVector2D(Hers.X + 95.0, 150));
+					Runner->GetMovementComponent()->Velocity = FVector(360, 0, 0);
+					bRunning = true;
+				}
+				else if (Runner->GetActorLocation().Y > 0.0)
+				{
+					Stage.MovePlayer(Street);
+					Stage.MakeNoise(ETDGNoiseKind::DoorSlam, FVector2D(1540, 150)); // Para ela atravessar o corredor correndo.
+				}
+			}
+			bRunning |= Case == 1 && Count->Touches == 2;
+			if (bRunning && Count->Caught == 0)
+			{
+				Runner->AddMovementInput(FVector::ForwardVector);
+			}
+			if (Count->Caught == 0 && Runner->GetActorLocation().X < 1500.0 && Elapsed < 8.f)
+			{
+				return false;
+			}
+
+			const TCHAR* What = Case == 0 ? TEXT("com os dois correndo") : TEXT("correndo só depois do aviso");
+			Test.TestTrue(FString::Printf(TEXT("T33: %s, ele correu"), What), bRunning);
+			Test.TestEqual(FString::Printf(TEXT("T33: %s, é pego no segundo encontrão"), What), Count->Caught, 1);
+			Test.TestEqual(FString::Printf(TEXT("T33: %s, houve um aviso só"), What), Count->Warnings, 1);
+			Test.TestEqual(FString::Printf(TEXT("T33: %s, encostou duas vezes"), What), Count->Touches, 2);
+			if (++Case == 2)
+			{
+				TDGSendKey(*Stage.Player, EKeys::LeftShift, IE_Released);
+				return true;
+			}
+			Begin();
+			return false;
 		}
 	};
 
@@ -492,6 +646,8 @@ TDG_CREATURE_SCENE(FTDGCreatureSearchTest, "TerraDaGaroa.Creature.SearchesFewPla
 TDG_CREATURE_SCENE(FTDGCreatureNoCheatingTest, "TerraDaGaroa.Creature.DoesNotCheat", FNoCheatingScene)
 TDG_CREATURE_SCENE(FTDGCreatureDistractionTest, "TerraDaGaroa.Creature.FollowsDistraction", FDistractionScene)
 TDG_CREATURE_SCENE(FTDGCreatureChaseTest, "TerraDaGaroa.Creature.ChasesTheLatest", FChaseScene)
+TDG_CREATURE_SCENE(FTDGCreatureStreetTest, "TerraDaGaroa.Creature.ListensToTheStreet", FStreetScene)
+TDG_CREATURE_SCENE(FTDGCreatureSecondTouchTest, "TerraDaGaroa.Creature.SecondTouchCatches", FSecondTouchScene)
 TDG_CREATURE_SCENE(FTDGCreatureDoorsTest, "TerraDaGaroa.Creature.OpensDoors", FDoorsScene)
 TDG_CREATURE_SCENE(FTDGCreaturePosesTest, "TerraDaGaroa.Creature.PosesAreDistinct", FPosesScene)
 TDG_CREATURE_SCENE(FTDGCreatureNeverStuckTest, "TerraDaGaroa.Creature.NeverStuck", FNeverStuckScene)

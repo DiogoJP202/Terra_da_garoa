@@ -185,6 +185,27 @@ bool FTDGSoundRoomsTest::RunTest(const FString& Parameters)
 	Listener.Ear->SetActorLocation(At(6.1, 2));
 	Building.Hear(ETDGNoiseKind::DoorSlam, At(3, 8));
 	TestTrue(TEXT("De um vão, ela ainda sabe de que cômodo o som veio"), Listener.Heard.Num() == 1 && Listener.Heard[0].Room == Building.Sound->GetRoomAt(At(3, 8)));
+
+	// Quem ouve uma porta do próprio cômodo vai pensar em quem está atrás dela.
+	struct FDoorway
+	{
+		const TCHAR* What;
+		FVector Ear;
+		FVector Door;
+		FVector Behind;
+	};
+	const FDoorway Doorways[] = {
+		{ TEXT("Da recepção, a porta da rua parece vir da rua"), At(3, 3), At(3, 0), At(3, -3) },
+		{ TEXT("Do corredor, a do escritório parece vir do escritório"), At(9, 2), At(11, 3), At(12, 6) },
+		{ TEXT("Do escritório, a mesma porta parece vir do corredor"), At(12, 6), At(11, 3), At(9, 2) },
+		{ TEXT("Do corredor, a janela parece vir da rua"), At(9, 2), At(13, 0), At(13, -3) },
+	};
+	for (const FDoorway& Doorway : Doorways)
+	{
+		Listener.Ear->SetActorLocation(Doorway.Ear);
+		Building.Hear(ETDGNoiseKind::Door, Doorway.Door);
+		TestTrue(Doorway.What, Listener.Heard.Num() == 1 && Listener.Heard[0].Room == Building.Sound->GetRoomAt(Doorway.Behind) && Listener.Heard[0].Place.Equals(Doorway.Door, 1.0));
+	}
 	return true;
 }
 

@@ -72,9 +72,14 @@ private:
 	void Decide(FTDGEnemySituation Now);
 	void Enter(ETDGEnemyState Next);
 	void HandleTimeUp();
+
+	/** Não há mais o que procurar ali: esquece o que ouviu naquele lugar. */
+	void CloseSearch();
 	void FinishSearch();
 
 	// Sentir e atacar
+	float GetTouchReach() const;
+	bool IsTouching() const;
 	void Feel();
 	void Touch(const FVector& Place);
 	void Strike();
@@ -104,8 +109,14 @@ private:
 	/** Leva o ponto ao chão livre mais próximo. Falso, sem mudar nada, se não há nenhum nesse raio. */
 	bool ProjectToFloor(FVector& Point, double Radius) const;
 
+	/** Onde ela para diante de uma porta: do lado em que está ou do outro. */
+	FVector GetDoorstep(const UTDGPortalComponent& Door, bool bFarSide) const;
+
 	/** Ela pode ir até o cômodo do indício? Não se veio da rua ou por uma janela. */
 	bool CanEnterTargetRoom() const;
+
+	/** Não pode, e já está diante da abertura por onde o ruído chegou. */
+	bool IsAtDeadEnd() const;
 
 	double GetTime() const;
 

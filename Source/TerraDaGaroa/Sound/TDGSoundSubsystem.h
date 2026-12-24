@@ -85,6 +85,9 @@ private:
 
 	TOptional<FTDGSoundPath> FindPath(const FVector& From, const FVector& To) const;
 
+	/** A abertura em cujo vão este ponto está. Nulo se não está em nenhum. */
+	const UTDGPortalComponent* FindDoorway(const FVector& Location) const;
+
 	/** Cômodos em que um ponto está. São dois no vão de uma porta. */
 	TArray<int32> FindRooms(const FVector& Location) const;
 	int32 FindNearestRoom(const FVector& Location) const;

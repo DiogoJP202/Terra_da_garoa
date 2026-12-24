@@ -24,6 +24,9 @@ namespace
 	/** Distância da porta ao parar para escutar, e ao entrar. */
 	constexpr double DoorDistance = 100.0;
 
+	/** A esta distância de onde pararia, ela já está diante da porta. */
+	constexpr double AtDoorstep = 50.0;
+
 	/** Folga entre um ponto sorteado e as paredes. */
 	constexpr double WallMargin = 60.0;
 
@@ -119,13 +122,14 @@ void ATDGEnemyController::HearNoise(const FTDGHeardNoise& Heard)
 		return;
 	}
 
-	// O mesmo ruído de novo atualiza o alvo, e quem caça corre para o último que reconheceu.
-	// Fora isso, outro só toma o lugar dele se valer bem mais: trocar por qualquer diferença
-	// a deixaria indecisa entre dois sons parecidos.
+	// O mesmo ruído de novo atualiza o alvo. Quem caça, ou já chegou aonde ia, segue o último que
+	// mereça conferir. A caminho de um lugar, outro ruído precisa valer bem mais: trocar por
+	// qualquer diferença a deixaria indecisa entre dois sons parecidos.
 	const FVector Here = Body->GetActorLocation();
 	const bool bSame = Target && !Target->bTouch && Target->Heard.OriginId == Heard.OriginId;
-	const bool bChasing = State == ETDGEnemyState::Hunt && Memory.GetStrength(*Evidence, GetTime()) > Body->GetProfile().InvestigateAbove;
-	if (!Target || bSame || bChasing || Memory.GetNote(*Evidence, Here, GetTime()) > Memory.GetNote(*Target, Here, GetTime()) * Body->GetProfile().SwitchFactor)
+	const bool bFree = State == ETDGEnemyState::Hunt || Searched > 0 || (State == ETDGEnemyState::Attack && !IsTouching());
+	const bool bWorthIt = Memory.GetStrength(*Evidence, GetTime()) > Body->GetProfile().InvestigateAbove;
+	if (!Target || bSame || (bFree && bWorthIt) || Memory.GetNote(*Evidence, Here, GetTime()) > Memory.GetNote(*Target, Here, GetTime()) * Body->GetProfile().SwitchFactor)
 	{
 		Follow(*Evidence);
 	}
@@ -138,6 +142,11 @@ void ATDGEnemyController::Follow(const FTDGEvidence& Evidence)
 
 	FTDGEnemySituation Now;
 	Now.News = Memory.GetStrength(Evidence, GetTime());
+	Now.bNowhereToGo = IsAtDeadEnd();
+	if (Now.bNowhereToGo)
+	{
+		CloseSearch();
+	}
 	Decide(Now);
 }
 
@@ -153,10 +162,19 @@ void ATDGEnemyController::Decide(FTDGEnemySituation Now)
 	else if (State == ETDGEnemyState::Listen && Target)
 	{
 		SetFocalPoint(Target->Heard.Place);
+		if (Now.bNowhereToGo)
+		{
+			// Enquanto houver o que ouvir lá fora, ela continua diante da porta.
+			GetWorldTimerManager().SetTimer(StateTimer, this, &ATDGEnemyController::HandleTimeUp, Profile.ListenSeconds, false);
+		}
 	}
 	else if (State == ETDGEnemyState::Investigate || State == ETDGEnemyState::Hunt)
 	{
 		GoToTarget();
+	}
+	else if (State == ETDGEnemyState::Attack)
+	{
+		Go(Target->Heard.Place); // Perdeu o toque durante o aviso. Vai pelo que ouve.
 	}
 }
 
@@ -213,9 +231,11 @@ void ATDGEnemyController::Enter(ETDGEnemyState Next)
 		break;
 
 	case ETDGEnemyState::Attack:
-		Stop();
+		// Avisa correndo. Se ela parasse, bastaria seguir em frente para escapar.
 		Timers.SetTimer(StateTimer, this, &ATDGEnemyController::HandleTimeUp, Profile.WarningSeconds, false);
+		Body->SetSpeed(Profile.HuntSpeed);
 		Body->Cry(ETDGNoiseKind::EnemyWarning);
+		Go(Target->Heard.Place);
 		break;
 	}
 }
@@ -242,13 +262,18 @@ void ATDGEnemyController::HandleTimeUp()
 	Decide(Now);
 }
 
-void ATDGEnemyController::FinishSearch()
+void ATDGEnemyController::CloseSearch()
 {
 	Memory.Settle(*Target, GetTime());
-	SetFocalPoint(Target->Heard.Place);
-	Target.Reset();
 	ListenedAt.Reset();
 	bSearching = false;
+}
+
+void ATDGEnemyController::FinishSearch()
+{
+	CloseSearch();
+	SetFocalPoint(Target->Heard.Place);
+	Target.Reset();
 
 	FTDGEnemySituation Now;
 	Now.bDone = true;
@@ -257,15 +282,33 @@ void ATDGEnemyController::FinishSearch()
 
 // ---------------------------------------------------------------- Sentir e atacar
 
+float ATDGEnemyController::GetTouchReach() const
+{
+	const UTDGEnemyProfile& Profile = Body->GetProfile();
+	switch (State)
+	{
+	case ETDGEnemyState::Investigate:
+	case ETDGEnemyState::Hunt:
+		return Profile.ArmsReach;
+	case ETDGEnemyState::Attack:
+		return Profile.StrikeReach;
+	default:
+		return Profile.BodyReach;
+	}
+}
+
+bool ATDGEnemyController::IsTouching() const
+{
+	return Target && Target->bTouch && GetTime() - Target->Time < FeelInterval * 1.5f;
+}
+
 void ATDGEnemyController::Feel()
 {
-	if (State == ETDGEnemyState::Attack || GetTime() < GraceEnd)
+	if (GetTime() < GraceEnd)
 	{
 		return;
 	}
-	const UTDGEnemyProfile& Profile = Body->GetProfile();
-	const bool bArmsOut = State == ETDGEnemyState::Investigate || State == ETDGEnemyState::Hunt;
-	if (const APawn* Someone = Body->FindSomeoneWithin(bArmsOut ? Profile.ArmsReach : Profile.BodyReach))
+	if (const APawn* Someone = Body->FindSomeoneWithin(GetTouchReach()))
 	{
 		Touch(Someone->GetActorLocation());
 	}
@@ -281,6 +324,11 @@ void ATDGEnemyController::Touch(const FVector& Place)
 	Evidence.Heard.Room = GetWorld()->GetSubsystem<UTDGSoundSubsystem>()->GetRoomAt(Place);
 	Target = Evidence;
 	Searched = 0;
+	if (State == ETDGEnemyState::Attack)
+	{
+		Go(Place); // O golpe já começou. Só acompanha quem está ao alcance dele.
+		return;
+	}
 	SetFocalPoint(Place);
 
 	FTDGEnemySituation Now;
@@ -302,13 +350,19 @@ void ATDGEnemyController::Strike()
 	if (APawn* Someone = Body->FindSomeoneWithin(Body->GetProfile().StrikeReach))
 	{
 		// Daqui em diante ela só segura quem pegou. O resto é com quem criou a partida.
+		Stop();
 		GetWorldTimerManager().ClearAllTimersForObject(this);
 		GetWorld()->GetSubsystem<UTDGSoundSubsystem>()->RemoveListener(this);
 		OnCaught.Broadcast(*Someone);
 		return;
 	}
 
-	// Errou: corre até onde encostou, ou até o que ouviu enquanto avisava.
+	// Errou: corre até o que ouviu enquanto avisava. Sem nada novo, até onde encostou.
+	if (const TOptional<FTDGEvidence> Newer = Memory.FindBest(Body->GetActorLocation(), GetTime(), Target->Time))
+	{
+		Target = Newer;
+		Searched = 0;
+	}
 	FTDGEnemySituation Now;
 	Now.bDone = true;
 	Decide(Now);
@@ -338,24 +392,18 @@ void ATDGEnemyController::GoToTarget()
 	const UTDGPortalComponent* Door = Target->Heard.Sum.Via.Get();
 	const bool bCanEnter = CanEnterTargetRoom();
 	bGoingToDoor = false;
-	if (Door)
+	if (Door && Searched == 0)
 	{
-		// O lado de cá da porta, para onde ela vai antes; e o lado de lá, por onde entra.
-		const FVector Across = Door->GetForwardVector() * DoorDistance;
-		const bool bAhead = FVector::DotProduct(Body->GetActorLocation() - Door->GetComponentLocation(), Across) > 0.0;
-		const FVector NearSide = Door->GetComponentLocation() + (bAhead ? Across : -Across);
-		const FVector FarSide = Door->GetComponentLocation() + (bAhead ? -Across : Across);
-
 		// Correndo, ela entra direto. Investigando, para e escuta antes de entrar.
-		if (Searched == 0 && Door != ListenedAt && (State == ETDGEnemyState::Investigate || !bCanEnter))
+		if (Door != ListenedAt && (State == ETDGEnemyState::Investigate || !bCanEnter))
 		{
 			bGoingToDoor = true;
-			Go(NearSide);
+			Go(GetDoorstep(*Door, false));
 			return;
 		}
-		if (bCanEnter && Searched == 0)
+		if (bCanEnter)
 		{
-			Go(FarSide);
+			Go(GetDoorstep(*Door, true));
 			return;
 		}
 	}
@@ -365,6 +413,19 @@ void ATDGEnemyController::GoToTarget()
 		return;
 	}
 	Go(Searched == 0 ? Target->Heard.Place : PickPoint(*Target->Heard.Room, Door ? nullptr : &Target->Heard.Place));
+}
+
+FVector ATDGEnemyController::GetDoorstep(const UTDGPortalComponent& Door, bool bFarSide) const
+{
+	const FVector Across = Door.GetForwardVector() * DoorDistance;
+	const bool bAhead = ((Body->GetActorLocation() - Door.GetComponentLocation()) | Across) > 0.0;
+	return Door.GetComponentLocation() + (bAhead != bFarSide ? Across : -Across);
+}
+
+bool ATDGEnemyController::IsAtDeadEnd() const
+{
+	const UTDGPortalComponent* Door = Target->Heard.Sum.Via.Get();
+	return Door && !CanEnterTargetRoom() && FVector::Dist2D(Body->GetActorLocation(), GetDoorstep(*Door, false)) <= AtDoorstep;
 }
 
 bool ATDGEnemyController::CanEnterTargetRoom() const
@@ -462,6 +523,10 @@ void ATDGEnemyController::OnMoveCompleted(FAIRequestID RequestID, const FPathFol
 
 void ATDGEnemyController::HandleMoveEnd(bool bReached)
 {
+	if (State == ETDGEnemyState::Attack)
+	{
+		return; // Foi até onde dava. O golpe sai na hora marcada.
+	}
 	if (bReached)
 	{
 		HandleArrival();

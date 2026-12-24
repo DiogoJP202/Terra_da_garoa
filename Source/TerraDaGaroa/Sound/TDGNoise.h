@@ -57,7 +57,7 @@ struct FTDGSoundSum
 	float Barriers = 0.f;
 	float Background = 0.f;
 
-	/** Abertura por onde o som chegou e o cômodo do outro lado dela. Vazios se foi no mesmo cômodo. */
+	/** Abertura por onde o som chegou, ou em que ele aconteceu, e o cômodo do outro lado dela. Vazios se foi dentro do cômodo de quem ouve. */
 	TWeakObjectPtr<const UTDGPortalComponent> Via;
 	TWeakObjectPtr<const ATDGRoomVolume> ViaRoom;
 
