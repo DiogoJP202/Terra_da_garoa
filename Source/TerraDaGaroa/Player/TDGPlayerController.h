@@ -47,6 +47,7 @@ protected:
 private:
 	void HandleMove(const FInputActionValue& Value);
 	void HandleRun(const FInputActionValue& Value);
+	void HandleSoftStep(const FInputActionValue& Value);
 	void HandleInteract();
 	void HandleAim(const FInputActionValue& Value);
 	void HandleAimCursor(const FInputActionValue& Value);
@@ -71,6 +72,10 @@ private:
 
 	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input")
 	TObjectPtr<UInputAction> RunAction;
+
+	/** Opcional. Onde fica vazia, não há passo leve. */
+	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input")
+	TObjectPtr<UInputAction> SoftStepAction;
 
 	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input")
 	TObjectPtr<UInputAction> InteractAction;

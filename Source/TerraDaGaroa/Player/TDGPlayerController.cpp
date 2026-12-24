@@ -56,6 +56,11 @@ void ATDGPlayerController::SetupInputComponent()
 	Input->BindAction(MoveAction, ETriggerEvent::Completed, this, &ATDGPlayerController::HandleMove);
 	Input->BindAction(RunAction, ETriggerEvent::Started, this, &ATDGPlayerController::HandleRun);
 	Input->BindAction(RunAction, ETriggerEvent::Completed, this, &ATDGPlayerController::HandleRun);
+	if (SoftStepAction)
+	{
+		Input->BindAction(SoftStepAction, ETriggerEvent::Started, this, &ATDGPlayerController::HandleSoftStep);
+		Input->BindAction(SoftStepAction, ETriggerEvent::Completed, this, &ATDGPlayerController::HandleSoftStep);
+	}
 	Input->BindAction(InteractAction, ETriggerEvent::Started, this, &ATDGPlayerController::HandleInteract);
 	Input->BindAction(AimAction, ETriggerEvent::Started, this, &ATDGPlayerController::HandleAim);
 	Input->BindAction(AimAction, ETriggerEvent::Completed, this, &ATDGPlayerController::HandleAim);
@@ -176,6 +181,14 @@ void ATDGPlayerController::HandleRun(const FInputActionValue& Value)
 	if (const ATDGCharacter* Body = GetPawn<ATDGCharacter>())
 	{
 		Body->GetLocomotion()->SetRunning(Value.Get<bool>());
+	}
+}
+
+void ATDGPlayerController::HandleSoftStep(const FInputActionValue& Value)
+{
+	if (const ATDGCharacter* Body = GetPawn<ATDGCharacter>())
+	{
+		Body->GetLocomotion()->SetSoftStep(Value.Get<bool>());
 	}
 }
 

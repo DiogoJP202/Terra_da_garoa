@@ -49,10 +49,10 @@ struct FTDGTestWorld : public FTestWorldWrapper
 	}
 
 	/** Cria personagem e controller já ligados um ao outro. */
-	template <typename TController = APlayerController>
-	ATDGCharacter* SpawnPlayer(const FVector& Location = FVector(0, 0, 90), float Yaw = 0.f)
+	template <typename TController = APlayerController, typename TCharacter = ATDGCharacter>
+	TCharacter* SpawnPlayer(const FVector& Location = FVector(0, 0, 90), float Yaw = 0.f)
 	{
-		ATDGCharacter* Character = GetTestWorld()->SpawnActor<ATDGCharacter>(Location, FRotator(0, Yaw, 0));
+		TCharacter* Character = GetTestWorld()->SpawnActor<TCharacter>(Location, FRotator(0, Yaw, 0));
 		TController* Controller = GetTestWorld()->SpawnActor<TController>();
 
 		// Não há jogador local no mundo de teste. Sem isto, o CharacterMovement

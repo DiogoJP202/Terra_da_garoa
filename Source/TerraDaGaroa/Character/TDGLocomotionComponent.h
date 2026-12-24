@@ -19,6 +19,15 @@ enum class ETDGMovementScheme : uint8
 	CameraRelative
 };
 
+/** O jeito de andar que o jogador pediu. Define a velocidade e a força com que ele mexe nas coisas. */
+UENUM(BlueprintType)
+enum class ETDGGait : uint8
+{
+	Soft,
+	Walk,
+	Run
+};
+
 /**
  * Transforma a intenção do jogador em movimento do personagem.
  *
@@ -37,6 +46,10 @@ public:
 	void SetMoveInput(const FVector2D& Input, float InViewYaw);
 
 	void SetRunning(bool bInRunning) { bRunning = bInRunning; }
+	void SetSoftStep(bool bInSoftStep) { bSoftStep = bInSoftStep; }
+
+	/** Com as duas teclas apertadas vale o passo leve: errar para o silêncio custa menos. */
+	ETDGGait GetGait() const { return bSoftStep ? ETDGGait::Soft : (bRunning ? ETDGGait::Run : ETDGGait::Walk); }
 
 	void SetScheme(ETDGMovementScheme InScheme);
 	ETDGMovementScheme GetScheme() const { return Scheme; }
@@ -86,6 +99,7 @@ private:
 	FVector2D MoveInput = FVector2D::ZeroVector;
 	float ViewYaw = 0.f;
 	bool bRunning = false;
+	bool bSoftStep = false;
 	bool bAimStance = false;
 	TOptional<float> FacingYaw;
 };
