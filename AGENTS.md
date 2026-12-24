@@ -4,7 +4,7 @@ Fonte única das regras do projeto, para pessoas e agentes. O [CLAUDE.md](CLAUDE
 
 ## Contexto
 
-Terra da Garoa é um survival horror autoral com estética PSX, feito como TCC por uma equipe pequena. Está em pré-produção: **só existe o protótipo de câmera, movimento e interação da Fase 1**, à espera de playtest. Consulte o estado em [GAMEPLAY_SYSTEMS](Docs/GAMEPLAY_SYSTEMS.md) e a fase atual em [ROADMAP](Docs/ROADMAP.md).
+Terra da Garoa é um survival horror autoral com estética PSX, feito como TCC por uma equipe pequena. Está em pré-produção: **só existe o protótipo de câmera, movimento, interação e mira das fases 1 e 2b**, à espera de playtest. Consulte o estado em [GAMEPLAY_SYSTEMS](Docs/GAMEPLAY_SYSTEMS.md) e a fase atual em [ROADMAP](Docs/ROADMAP.md).
 
 O desenvolvedor responsável precisa conseguir manter e explicar todo o código sem depender de IA. Explique decisões e trade-offs, avance em etapas pequenas e não gere grandes volumes de código sem dizer para que servem.
 
@@ -12,10 +12,11 @@ O desenvolvedor responsável precisa conseguir manter e explicar todo o código 
 
 - Unreal Engine 5.7.4, um módulo C++, projeto Blank.
 - C++ para regras e contratos; Blueprints derivados para configuração e apresentação.
+- Câmera fixa, por zonas. A terceira pessoa foi descartada (D-010).
 - Um único sistema de combate para qualquer câmera.
 - Referência de desempenho: GPU integrada.
 
-Perspectiva, mecânica central, sanidade, escritório mental e finais **estão em aberto**. Não os trate como requisitos. Detalhes em [DECISIONS](Docs/DECISIONS.md).
+Esquema de controle (tanque ou relativo à câmera), mecânica central, sanidade, escritório mental e finais **estão em aberto**. Não os trate como requisitos. Detalhes em [DECISIONS](Docs/DECISIONS.md).
 
 ## Comandos validados
 

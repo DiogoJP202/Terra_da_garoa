@@ -1,6 +1,6 @@
 # Guia de leitura do código
 
-Para quem vai manter o projeto. Leia nesta ordem: cada passo usa apenas o que veio antes. Os commits da Fase 1 trazem as mesmas peças na ordem em que foram construídas: movimento, zonas, terceira pessoa, interação e playtest.
+Para quem vai manter o projeto. Leia nesta ordem: cada passo usa apenas o que veio antes. Os commits da Fase 1 trazem as mesmas peças na ordem em que foram construídas: movimento, zonas, terceira pessoa, interação e playtest. Os da Fase 2b seguem com arma, mira, alvos e registro, e depois a mira pelo corpo, a cabeça e as duas facadas. A terceira pessoa foi removida, então só aparece no histórico.
 
 ## O quadro em uma linha
 
@@ -35,7 +35,9 @@ São funções e structs que recebem valores e devolvem valores. Dá para entend
 |---|---|
 | `Character/TDGMovementRules.h` | Que direção no mundo corresponde a esta tecla? O que acontece com ela em um corte? |
 | `Camera/TDGZoneSelector.h` | Em qual câmera o jogador deve estar? |
-| `Interaction/TDGInteractionRules.h` | Quão bom é este objeto como alvo? |
+| `Targeting/TDGTargetRules.h` | Quão bom é este objeto como alvo? |
+| `Combat/TDGAttackState.h` | A arma já subiu? Este clique vira um golpe agora, depois ou nunca? |
+| `Combat/TDGAimRules.h` | Qual alvo está do lado que o jogador pediu? |
 
 Leia cada uma junto com o teste correspondente em `Tests/`. Os testes descrevem o comportamento em frases.
 
@@ -54,7 +56,6 @@ Leia cada uma junto com o teste correspondente em `Tests/`. Os testes descrevem 
 
 1. `Camera/TDGCameraZone.cpp`: só avisa entrada e saída. A caixa de saída é maior que a de entrada, e essa folga impede a oscilação na linha.
 2. `Camera/TDGCameraDirectorComponent.cpp`: decide e troca. `UpdateActiveZone` é o coração.
-3. `Camera/TDGFollowCamera.cpp`: terceira pessoa.
 
 **Detalhe que costuma confundir:** o personagem nasce **antes** de ter um controller, então a zona em que ele nasce não acha a quem avisar. `HandlePawnChanged` recupera isso.
 
@@ -64,20 +65,40 @@ Leia cada uma junto com o teste correspondente em `Tests/`. Os testes descrevem 
 
 ## 5. Interação
 
-`Interaction/TDGInteractable.h` é o contrato e `TDGInteractionComponent.cpp` escolhe o alvo. Procure por "câmera" nesses arquivos: aparece só em comentários. É isso que faz a mesma porta servir às três opções.
+`Interaction/TDGInteractable.h` é o contrato e `TDGInteractionComponent.cpp` escolhe o alvo. Procure por "câmera" nesses arquivos: aparece só em comentários. É isso que faz a mesma porta servir a qualquer câmera.
 
-## 6. Protótipo (descartável)
+## 6. Combate
 
-Tudo em `Prototype/` será apagado ou refeito. Nada fora dessa pasta pode incluir arquivos dela. A opção A, B ou C inteira cabe em `ATDGPrototypeController::ApplySetup`, porque é só a combinação de duas escolhas.
+`Combat/TDGCombatComponent.cpp`. Leia nesta ordem:
+
+1. `SetAiming`: ergue a arma, prende os pés e, no modo de trava, escolhe o alvo.
+2. `SetAimPoint`: recebe o ponto do mundo sob o cursor e guarda só o **desvio** em relação à frente do corpo, já limitado por `TDGAimRules::LimitAim`. Por guardar o desvio, e não o ponto, a mira acompanha o corpo quando as teclas o viram.
+3. `Attack` e `ReleaseAttack`: o tiro sai ao apertar; a facada, ao soltar, porque só então dá para saber se foi um toque ou uma carga.
+4. `TickComponent`: avança o relógio de `FTDGAttackState`, conta a carga e, na trava, mantém o corpo virado para o alvo.
+5. `Strike` e `TraceAttack`: um traçado a partir do corpo, dano no que ele encontrar e o aviso `OnAttack`. O laser usa o mesmo `TraceAttack`, então nunca mostra uma coisa e faz outra.
+
+Tiro e facadas passam pelo mesmo caminho. O que muda é o Data Asset: as facadas têm alcance curto, raio e um atraso antes do golpe, e a forte tem carga e empurrão.
+
+O combate não sabe que existe câmera: procure por "Camera/" nos includes de `Combat/` e não vai achar nenhum. Quem conhece a tela é o controller: `ATDGPlayerController::UpdateAimCursor` converte o mouse em um ponto do mundo. Em B, o "lado da tela" das teclas chega pronto do locomotion, que já converteu o direcional.
+
+**Experimente:** no componente `Combat` de `BP_PrototypeCharacter`, troque `Aim Side Limit` de 15 para 45 e jogue. Depois veja qual frase do teste `CursorOnlyAdjusts` descreve o limite.
+
+## 7. Protótipo (descartável)
+
+Tudo em `Prototype/` será apagado ou refeito. Nada fora dessa pasta pode incluir arquivos dela. A diferença inteira entre A e B cabe em `ATDGPrototypeController::ApplySetup`: é a linha que escolhe o esquema de movimento. A outra escolhe a mira.
 
 ## Onde mexer para
 
 | Quero | Vou em |
 |---|---|
-| Mudar velocidade, giro ou o ângulo da trava | Asset `DA_Locomotion`, sem recompilar |
+| Mudar velocidade, giro andando ou giro mirando (`Aim Turn Rate`) | Asset `DA_Locomotion`, sem recompilar |
 | Mudar uma tecla | Asset `IMC_Prototype` |
 | Criar uma zona de câmera | Arraste `TDGCameraZone` para o mapa, ajuste `Extent` e escolha a `Camera` |
 | Criar um objeto interativo | Classe que implemente `ITDGInteractable`. Use `TDGPrototypeSwitch` como exemplo |
+| Mudar dano, alcance, cadência, tempo de carga ou empurrão | Assets `DA_Pistol`, `DA_Knife` e `DA_KnifeHeavy`, sem recompilar |
+| Mudar o quanto o mouse desvia a mira, o ângulo da trava ou o tempo de erguer a arma | Componente `Combat` em `BP_PrototypeCharacter` |
+| Mudar a velocidade do cursor da mira | `Aim Cursor Speed` em `BP_PrototypeController` |
+| Mudar a vida dos alvos, a altura do pescoço ou o dano na cabeça | `BP_PrototypeTarget`. O alvo que avança tem vida própria no mapa |
 | Mudar alcance ou ângulo da interação | Componente `Interaction` em `BP_PrototypeCharacter` |
 
 ## O que estudar em cada passo
@@ -89,3 +110,4 @@ Tudo em `Prototype/` será apagado ou refeito. Nada fora dessa pasta pode inclui
 | 3 | Eventos de overlap, View Target, tempo de vida de atores e `TWeakObjectPtr` |
 | 4 | Input Action, Mapping Context, Triggers e Modifiers |
 | 5 | Interfaces em C++ na Unreal, canais de colisão e line trace |
+| 6 | Máquina de estados, sweep com raio, `TakeDamage`, delegates com vários ouvintes e projeção de um ponto 3D na tela |

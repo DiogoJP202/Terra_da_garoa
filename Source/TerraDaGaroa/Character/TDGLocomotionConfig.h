@@ -33,6 +33,13 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Relativo à câmera", meta = (ClampMin = "0", ClampMax = "180", Units = "deg"))
 	float CutReleaseAngle = 60.f;
 
+	/**
+	 * Com a arma erguida, graus por segundo ao virar o corpo pelas teclas, nos dois
+	 * esquemas. Lento de propósito: é o que permite parar em um ângulo exato.
+	 */
+	UPROPERTY(EditAnywhere, Category = "Mira", meta = (ClampMin = "0"))
+	float AimTurnRate = 110.f;
+
 	/** Controle de tanque: graus por segundo ao segurar esquerda ou direita. */
 	UPROPERTY(EditAnywhere, Category = "Tanque", meta = (ClampMin = "0"))
 	float TankTurnRate = 150.f;

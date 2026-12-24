@@ -4,7 +4,27 @@ Formato inspirado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/)
 
 ## [Não lançado]
 
-Nada ainda.
+Teste de mira da Fase 2b. Está implementado e aguarda playtest. A câmera fixa foi confirmada; a escolha entre os controles A e B continua em aberto.
+
+### Adicionado
+
+- Mira pelo corpo, com as mesmas regras nos dois esquemas de controle: as teclas viram o personagem e o mouse ajusta a mira. Um laser vermelho mostra onde o tiro vai bater.
+- Trava automática na tecla `T`, para comparar com a mira pelo corpo.
+- Disparo, facada rápida (um toque) e facada forte (segurar e soltar), que empurra o alvo que avança.
+- Cabeça nos alvos, com o dobro do dano.
+- Quatro alvos parados e um que avança, no mapa `L_Prototype_Camera`. `R` recoloca todos.
+- Marcador do alvo travado na tela, com seta na borda quando ele está fora do quadro.
+- Dados de mira no registro de playtest, agora em `playtest_mira_v2.csv`.
+
+### Alterado
+
+- O tempo do percurso conta a partir da primeira ação, e não só do primeiro passo.
+- A pontuação de alvo saiu de `Interaction/` para `Targeting/`, porque o combate também a usa.
+- Builds com nome legível, como `TerraDaGaroa-v0.2.0.19-mira`, em vez de data e commit.
+
+### Removido
+
+- Câmera de terceira pessoa (opção C), com a confirmação da câmera fixa.
 
 ## v0.2.0 (23/12/2026)
 

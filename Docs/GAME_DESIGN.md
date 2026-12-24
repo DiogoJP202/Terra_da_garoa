@@ -20,6 +20,7 @@ Referências de princípios, não de conteúdo: Resident Evil clássico, Silent 
 
 - Estética PS1 sem herdar todas as limitações do hardware da época.
 - Experiência moderna de controle, usabilidade e acessibilidade.
+- **Câmera fixa**, por zonas. O esquema de controle, tanque ou relativo à câmera, continua em avaliação.
 - **Um único sistema de combate** para qualquer perspectiva de câmera.
 - Primeiros protótipos na Unreal Engine.
 
@@ -29,7 +30,6 @@ Nada nesta tabela é requisito.
 
 | Hipótese | O que falta descobrir | Prioridade no quadro |
 |---|---|---|
-| Câmera fixa, terceira pessoa ou combinação | Orientação, legibilidade, precisão, interação e combate no mesmo trecho | P0 |
 | Controles de tanque ou relativos à câmera | Desorientação nos cortes, conforto | P0 |
 | Escritório mental e quadro de investigação | Fluxo de entrada e saída, conexão de pistas, consequências | P0 (design), P1 (protótipo) |
 | Interação física nos puzzles | Quando ajuda a investigação e quando só soma cliques | P0 |
@@ -60,6 +60,6 @@ Espaço ligado à mente do protagonista para consultar evidências, revisar docu
 
 ## Divergências entre briefing técnico e quadro
 
-- O quadro exige que a perspectiva seja escolhida comparando também **combate**. Por isso o roadmap tem um teste mínimo de mira antes da decisão final.
+- O quadro exige que a perspectiva seja escolhida comparando também **combate**. A câmera fixa foi confirmada em 23/12/2026, com o teste de mira pronto, mas antes do playtest ([D-010](DECISIONS.md)). O cartão do quadro ainda precisa refletir isso.
 - "Papel da sanidade" está como P0, mas o próprio cartão espera a mecânica central. Sugestão à equipe: rebaixar para P1.
 - O quadro não tem cartões para repositório, builds e ambiente.

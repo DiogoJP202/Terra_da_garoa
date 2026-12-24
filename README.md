@@ -2,7 +2,7 @@
 
 Survival horror autoral com estética PSX, desenvolvido como TCC de um curso de desenvolvimento de jogos. Nome provisório.
 
-**Fase atual:** pré-produção. Existe um protótipo jogável de câmera e movimentação, em geometria simples, à espera de playtest. A perspectiva do jogo ainda não foi escolhida.
+**Fase atual:** pré-produção. Existe um protótipo jogável de câmera, movimentação e mira, em geometria simples, à espera de playtest. A câmera será fixa. O esquema de controle ainda não foi escolhido.
 
 ## Objetivos
 
@@ -63,17 +63,22 @@ Se a Unreal estiver em um local não detectado, defina a variável de ambiente `
 | `.\Scripts\Invoke-Tests.ps1` | Executa os testes automatizados |
 | `.\Scripts\New-Package.ps1` | Gera em `Builds/` uma versão que roda fora do editor |
 
+As builds têm nomes como `TerraDaGaroa-v0.2.0.19-mira`: a última versão, quantos commits vieram depois dela e o assunto, tirado da branch. Use `-Name laser` para escolher o assunto e `-WhatIf` para ver o nome sem gerar nada.
+
 ## Jogar o protótipo
 
-Abra o projeto e aperte Play, ou execute um pacote gerado. O percurso vai da primeira sala até o interruptor da última.
+Abra o projeto e aperte Play, ou execute um pacote gerado. O objetivo é derrubar os alvos que encontrar e usar o interruptor da última sala.
 
 | Tecla | Ação |
 |---|---|
 | `WASD` | Andar |
 | `Shift` | Correr |
 | `E` | Interagir |
-| Mouse | Girar a câmera, só na opção C |
-| `1` `2` `3` | Trocar entre A (câmera fixa e tanque), B (câmera fixa e movimento pela tela) e C (terceira pessoa) |
+| Botão direito, segurado | Mirar. O personagem para de andar, as teclas viram o corpo e o mouse ajusta a mira |
+| Botão esquerdo, mirando | Disparar |
+| Botão esquerdo, sem mirar | Faca: um toque é rápido, segurar e soltar é forte |
+| `T` | Alternar entre a mira pelo corpo e a trava automática |
+| `1` `2` | Trocar entre os controles A (tanque) e B (movimento pela tela) |
 | `R` | Voltar ao início e medir de novo |
 
 ## Estrutura

@@ -4,11 +4,11 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Interaction/TDGInteractionComponent.h"
-#include "Interaction/TDGInteractionRules.h"
 #include "Misc/AutomationTest.h"
 #include "Prototype/TDGPrototypeController.h"
 #include "Prototype/TDGPrototypeDoor.h"
 #include "Prototype/TDGPrototypeSwitch.h"
+#include "Targeting/TDGTargetRules.h"
 #include "Tests/TDGTestWorld.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -31,12 +31,12 @@ bool FTDGInteractionScoreTest::RunTest(const FString& Parameters)
 {
 	const auto Score = [](const FVector& Target)
 	{
-		return TDGInteractionRules::Score(FVector::ZeroVector, FVector::ForwardVector, Target, 150.f, 65.f);
+		return TDGTargetRules::Score(FVector::ZeroVector, FVector::ForwardVector, Target, 150.f, 65.f);
 	};
 
 	TestTrue(TEXT("Alvo à frente é selecionável"), Score(FVector(100, 0, 0)) > 0.f);
-	TestEqual(TEXT("Alvo longe demais não é"), Score(FVector(151, 0, 0)), TDGInteractionRules::NotSelectable);
-	TestEqual(TEXT("Alvo atrás do personagem não é"), Score(FVector(-50, 0, 0)), TDGInteractionRules::NotSelectable);
+	TestEqual(TEXT("Alvo longe demais não é"), Score(FVector(151, 0, 0)), TDGTargetRules::NotSelectable);
+	TestEqual(TEXT("Alvo atrás do personagem não é"), Score(FVector(-50, 0, 0)), TDGTargetRules::NotSelectable);
 	TestTrue(TEXT("À mesma distância vence o que está à frente"), Score(FVector(100, 0, 0)) > Score(FVector(80, 60, 0)));
 	TestTrue(TEXT("Na mesma direção vence o mais próximo"), Score(FVector(60, 0, 0)) > Score(FVector(120, 0, 0)));
 	TestEqual(TEXT("A altura do objeto não muda a nota"), Score(FVector(100, 0, 80)), Score(FVector(100, 0, 0)));
@@ -48,7 +48,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGDoorInEverySetupTest, "TerraDaGaroa.Interac
 bool FTDGDoorInEverySetupTest::RunTest(const FString& Parameters)
 {
 	TDGExpectMissingInputAssets(*this);
-	for (const ETDGPrototypeSetup Setup : { ETDGPrototypeSetup::A, ETDGPrototypeSetup::B, ETDGPrototypeSetup::C })
+	for (const ETDGPrototypeSetup Setup : { ETDGPrototypeSetup::A, ETDGPrototypeSetup::B })
 	{
 		const FString Name = StaticEnum<ETDGPrototypeSetup>()->GetNameStringByValue(static_cast<int64>(Setup));
 
@@ -58,7 +58,7 @@ bool FTDGDoorInEverySetupTest::RunTest(const FString& Parameters)
 		CastChecked<ATDGPrototypeController>(Character->GetController())->SetSetup(Setup);
 		World.Advance(0.3f);
 
-		// Nada aqui depende da opção: o teste é o mesmo para as três.
+		// Nada aqui depende da opção: o teste é o mesmo para as duas.
 		TestTrue(Name + TEXT(": a porta à frente é selecionada"), Character->GetInteraction()->GetFocus() == Door);
 		TestTrue(Name + TEXT(": a interação acontece"), Character->GetInteraction()->TryInteract());
 		TestTrue(Name + TEXT(": a porta abre"), Door->IsOpen());

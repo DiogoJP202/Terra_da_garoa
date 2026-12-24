@@ -8,7 +8,7 @@ flowchart LR
   F1 --> F2[2 Interação]
   F1 --> F2b[2b Teste de mira]
   F1 --> F3[3 Visual PSX]
-  F2b --> G1{G1 Perspectiva}
+  F2b --> G1{G1 Controle A ou B}
   F2 --> G2{G2 Mecânica central}
   G2 --> F4[4 Inventário e save]
   F2 --> F4
@@ -35,9 +35,9 @@ flowchart LR
 
 ## Fase 1: Câmera e movimentação
 
-> Implementada, aguardando playtest. Pendência: suporte a controle, que ficou para depois da escolha de perspectiva.
+> Implementada, aguardando playtest. Pendência: suporte a controle, que ficou para depois da escolha entre A e B.
 
-- **Objetivo:** comparar as opções A, B e C e escolher o renderer.
+- **Objetivo:** comparar as opções A, B e C e escolher o renderer. A opção C, terceira pessoa, foi descartada depois ([D-010](DECISIONS.md)).
 - **Depende de:** Fase 0.
 - **Entregáveis:** `L_Prototype_Camera`, personagem placeholder, câmera por zonas, interação de teste, medição de renderer e primeiro pacote Development.
 - **Aceite:** critérios em [GAMEPLAY_SYSTEMS.md](GAMEPLAY_SYSTEMS.md#fase-1-movimentação-câmera-e-interação-de-teste).
@@ -57,13 +57,14 @@ flowchart LR
 
 ## Fase 2b: Teste de mira
 
-- **Objetivo:** dar base para escolher a perspectiva.
+- **Objetivo:** dar base para escolher a perspectiva. Com a câmera fixa confirmada, falta escolher o controle.
 - **Depende de:** Fase 1.
-- **Entregáveis:** alvo parado, um disparo e um golpe de faca nas câmeras candidatas.
+- **Entregáveis:** alvos parados, um alvo que avança, um disparo e um golpe de faca nas câmeras candidatas. O alvo que avança não estava na proposta inicial e entrou para testar mira sob pressão ([D-015](DECISIONS.md)). Depois do primeiro teste interno entraram a mira pelo corpo, a cabeça e a facada forte ([D-016](DECISIONS.md)).
 - **Aceite:** playtest com pessoas de fora do desenvolvimento, registrado.
-- **Não implementar:** recarga, inimigos, animação final.
+- **Não implementar:** munição, recarga, dano ao jogador, inimigos com IA, animação final.
+- **Situação:** implementada, aguardando playtest.
 
-> **Portão G1: perspectiva definitiva (D-010).** Sem ela o combate não começa.
+> **Portão G1: esquema de controle, A ou B (D-010).** A câmera já está decidida: fixa. Sem o controle o combate não começa.
 
 ## Fase 3: Visual PSX (paralela às fases 1 e 2)
 

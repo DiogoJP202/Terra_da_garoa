@@ -15,11 +15,13 @@ Estados: `Aceita`, `Provisória`, `Aberta`, `Substituída`.
 | [D-007](#d-007-git-com-lfs-e-github-privado) | Git com LFS e GitHub privado | Aceita |
 | [D-008](#d-008-visualstudiotools-é-opcional-e-não-versionado) | VisualStudioTools opcional | Aceita |
 | [D-009](#d-009-combate-único-entre-perspectivas) | Combate único entre perspectivas | Aceita |
-| [D-010](#d-010-perspectiva-e-esquema-de-controle) | Perspectiva e controles | Aberta |
+| [D-010](#d-010-perspectiva-e-esquema-de-controle) | Câmera fixa; controles em aberto | Parcial |
 | [D-011](#d-011-mecânica-central) | Mecânica central | Aberta |
 | [D-012](#d-012-sem-gameplay-ability-system-e-sem-gameplay-cameras) | Sem GAS e sem Gameplay Cameras | Aceita |
 | [D-013](#d-013-zona-de-câmera-com-duas-caixas) | Zona de câmera com duas caixas | Aceita |
 | [D-014](#d-014-resolução-nativa-em-telas-com-escala) | Resolução nativa em telas com escala | Aceita |
+| [D-015](#d-015-regras-do-teste-de-mira) | Regras do teste de mira | Provisória, em parte substituída |
+| [D-016](#d-016-mira-pelo-corpo-com-ajuste-do-cursor) | Mira pelo corpo, com ajuste do cursor | Provisória |
 
 ---
 
@@ -133,8 +135,10 @@ O quadro inteiro, com CPU, ficou entre 5,4 e 6,4 ms a 640x360 no pacote. Medir p
 
 - **Data:** aberta em 23/12/2026
 - **Alternativas:** A, câmera fixa com tanque; B, câmera fixa com movimento relativo; C, terceira pessoa; ou combinação.
-- **Decisão:** aberta. A Fase 1 gera uma recomendação e a Fase 2b, com mira e ataque, permite decidir.
-- **Justificativa:** a equipe pediu comparação de movimento, interação e combate no mesmo trecho.
+- **Decisão sobre a câmera:** fixa, por zonas. Confirmada em 23/12/2026 pelo desenvolvedor responsável, antes do playtest com pessoas de fora. A terceira pessoa está descartada.
+- **Decisão sobre o controle:** aberta entre A (tanque) e B (movimento relativo à câmera). As fases 1 e 2b permitem compará-los com movimento, interação e combate no mesmo trecho.
+- **Justificativa:** a registrar pela equipe. Ela fará falta ao explicar a escolha no TCC.
+- **Consequências:** a opção C saiu do protótipo, com a câmera, a mira central e o giro pelo mouse. A última versão com ela é o commit `0d6aa18`. O playtest compara só A e B.
 
 ## D-011: Mecânica central
 
@@ -165,3 +169,35 @@ O quadro inteiro, com CPU, ficou entre 5,4 e 6,4 ms a 640x360 no pacote. Medir p
 - **Decisão:** `bAllowHighDPIInGameMode=True`.
 - **Justificativa:** sem isso a medição usava outra resolução sem avisar, e o alinhamento de pixels do estilo PSX ficaria errado.
 - **Consequências:** textos de interface precisam escalar com a altura da tela.
+
+## D-015: Regras do teste de mira
+
+- **Data:** 23/12/2026
+- **Problema:** comparar as três opções de câmera também em combate ([D-010](#d-010-perspectiva-e-esquema-de-controle)), sem que a diferença venha de outra coisa além da câmera e do controle.
+- **Alternativas para a mira com câmera fixa:** cursor do mouse, mais preciso, mas incapaz de acertar o que a câmera não mostra; ou as duas formas no mesmo teste, que levariam o playtest de três para cinco combinações.
+- **Decisão:**
+  - Em A e B, a arma trava sozinha no alvo mais próximo à frente do corpo. Em C, segue o centro da tela.
+  - Mirar prende os pés nas três opções.
+  - O tiro sai do corpo, e não da câmera. Tiro e faca são o mesmo ataque com números diferentes.
+  - Um dos alvos avança até o jogador, sem causar dano.
+- **Justificativa:** se só a opção C andasse mirando, o teste compararia duas regras de combate. O alvo que avança mostra se dá para mirar e fugir em cada câmera, o que um alvo parado não mostra.
+- **Consequências:** a trava acerta quase sempre, então a taxa de acerto não compara C com as outras duas. Ver [TESTING.md](TESTING.md#playtests).
+- **Estado:** provisória. Vale para o teste. As regras do combate definitivo saem do portão G1. O que trata da opção C ficou como histórico, porque ela foi removida. A trava automática deixou de ser a mira padrão: ver [D-016](#d-016-mira-pelo-corpo-com-ajuste-do-cursor).
+
+## D-016: Mira pelo corpo, com ajuste do cursor
+
+- **Data:** 23/12/2026
+- **Problema:** ao jogar o teste, Diogo apontou que a mira estava automática ([D-015](#d-015-regras-do-teste-de-mira)), e que a ideia é o jogador ter mais controle sobre ela. Isso sem abandonar a câmera fixa.
+- **Alternativas:** cursor livre, com o corpo virando para ele, mais preciso, mas ruim com alvos distantes em 640x360; só o corpo, lento; câmera por cima do ombro ao mirar, que reabriria a [D-010](#d-010-perspectiva-e-esquema-de-controle).
+- **Decisão:**
+  - As teclas viram o corpo, e o mouse desvia a mira até 15° para os lados e 20° na altura. É igual em A e B.
+  - A altura só vale com o cursor sobre um alvo. Fora dele o tiro sai reto.
+  - O cursor acompanha o corpo quando as teclas o viram, e volta à frente cada vez que a arma sobe.
+  - Na tela aparece só o laser vermelho, da arma até onde o tiro vai bater. O cursor não é desenhado, por pedido de Diogo depois de jogar.
+  - Mirando, o corpo vira a 110°/s nos dois controles.
+  - Um golpe na cabeça causa o dobro do dano. Os alvos parados têm vida 2, e o que avança, 4.
+  - A faca tem dois golpes, que saem ao soltar o botão: toque, rápido; segurar 0,5 s, forte e com empurrão.
+  - A trava continua na tecla `T`, só para comparar.
+- **Justificativa:** o corpo como base mantém o peso dos clássicos e alcança alvos que a câmera não mostra. O cursor dá precisão e um motivo para arriscar a cabeça. A trava mira no centro do corpo e nunca acerta a cabeça: é segura, mas gasta mais tiros.
+- **Consequências:** em B, o giro mirando caiu de 600°/s para 110°/s. O teclado só tem oito direções, e no giro rápido o corpo saltava entre elas. A taxa de acerto volta a dizer algo no playtest, porque acertar depende da pessoa.
+- **Estado:** provisória. Falta jogar e ajustar os valores. As regras do combate definitivo saem do portão G1.

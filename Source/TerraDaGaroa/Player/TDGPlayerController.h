@@ -10,11 +10,14 @@ class UInputAction;
 class UInputMappingContext;
 class UTDGCameraDirectorComponent;
 struct FInputActionValue;
+struct FTDGFrameView;
 
 /**
  * Traduz teclas em intenção: "andar para a direita da tela", "correr". Não move o
  * personagem nem sabe como ele se move. Também é dono do diretor de câmera e avisa
  * o personagem quando a câmera corta.
+ *
+ * É quem conhece a tela: converte o cursor da mira em um ponto do mundo para o combate.
  */
 UCLASS()
 class ATDGPlayerController : public APlayerController
@@ -26,6 +29,17 @@ public:
 
 	UTDGCameraDirectorComponent* GetCameraDirector() const { return CameraDirector; }
 
+	/** Ergue ou abaixa a arma do personagem. */
+	void SetAiming(bool bAiming);
+
+	/** Move o cursor da mira, na unidade do quadro: 1 é meia tela. Y cresce para baixo. */
+	void MoveAimCursor(const FVector2D& Move) { CursorMove += Move; }
+
+	/** O quadro que o jogador vê agora. */
+	FTDGFrameView GetFrameView() const;
+
+	virtual void PlayerTick(float DeltaTime) override;
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void SetupInputComponent() override;
@@ -33,8 +47,16 @@ protected:
 private:
 	void HandleMove(const FInputActionValue& Value);
 	void HandleRun(const FInputActionValue& Value);
-	void HandleLook(const FInputActionValue& Value);
 	void HandleInteract();
+	void HandleAim(const FInputActionValue& Value);
+	void HandleAimCursor(const FInputActionValue& Value);
+	void HandleAttack(const FInputActionValue& Value);
+
+	/** Leva o movimento do cursor à mira do personagem. */
+	void UpdateAimCursor();
+
+	/** O que está nesta posição do quadro: um alvo, ou o plano horizontal na altura da arma. */
+	FVector FindPointInFrame(const FTDGFrameView& View, const FVector2D& Position, double WeaponHeight) const;
 
 	void HandleCameraCut(float PreviousYaw, float NewYaw);
 
@@ -51,12 +73,22 @@ private:
 	TObjectPtr<UInputAction> RunAction;
 
 	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input")
-	TObjectPtr<UInputAction> LookAction;
-
-	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input")
 	TObjectPtr<UInputAction> InteractAction;
 
-	/** Multiplica o movimento do mouse na câmera de terceira pessoa. */
+	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input")
+	TObjectPtr<UInputAction> AimAction;
+
+	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input")
+	TObjectPtr<UInputAction> AttackAction;
+
+	/** Movimento do mouse. */
+	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input")
+	TObjectPtr<UInputAction> AimCursorAction;
+
+	/** Quanto do quadro o cursor anda por unidade do mouse. */
 	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input", meta = (ClampMin = "0"))
-	float LookSensitivity = 0.5f;
+	float AimCursorSpeed = 0.015f;
+
+	/** Movimento do cursor ainda não aplicado. */
+	FVector2D CursorMove = FVector2D::ZeroVector;
 };

@@ -2,12 +2,14 @@
 
 #include "Prototype/TDGPrototypeController.h"
 
-#include "Camera/TDGCameraDirectorComponent.h"
 #include "Character/TDGCharacter.h"
 #include "Character/TDGLocomotionComponent.h"
+#include "Combat/TDGCombatComponent.h"
+#include "EngineUtils.h"
 #include "EnhancedInputComponent.h"
 #include "GameFramework/PawnMovementComponent.h"
 #include "Prototype/TDGPlaytestRecorder.h"
+#include "Prototype/TDGPrototypeTarget.h"
 
 ATDGPrototypeController::ATDGPrototypeController()
 {
@@ -21,7 +23,7 @@ void ATDGPrototypeController::SetupInputComponent()
 	UEnhancedInputComponent* Input = CastChecked<UEnhancedInputComponent>(InputComponent);
 	Input->BindAction(SetupAAction, ETriggerEvent::Started, this, &ATDGPrototypeController::SetSetup, ETDGPrototypeSetup::A);
 	Input->BindAction(SetupBAction, ETriggerEvent::Started, this, &ATDGPrototypeController::SetSetup, ETDGPrototypeSetup::B);
-	Input->BindAction(SetupCAction, ETriggerEvent::Started, this, &ATDGPrototypeController::SetSetup, ETDGPrototypeSetup::C);
+	Input->BindAction(ToggleLockAction, ETriggerEvent::Started, this, &ATDGPrototypeController::ToggleLockOn);
 	Input->BindAction(RestartAction, ETriggerEvent::Started, this, &ATDGPrototypeController::RestartRun);
 }
 
@@ -35,13 +37,24 @@ void ATDGPrototypeController::OnPossess(APawn* InPawn)
 void ATDGPrototypeController::SetSetup(ETDGPrototypeSetup InSetup)
 {
 	Setup = InSetup;
+	ChangeSetup();
+}
+
+void ATDGPrototypeController::SetLockOn(bool bInLockOn)
+{
+	bLockOn = bInLockOn;
+	ChangeSetup();
+}
+
+void ATDGPrototypeController::ChangeSetup()
+{
 	ApplySetup();
 
 	// Antes do primeiro passo basta trocar a opção que será medida. Depois dele, o
 	// percurso misturaria duas opções e não serve para comparar.
 	if (Recorder->GetState() == ETDGRunState::Ready)
 	{
-		Recorder->Prepare(Setup);
+		Recorder->Prepare(Setup, bLockOn);
 	}
 	else
 	{
@@ -58,19 +71,24 @@ void ATDGPrototypeController::RestartRun()
 	}
 
 	Recorder->Interrupt();
+	SetAiming(false);
 	Body->GetMovementComponent()->StopMovementImmediately();
 	Body->SetActorTransform(StartTransform, false, nullptr, ETeleportType::TeleportPhysics);
-	SetControlRotation(FRotator(GetControlRotation().Pitch, StartTransform.Rotator().Yaw, 0.0));
-	Recorder->Prepare(Setup);
+	for (TActorIterator<ATDGPrototypeTarget> It(GetWorld()); It; ++It)
+	{
+		It->Reset();
+	}
+	Recorder->Prepare(Setup, bLockOn);
 }
 
 void ATDGPrototypeController::ApplySetup()
 {
-	// As três opções são combinações de duas escolhas independentes. Nenhuma tem
-	// código próprio de movimento ou de câmera.
-	GetCameraDirector()->SetMode(Setup == ETDGPrototypeSetup::C ? ETDGCameraMode::ThirdPerson : ETDGCameraMode::FixedZones);
+	SetAiming(false); // Com a arma erguida, A e D mudariam de sentido no meio da mira.
+
+	// Toda a diferença entre as opções está aqui. Nenhuma tem código próprio.
 	if (const ATDGCharacter* Body = GetPawn<ATDGCharacter>())
 	{
+		Body->GetCombat()->SetAimMode(bLockOn ? ETDGAimMode::LockOn : ETDGAimMode::Body);
 		Body->GetLocomotion()->SetScheme(Setup == ETDGPrototypeSetup::A ? ETDGMovementScheme::Tank : ETDGMovementScheme::CameraRelative);
 	}
 }

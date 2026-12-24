@@ -2,7 +2,7 @@
 
 ## Estado atual
 
-**Implementado na Fase 1:** movimento, câmera por zonas, câmera de terceira pessoa e interação de teste, no mapa `L_Prototype_Camera`. Aguarda playtest: a perspectiva definitiva continua aberta ([D-010](DECISIONS.md)).
+**Implementado na Fase 1:** movimento, câmera por zonas e interação de teste, no mapa `L_Prototype_Camera`. **Na Fase 2b:** mira, disparo e faca de teste. As duas aguardam playtest. A câmera fixa está confirmada. Falta escolher entre os controles A e B ([D-010](DECISIONS.md)).
 
 Para entender o código, comece pelo [guia de leitura](CODE_GUIDE.md).
 
@@ -13,15 +13,14 @@ Para entender o código, comece pelo [guia de leitura](CODE_GUIDE.md).
 - Uma abstração só entra quando dois casos reais precisam dela.
 - Comunicação por eventos (delegates) quando o emissor não deve conhecer quem escuta; chamada direta quando deve.
 
-## Ideia central: duas escolhas independentes
+## Ideia central: movimento e câmera separados
 
-As três opções do primeiro protótipo combinam **2 esquemas de movimento** com **2 modos de câmera**. Separar os dois eixos evita escrever três controladores.
+O movimento recebe um ângulo de visão, sem saber de que câmera ele veio. Por isso os dois esquemas de controle usam a mesma câmera, as mesmas portas e o mesmo combate, e a terceira pessoa pôde entrar para comparação e sair sem que o resto mudasse.
 
 | Opção | Movimento | Câmera |
 |---|---|---|
 | A | Tanque | Fixa por zonas |
 | B | Relativo à câmera | Fixa por zonas |
-| C | Relativo à câmera | Terceira pessoa |
 
 ## Classes
 
@@ -33,7 +32,10 @@ flowchart LR
   Zone[ATDGCameraZone] -- entrou / saiu --> Dir[UTDGCameraDirectorComponent]
   Dir -- OnCameraCut --> PC
   Dir --> VT[View Target]
-  Dir --> Follow[ATDGFollowCamera]
+  PC -- mirar, atacar, ponto sob o cursor --> Combat[UTDGCombatComponent]
+  Combat -- parar e virar o corpo --> Loco
+  Combat -- dano --> Target[Alvo: ITDGCombatTarget]
+  Combat -. OnAttack .-> HUD
   PC -- interagir --> Int[UTDGInteractionComponent]
   Int -- ITDGInteractable --> Obj[Porta ou objeto]
   HUD[ATDGPrototypeHUD] -. lê o alvo .-> Int
@@ -41,19 +43,21 @@ flowchart LR
 
 | Peça | Vive em | Responsabilidade | Não faz |
 |---|---|---|---|
-| `ATDGPlayerController` | n/a | Traduz input em intenção; repassa o corte ao personagem | Mover o personagem |
+| `ATDGPlayerController` | n/a | Traduz input em intenção; repassa o corte ao personagem; converte o cursor da mira em um ponto do mundo | Mover o personagem ou decidir até onde a mira vai |
 | `UTDGLocomotionComponent` | Personagem | Intenção + ângulo da visão → movimento e rotação | Conhecer câmeras concretas |
 | `UTDGCameraDirectorComponent` | Controller | Escolhe a câmera ativa; emite `OnCameraCut` | Ler input |
 | `ATDGCameraZone` | Mapa | Volume com câmera associada e prioridade | Decidir a troca sozinho |
-| `ATDGFollowCamera` | Criada pelo diretor | Terceira pessoa com colisão de câmera | Ficar presa ao personagem |
+| `UTDGCombatComponent` | Personagem | Estados da arma, limite da mira, escolha de alvo na trava, golpe e dano; avisa por `OnAttack` | Saber qual câmera está ativa |
+| `UTDGWeaponConfig` | Data Asset | Números de um ataque: dano, alcance, raio, tempos, carga e empurrão | Ter lógica |
+| `ITDGCombatTarget` | Alvos | Ainda pode ser alvo? Como reage a um empurrão? | Receber dano: isso é `TakeDamage`, da Unreal, que também diz ao alvo onde o golpe bateu |
 | `UTDGInteractionComponent` | Personagem | Seleciona o alvo por distância e direção do personagem | Usar o centro da tela |
 | `ITDGInteractable` | Objetos | Pode interagir? Qual texto? Execute | Conhecer o jogador concreto |
 
 O GameMode apenas define classes padrão. Regras de porta, dano ou pista nunca ficam nele.
 
-**Regras sem mundo.** `TDGMovementRules.h`, `TDGZoneSelector.h` e `TDGInteractionRules.h` recebem valores e devolvem valores. Os componentes só fazem a ligação com a Unreal. Isso permite testar a regra sem abrir mapa.
+**Regras sem mundo.** `TDGMovementRules.h`, `TDGZoneSelector.h`, `TDGTargetRules.h`, `TDGAttackState.h`, `TDGAimRules.h` e `TDGFrame.h` recebem valores e devolvem valores. Os componentes só fazem a ligação com a Unreal. Isso permite testar a regra sem abrir mapa.
 
-**Dependência proibida.** Nada fora de `Prototype/` inclui arquivos de `Prototype/`. Essa pasta será apagada.
+**Dependência proibida.** Nada fora de `Prototype/` inclui arquivos de `Prototype/`. Essa pasta será apagada. Do mesmo modo, `Combat/` não inclui nada de `Camera/` nem de `Player/` ([D-009](DECISIONS.md)).
 
 ### Por que a câmera fica no controller
 
@@ -61,7 +65,21 @@ A visão pertence ao jogador, não ao corpo. Se o personagem fosse dono da câme
 
 ### Por que a interação parte do personagem
 
-Com câmera fixa, o centro da tela não indica para onde o personagem olha. Selecionar por distância e direção do corpo funciona igual em A, B e C, e a mesma porta serve às três.
+Com câmera fixa, o centro da tela não indica para onde o personagem olha. Selecionar por distância e direção do corpo funciona igual com qualquer câmera ou controle, e a mesma porta serve a todos.
+
+### Por que o combate não conhece a câmera
+
+A base da mira é a frente do **corpo**. O cursor só a desvia, e quem entende de tela é o controller:
+
+1. O controller soma o movimento do mouse à posição do cursor no quadro e acha o que está ali: um alvo ou, fora dele, um ponto na altura da arma.
+2. Entrega esse ponto do mundo ao combate, por `SetAimPoint`.
+3. O combate o limita ao cone em volta da frente do corpo e guarda o desvio.
+
+O cursor não aparece na tela nem tem posição própria. Ele é um ponto do laser visto pela câmera, então acompanha o corpo quando as teclas o viram e nunca fica esquecido atrás do personagem.
+
+Na trava automática a câmera nem entra na conta. Quando o jogador pede outro alvo, o lado pedido vem do locomotion como uma direção no mundo: ele já converteu o direcional, pelo corpo em A ou pela tela em B. O golpe sai do corpo e para no primeiro obstáculo.
+
+A ordem em cada quadro é controller, combate, locomotion e CharacterMovement. Assim o corpo vira para o alvo no mesmo quadro em que ele foi escolhido.
 
 ## Fluxo de uma troca de câmera
 
@@ -96,9 +114,11 @@ Source/TerraDaGaroa/
 ├── TerraDaGaroa.h / .cpp      # módulo e LogTDG
 ├── Player/                    # controller e input
 ├── Character/                 # personagem e movimento
-├── Camera/                    # zonas, diretor e terceira pessoa
-├── Interaction/               # contrato e seleção de alvo
-├── Prototype/                 # descartável: porta, HUD, playtest, medição
+├── Camera/                    # zonas, diretor e conversão entre mundo e quadro
+├── Combat/                    # arma, estados, mira e contrato de alvo
+├── Interaction/               # contrato e seleção do objeto
+├── Targeting/                 # pontuação de alvo, usada por interação e combate
+├── Prototype/                 # descartável: porta, alvos, HUD, playtest, medição
 └── Tests/                     # testes de automação
 ```
 
