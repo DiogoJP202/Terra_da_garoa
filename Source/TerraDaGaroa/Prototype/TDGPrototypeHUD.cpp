@@ -147,14 +147,20 @@ void ATDGPrototypeHUD::DrawAimLine(const ATDGPrototypeController& Player, const 
 	const FTDGFramePoint Cursor = View.Project(Combat.GetAimPoint());
 	if (Cursor.bInside)
 	{
-		// Uma cruz vazada no meio, para não tapar o alvo.
+		// Uma cruz vazada no meio, para não tapar o alvo. O contorno escuro a separa de
+		// um fundo claro, como a cabeça dele.
 		const FVector2D At = ToScreen(Cursor);
-		for (const FVector2D& Side : { FVector2D(1, 0), FVector2D(-1, 0), FVector2D(0, 1), FVector2D(0, -1) })
+		const auto DrawCross = [&](const FLinearColor& CrossColor, double Border)
 		{
-			const FVector2D Inner = At + Side * 8.0 * Scale;
-			const FVector2D Outer = At + Side * 20.0 * Scale;
-			DrawLine(Inner.X, Inner.Y, Outer.X, Outer.Y, Color, 3.f * Scale);
-		}
+			for (const FVector2D& Side : { FVector2D(1, 0), FVector2D(-1, 0), FVector2D(0, 1), FVector2D(0, -1) })
+			{
+				const FVector2D Inner = At + Side * (9.0 - Border) * Scale;
+				const FVector2D Outer = At + Side * (24.0 + Border) * Scale;
+				DrawLine(Inner.X, Inner.Y, Outer.X, Outer.Y, CrossColor, (4.0 + Border * 2.0) * Scale);
+			}
+		};
+		DrawCross(FLinearColor(0.f, 0.f, 0.f, 0.85f), 2.5);
+		DrawCross(Color, 0.0);
 	}
 }
 
