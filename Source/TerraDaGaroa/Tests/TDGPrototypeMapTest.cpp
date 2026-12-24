@@ -53,6 +53,9 @@ namespace TDGPrototypeMapTest
 		float SinceReady = 0.f;
 		TWeakObjectPtr<AActor> LastView;
 		TArray<FKey> HeldKeys;
+
+		/** Metade das partidas usa cada facada, para as duas passarem pelos assets do jogo. */
+		bool UsesStrongStab() const { return !bLockOn; }
 	};
 
 	struct FPoint
@@ -85,13 +88,13 @@ namespace TDGPrototypeMapTest
 
 	/**
 	 * Toque de 0,1 s, como o de uma pessoa. A Unreal 5.7 ignora uma tecla apertada
-	 * e solta no mesmo quadro.
+	 * e solta no mesmo quadro. Com mais segundos, é o botão segurado.
 	 */
-	void Tap(APlayerController& Player, FRun& Run, const FKey& Key)
+	void Tap(APlayerController& Player, FRun& Run, const FKey& Key, float Seconds = 0.1f)
 	{
 		SendKey(Player, Key, IE_Pressed);
 		Run.TappedKey = Key;
-		Run.TapEnd = Run.Elapsed + 0.1f;
+		Run.TapEnd = Run.Elapsed + Seconds;
 	}
 
 	void HoldOnly(APlayerController& Player, FRun& Run, const TArray<FKey>& Wanted)
@@ -252,7 +255,10 @@ namespace TDGPrototypeMapTest
 		if (Point.bKnife)
 		{
 			HoldOnly(Player, Run, {});
-			Tap(Player, Run, EKeys::LeftMouseButton);
+			if (Run.Elapsed > Run.TapEnd + 0.3f) // Espera o golpe sair antes de repetir.
+			{
+				Tap(Player, Run, EKeys::LeftMouseButton, Run.UsesStrongStab() ? 0.7f : 0.1f);
+			}
 			return false;
 		}
 
@@ -497,6 +503,7 @@ bool FTDGPlayRouteCommand::Update()
 		Counters.Stabs, Counters.ShotsOffFrame, Counters.Touches, Counters.AimsWithHit > 0 ? Counters.AimToHitSeconds * 1000.0 / Counters.AimsWithHit : 0.0));
 	Test->TestTrue(Name + TEXT(": a opção certa foi jogada até o fim"), Player->GetSetup() == Run.Setup && Player->IsLockOn() == Run.bLockOn);
 	Test->TestTrue(Name + TEXT(": o mouse ajustou a mira, e só na mira pelo corpo"), (Run.MouseAdjust > 2.0) == !Run.bLockOn);
+	Test->TestEqual(Name + TEXT(": a facada forte derruba em um golpe, a rápida em dois"), Counters.Stabs, Run.UsesStrongStab() ? 1 : 2);
 	if (Run.bLockOn)
 	{
 		Test->TestTrue(FString::Printf(TEXT("%s: mirar na cabeça gasta menos tiros que a trava (%d contra %d)"), *Name, Run.BodyAimShots, Counters.Shots), Run.BodyAimShots < Counters.Shots);

@@ -123,6 +123,7 @@ bool FTDGPlaytestAimTest::RunTest(const FString& Parameters)
 	World.Advance(0.8f);
 	Player->SetAiming(false);
 	Character->GetCombat()->Attack();	// facada no vazio
+	Character->GetCombat()->ReleaseAttack();
 	World.Advance(1.f);
 	Recorder->Complete();
 

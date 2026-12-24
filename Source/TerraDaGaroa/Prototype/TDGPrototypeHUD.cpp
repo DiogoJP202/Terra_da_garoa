@@ -46,14 +46,22 @@ void ATDGPrototypeHUD::DrawHUD()
 
 	DrawTextLine(SetupName, 32.f, 28.f, 1.4f, FLinearColor::White);
 	DrawTextLine(FString::Printf(TEXT("%s   Shift corre   E interage   1/2 trocam a opção   R volta ao início"), MoveHelp), 32.f, 62.f, 1.f, FLinearColor(0.7f, 0.7f, 0.7f));
-	DrawTextLine(TEXT("Botão direito segurado mira: as teclas viram o corpo e o mouse ajusta   Botão esquerdo dispara, ou usa a faca sem mirar"), 32.f, 90.f, 1.f, FLinearColor(0.7f, 0.7f, 0.7f));
-	DrawTextLine(Player->IsLockOn() ? TEXT("Mira: trava automática   T volta à mira pelo corpo") : TEXT("Mira: pelo corpo   T troca pela trava automática"), 32.f, 118.f, 1.f, FLinearColor(0.7f, 0.7f, 0.7f));
-	DrawTextLine(DescribeRun(*Player->GetRecorder()), 32.f, 146.f, 1.f, FLinearColor(1.f, 0.85f, 0.5f));
+	DrawTextLine(TEXT("Botão direito segurado mira: as teclas viram o corpo, o mouse ajusta e o botão esquerdo dispara"), 32.f, 90.f, 1.f, FLinearColor(0.7f, 0.7f, 0.7f));
+	DrawTextLine(TEXT("Sem mirar, o botão esquerdo é a faca: um toque é rápido, segurar e soltar é forte"), 32.f, 118.f, 1.f, FLinearColor(0.7f, 0.7f, 0.7f));
+	DrawTextLine(Player->IsLockOn() ? TEXT("Mira: trava automática   T volta à mira pelo corpo") : TEXT("Mira: pelo corpo   T troca pela trava automática"), 32.f, 146.f, 1.f, FLinearColor(0.7f, 0.7f, 0.7f));
+	DrawTextLine(DescribeRun(*Player->GetRecorder()), 32.f, 174.f, 1.f, FLinearColor(1.f, 0.85f, 0.5f));
 
 	const ATDGCharacter* Body = Player->GetPawn<ATDGCharacter>();
 	if (Body && Body->GetCombat()->IsAiming())
 	{
 		DrawAim(*Player, *Body);
+	}
+
+	// O começo da carga não aparece, para um toque não piscar a barra.
+	const float Charge = Body ? Body->GetCombat()->GetCharge() : 0.f;
+	if (Charge > 0.3f)
+	{
+		DrawCharge(*Player, *Body, Charge);
 	}
 
 	const ITDGInteractable* Focus = Body ? Cast<ITDGInteractable>(Body->GetInteraction()->GetFocus()) : nullptr;
@@ -74,6 +82,20 @@ void ATDGPrototypeHUD::DrawAim(const ATDGPrototypeController& Player, const ATDG
 	{
 		DrawTargetMarker(Player, *Target, Combat.IsWeaponReady() ? ReadyColor : RaisingColor);
 	}
+}
+
+void ATDGPrototypeHUD::DrawCharge(const ATDGPrototypeController& Player, const ATDGCharacter& Body, float Charge)
+{
+	const FTDGFramePoint Feet = Player.GetFrameView().Project(Body.GetActorLocation() - FVector(0, 0, Body.GetSimpleCollisionHalfHeight()));
+	const float Scale = Canvas->SizeY / 1080.f;
+	const FVector2D Size(110.f * Scale, 12.f * Scale);
+
+	// Perto da borda de baixo, a barra sobe para continuar visível.
+	const FVector2D Center = (Feet.Position + FVector2D(1, 1)) * 0.5 * FVector2D(Canvas->SizeX, Canvas->SizeY);
+	const float X = Center.X - Size.X * 0.5f;
+	const float Y = FMath::Min(Center.Y + 14.f * Scale, Canvas->SizeY - Size.Y * 2.f);
+	DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.6f), X, Y, Size.X, Size.Y);
+	DrawRect(Charge < 1.f ? RaisingColor : ReadyColor, X, Y, Size.X * Charge, Size.Y);
 }
 
 void ATDGPrototypeHUD::DrawAimLine(const ATDGPrototypeController& Player, const UTDGCombatComponent& Combat, bool bReady)

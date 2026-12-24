@@ -25,6 +25,9 @@ struct FTDGAttackResult
 	/** Verdadeiro para disparo com a arma erguida, falso para facada. */
 	bool bAimed = false;
 
+	/** Facada com carga. */
+	bool bHeavy = false;
+
 	FVector Start = FVector::ZeroVector;
 
 	/** Onde o golpe parou: no que atingiu ou no fim do alcance. */
@@ -80,11 +83,17 @@ public:
 	/** Alvo travado, ou nulo. Sempre nulo na mira pelo corpo. */
 	AActor* GetLockedTarget() const { return LockedTarget.Get(); }
 
-	/** Dispara com a arma erguida. Com ela baixa, golpeia com a faca. */
+	/** Dispara com a arma erguida. Com ela baixa, começa a carregar a facada. */
 	void Attack();
 
+	/** Soltou o botão: a facada sai agora, rápida ou forte conforme o tempo segurado. */
+	void ReleaseAttack();
+
+	/** Carga da facada forte, de 0 a 1. Zero quando o botão não está sendo segurado. */
+	float GetCharge() const;
+
 	/** Trocar de arma é trocar o asset de números. */
-	void SetWeapons(const UTDGWeaponConfig* InRanged, const UTDGWeaponConfig* InMelee);
+	void SetWeapons(const UTDGWeaponConfig* InRanged, const UTDGWeaponConfig* InMelee, const UTDGWeaponConfig* InHeavyMelee = nullptr);
 
 	FTDGOnAttack OnAttack;
 	FTDGOnAimChanged OnAimChanged;
@@ -112,6 +121,9 @@ private:
 
 	bool HasLineOfFire(const AActor& Target) const;
 
+	/** Pede o golpe desta arma. Ignorado se outro ainda está em andamento. */
+	void RequestAttack(const UTDGWeaponConfig* Weapon);
+
 	/** Aplica o golpe da arma ativa. */
 	void Strike();
 
@@ -125,6 +137,10 @@ private:
 
 	UPROPERTY(EditAnywhere, Category = "TDG")
 	TObjectPtr<const UTDGWeaponConfig> MeleeWeapon;
+
+	/** Facada forte: segurar pelo ChargeTime dela e soltar. */
+	UPROPERTY(EditAnywhere, Category = "TDG")
+	TObjectPtr<const UTDGWeaponConfig> HeavyMeleeWeapon;
 
 	/** Mira pelo corpo: quanto o cursor desvia a mira para cada lado. Acima disto é preciso virar o corpo. */
 	UPROPERTY(EditAnywhere, Category = "TDG", meta = (ClampMin = "0", ClampMax = "90", Units = "deg"))
@@ -159,6 +175,10 @@ private:
 	/** Desvio da mira em relação à frente do corpo, e a que distância está o ponto pedido. */
 	FRotator AimOffset = FRotator::ZeroRotator;
 	double AimDistance = 0.0;
+
+	/** O botão da facada está sendo segurado, e há quanto tempo. */
+	bool bCharging = false;
+	float HeldTime = 0.f;
 
 	TWeakObjectPtr<AActor> LockedTarget;
 

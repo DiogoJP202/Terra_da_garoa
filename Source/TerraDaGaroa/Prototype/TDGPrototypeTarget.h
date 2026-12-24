@@ -30,6 +30,7 @@ public:
 	ATDGPrototypeTarget();
 
 	virtual bool CanBeTargeted() const override { return Health > 0.f; }
+	virtual void Push(float Distance) override;
 	virtual float TakeDamage(float Damage, const FDamageEvent& DamageEvent, AController* EventInstigator, AActor* DamageCauser) override;
 
 	/** Volta a ficar de pé no lugar original. */

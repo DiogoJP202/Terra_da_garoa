@@ -40,10 +40,11 @@ void UTDGCombatComponent::BeginPlay()
 	Locomotion->AddTickPrerequisiteComponent(this);
 }
 
-void UTDGCombatComponent::SetWeapons(const UTDGWeaponConfig* InRanged, const UTDGWeaponConfig* InMelee)
+void UTDGCombatComponent::SetWeapons(const UTDGWeaponConfig* InRanged, const UTDGWeaponConfig* InMelee, const UTDGWeaponConfig* InHeavyMelee)
 {
 	RangedWeapon = InRanged;
 	MeleeWeapon = InMelee;
+	HeavyMeleeWeapon = InHeavyMelee;
 }
 
 void UTDGCombatComponent::SetAimMode(ETDGAimMode InAimMode)
@@ -83,6 +84,8 @@ FTDGAttackResult UTDGCombatComponent::PreviewShot() const
 
 void UTDGCombatComponent::SetAiming(bool bInAiming)
 {
+	// Erguer a arma desiste da facada. Baixar também, para reiniciar limpar tudo.
+	bCharging = false;
 	if (State.IsAiming() == bInAiming)
 	{
 		return;
@@ -115,7 +118,34 @@ void UTDGCombatComponent::SetAiming(bool bInAiming)
 
 void UTDGCombatComponent::Attack()
 {
-	const UTDGWeaponConfig* Weapon = State.IsAiming() ? RangedWeapon : MeleeWeapon;
+	if (State.IsAiming())
+	{
+		RequestAttack(RangedWeapon);
+		return;
+	}
+
+	// Só ao soltar dá para saber se foi um toque ou uma carga.
+	bCharging = true;
+	HeldTime = 0.f;
+	SetComponentTickEnabled(true);
+}
+
+void UTDGCombatComponent::ReleaseAttack()
+{
+	if (bCharging)
+	{
+		bCharging = false;
+		RequestAttack(HeavyMeleeWeapon && HeldTime >= HeavyMeleeWeapon->ChargeTime ? HeavyMeleeWeapon : MeleeWeapon);
+	}
+}
+
+float UTDGCombatComponent::GetCharge() const
+{
+	return bCharging && HeavyMeleeWeapon ? FMath::Min(1.f, HeldTime / FMath::Max(HeavyMeleeWeapon->ChargeTime, UE_KINDA_SMALL_NUMBER)) : 0.f;
+}
+
+void UTDGCombatComponent::RequestAttack(const UTDGWeaponConfig* Weapon)
+{
 	if (!Weapon)
 	{
 		UE_LOG(LogTDG, Error, TEXT("%s está sem os assets de arma. Use o Blueprint derivado, não a classe C++."), *GetOwner()->GetName());
@@ -140,7 +170,13 @@ void UTDGCombatComponent::TickComponent(float DeltaTime, ELevelTick TickType, FA
 	{
 		Strike();
 	}
-	if (State.IsIdle())
+	if (bCharging && State.CanRequest())
+	{
+		// A recuperação do golpe anterior não carrega o próximo. Senão bastaria nunca
+		// soltar o botão para a facada forte ser sempre a melhor escolha.
+		HeldTime += DeltaTime;
+	}
+	if (State.IsIdle() && !bCharging)
 	{
 		SetComponentTickEnabled(false);
 	}
@@ -264,6 +300,12 @@ void UTDGCombatComponent::Strike()
 	{
 		const FVector Direction = (Hit.TraceEnd - Hit.TraceStart).GetSafeNormal();
 		UGameplayStatics::ApplyPointDamage(HitActor, ActiveWeapon->Damage, Direction, Hit, GetOwner()->GetInstigatorController(), GetOwner(), nullptr);
+
+		ITDGCombatTarget* Target = Cast<ITDGCombatTarget>(HitActor);
+		if (Target && ActiveWeapon->PushDistance > 0.f)
+		{
+			Target->Push(ActiveWeapon->PushDistance);
+		}
 	}
 	OnAttack.Broadcast(Result);
 }
@@ -272,6 +314,7 @@ FTDGAttackResult UTDGCombatComponent::TraceAttack(const UTDGWeaponConfig& Weapon
 {
 	FTDGAttackResult Result;
 	Result.bAimed = &Weapon == RangedWeapon;
+	Result.bHeavy = &Weapon == HeavyMeleeWeapon;
 	Result.Start = GetWeaponLocation();
 
 	// O raio faz parte do alcance: a ponta da lâmina não passa dele.

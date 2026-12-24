@@ -24,7 +24,25 @@ namespace TDGCombatTest
 		Knife->Range = 120.f;
 		Knife->Radius = 25.f;
 		Knife->WindUp = 0.1f;
-		Character.GetCombat()->SetWeapons(Gun, Knife);
+		Knife->Recovery = 0.4f;
+
+		UTDGWeaponConfig* Heavy = NewObject<UTDGWeaponConfig>();
+		Heavy->Damage = 2.f;
+		Heavy->Range = 120.f;
+		Heavy->Radius = 25.f;
+		Heavy->WindUp = 0.1f;
+		Heavy->Recovery = 0.8f;
+		Heavy->ChargeTime = 0.5f;
+		Heavy->PushDistance = 150.f;
+		Character.GetCombat()->SetWeapons(Gun, Knife, Heavy);
+	}
+
+	/** Segura o botão da facada por este tempo e solta. */
+	void Stab(FTDGTestWorld& World, const ATDGCharacter& Character, float HeldSeconds)
+	{
+		Character.GetCombat()->Attack();
+		World.Advance(HeldSeconds);
+		Character.GetCombat()->ReleaseAttack();
 	}
 
 	ATDGPrototypeTarget* SpawnTarget(FTDGTestWorld& World, double X, double Y = 0.0)
@@ -126,7 +144,7 @@ bool FTDGKnifeReachTest::RunTest(const FString& Parameters)
 	{
 		ATDGPrototypeTarget* Target = TDGCombatTest::SpawnTarget(World, TargetLocation.X, TargetLocation.Y);
 		Hits.Reset();
-		Character->GetCombat()->Attack();
+		TDGCombatTest::Stab(World, *Character, 0.05f);
 		World.Advance(1.f);
 		Target->Destroy();
 		return Hits.Num() == 1 && Hits[0];
@@ -141,6 +159,89 @@ bool FTDGKnifeReachTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("Nem através da parede"), Stab(FVector(95, 0, 0)));
 
 	World.ForwardErrorMessages(this);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGStabChargeTest, "TerraDaGaroa.Combat.TapOrHoldStab", TDGTestFlags)
+
+bool FTDGStabChargeTest::RunTest(const FString& Parameters)
+{
+	FTDGTestWorld World;
+	const FTransform Place(FVector(100, 0, 87));
+	ATDGPrototypeTarget* Target = World.GetTestWorld()->SpawnActorDeferred<ATDGPrototypeTarget>(ATDGPrototypeTarget::StaticClass(), Place);
+	Target->SetMaxHealth(2.f);
+	Target->FinishSpawning(Place);
+	const ATDGCharacter* Character = World.SpawnPlayer();
+	TDGCombatTest::GiveWeapons(*Character);
+	UTDGCombatComponent* Combat = Character->GetCombat();
+	World.Advance(0.2f);
+
+	TArray<bool> Heavy;
+	Combat->OnAttack.AddLambda([&Heavy](const FTDGAttackResult& Result) { Heavy.Add(Result.bHeavy); });
+
+	Combat->Attack();
+	World.Advance(0.3f);
+	TestEqual(TEXT("Segurando, nada sai"), Heavy.Num(), 0);
+	TestTrue(TEXT("A carga aparece pela metade"), Combat->GetCharge() > 0.4f && Combat->GetCharge() < 0.8f);
+	Combat->ReleaseAttack();
+	World.Advance(0.15f);
+	TestTrue(TEXT("Soltar antes da hora dá uma facada rápida"), Heavy.Num() == 1 && !Heavy[0]);
+	TestTrue(TEXT("Que não derruba um alvo de vida 2"), Target->CanBeTargeted());
+
+	// Aperta de novo ainda na recuperação da primeira.
+	TDGCombatTest::Stab(World, *Character, 0.6f);
+	World.Advance(0.15f);
+	TestTrue(TEXT("A recuperação não conta como carga"), Heavy.Num() == 2 && !Heavy[1]);
+	World.Advance(1.f);
+
+	Target->Reset();
+	TDGCombatTest::Stab(World, *Character, 0.6f);
+	World.Advance(0.15f);
+	TestTrue(TEXT("Segurar até o fim dá a facada forte"), Heavy.Num() == 3 && Heavy[2]);
+	TestFalse(TEXT("Que derruba o mesmo alvo com um golpe"), Target->CanBeTargeted());
+	World.Advance(1.f);
+
+	Combat->Attack();
+	World.Advance(0.6f);
+	Combat->SetAiming(true);
+	World.Advance(0.5f);
+	Combat->ReleaseAttack();
+	World.Advance(0.5f);
+	TestEqual(TEXT("Erguer a arma desiste da carga"), Heavy.Num(), 3);
+	TestEqual(TEXT("E ela some"), Combat->GetCharge(), 0.f);
+
+	World.ForwardErrorMessages(this);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGStabPushTest, "TerraDaGaroa.Combat.StrongStabPushes", TDGTestFlags)
+
+bool FTDGStabPushTest::RunTest(const FString& Parameters)
+{
+	/** A que distância fica, logo depois da facada, um alvo que vinha avançando. */
+	const auto GapAfterStab = [this](float HeldSeconds)
+	{
+		FTDGTestWorld World;
+		const ATDGCharacter* Character = World.SpawnPlayer();
+		TDGCombatTest::GiveWeapons(*Character);
+		World.Advance(0.2f);
+
+		// Lento e já perto: não chega a encostar antes do golpe.
+		const FTransform Place(FVector(115, 0, 87));
+		ATDGPrototypeTarget* Target = World.GetTestWorld()->SpawnActorDeferred<ATDGPrototypeTarget>(ATDGPrototypeTarget::StaticClass(), Place);
+		Target->SetMaxHealth(10.f);
+		Target->SetupApproach(20.f, FVector(0, 0, 150), FVector(300, 300, 150));
+		Target->FinishSpawning(Place);
+
+		TDGCombatTest::Stab(World, *Character, HeldSeconds);
+		World.Advance(0.9f);
+		World.ForwardErrorMessages(this);
+		return Target->GetActorLocation().X;
+	};
+	const double Quick = GapAfterStab(0.05f);
+	const double Strong = GapAfterStab(0.6f);
+	TestTrue(FString::Printf(TEXT("A facada rápida não o afasta (está a %.0f cm)"), Quick), Quick < 115.0);
+	TestTrue(FString::Printf(TEXT("A forte o empurra (está a %.0f cm)"), Strong), Strong > 220.0);
 	return true;
 }
 

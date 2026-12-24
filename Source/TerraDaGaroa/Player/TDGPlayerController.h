@@ -50,7 +50,7 @@ private:
 	void HandleInteract();
 	void HandleAim(const FInputActionValue& Value);
 	void HandleAimCursor(const FInputActionValue& Value);
-	void HandleAttack();
+	void HandleAttack(const FInputActionValue& Value);
 
 	/** Leva o movimento do cursor à mira do personagem. */
 	void UpdateAimCursor();

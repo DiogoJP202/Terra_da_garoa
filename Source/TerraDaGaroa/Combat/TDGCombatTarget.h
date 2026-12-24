@@ -24,4 +24,7 @@ class ITDGCombatTarget
 public:
 	/** Falso quando não faz mais sentido atacar, por exemplo depois de cair. */
 	virtual bool CanBeTargeted() const = 0;
+
+	/** Um golpe forte empurrou o alvo para longe de quem atacou. Quem não se move pode ignorar. */
+	virtual void Push(float Distance) {}
 };

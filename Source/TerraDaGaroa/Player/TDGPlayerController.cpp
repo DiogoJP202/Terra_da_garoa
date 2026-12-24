@@ -61,6 +61,7 @@ void ATDGPlayerController::SetupInputComponent()
 	Input->BindAction(AimAction, ETriggerEvent::Completed, this, &ATDGPlayerController::HandleAim);
 	Input->BindAction(AimCursorAction, ETriggerEvent::Triggered, this, &ATDGPlayerController::HandleAimCursor);
 	Input->BindAction(AttackAction, ETriggerEvent::Started, this, &ATDGPlayerController::HandleAttack);
+	Input->BindAction(AttackAction, ETriggerEvent::Completed, this, &ATDGPlayerController::HandleAttack);
 }
 
 void ATDGPlayerController::PlayerTick(float DeltaTime)
@@ -198,11 +199,18 @@ void ATDGPlayerController::HandleAimCursor(const FInputActionValue& Value)
 	MoveAimCursor(FVector2D(Mouse.X, -Mouse.Y * GetFrameView().AspectRatio));
 }
 
-void ATDGPlayerController::HandleAttack()
+void ATDGPlayerController::HandleAttack(const FInputActionValue& Value)
 {
 	if (const ATDGCharacter* Body = GetPawn<ATDGCharacter>())
 	{
-		Body->GetCombat()->Attack();
+		if (Value.Get<bool>())
+		{
+			Body->GetCombat()->Attack();
+		}
+		else
+		{
+			Body->GetCombat()->ReleaseAttack();
+		}
 	}
 }
 

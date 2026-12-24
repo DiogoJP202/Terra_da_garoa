@@ -109,6 +109,15 @@ float ATDGPrototypeTarget::TakeDamage(float Damage, const FDamageEvent& DamageEv
 	return Applied;
 }
 
+void ATDGPrototypeTarget::Push(float Distance)
+{
+	// Só cede quem está avançando. Os parados são fixos no chão.
+	if (CanBeTargeted() && Prey.IsValid() && RetreatSpeed > 0.f)
+	{
+		RetreatLeft = FMath::Max(RetreatLeft, Distance / RetreatSpeed);
+	}
+}
+
 bool ATDGPrototypeTarget::IsHeadHit(const FDamageEvent& DamageEvent) const
 {
 	if (!DamageEvent.IsOfType(FPointDamageEvent::ClassID))

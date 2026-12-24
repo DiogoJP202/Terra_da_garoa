@@ -35,7 +35,7 @@ struct FTDGAttackState
 	/** Pede um ataque. Falso se outro ainda está em andamento. */
 	bool Request(float WindUp, float Recovery)
 	{
-		if (bPending || RecoveryLeft > 0.f)
+		if (!CanRequest())
 		{
 			return false;
 		}
@@ -72,8 +72,11 @@ struct FTDGAttackState
 	bool IsAiming() const { return bAiming; }
 	bool IsReady() const { return bAiming && RaiseLeft <= 0.f; }
 
+	/** Nenhum golpe em andamento, nem se recuperando de um. */
+	bool CanRequest() const { return !bPending && RecoveryLeft <= 0.f; }
+
 	/** Nada em andamento: não é preciso contar o tempo. */
-	bool IsIdle() const { return !bAiming && !bPending && RecoveryLeft <= 0.f; }
+	bool IsIdle() const { return !bAiming && CanRequest(); }
 
 private:
 	bool bAiming = false;

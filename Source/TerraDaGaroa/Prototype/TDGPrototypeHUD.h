@@ -28,6 +28,9 @@ private:
 	/** Na mira pelo corpo, a linha do tiro. Na trava, um marcador no alvo. */
 	void DrawAim(const ATDGPrototypeController& Player, const ATDGCharacter& Body);
 
+	/** Barra sob o personagem enquanto a facada forte carrega. */
+	void DrawCharge(const ATDGPrototypeController& Player, const ATDGCharacter& Body, float Charge);
+
 	/** Da arma até onde o tiro bateria, com o cursor e uma marca no fim. */
 	void DrawAimLine(const ATDGPrototypeController& Player, const UTDGCombatComponent& Combat, bool bReady);
 
