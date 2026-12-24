@@ -19,7 +19,7 @@ enum class ETDGPrototypeSetup : uint8
 	B
 };
 
-/** Controller do protótipo: acrescenta a troca entre as opções, as miras e os estilos visuais, e o registro de playtest. */
+/** Controller do protótipo: acrescenta a troca entre opções, miras, estilos visuais e mapas, e o registro de playtest. */
 UCLASS()
 class ATDGPrototypeController : public ATDGPlayerController
 {
@@ -41,6 +41,9 @@ public:
 
 	/** Passa ao próximo estilo visual. Não interrompe a medição: o estilo não muda as regras. */
 	void NextVisualStyle();
+
+	/** Abre o próximo mapa da lista, com tudo no estado inicial. */
+	void NextMap();
 
 	/** Estilo em uso, ou nulo se o mapa não tiver um. */
 	const UTDGVisualStyle* GetVisualStyle() const;
@@ -75,6 +78,13 @@ private:
 
 	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input")
 	TObjectPtr<UInputAction> NextStyleAction;
+
+	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input")
+	TObjectPtr<UInputAction> NextMapAction;
+
+	/** Mapas que a tecla percorre, na ordem. Referência leve: citar um mapa não o carrega. */
+	UPROPERTY(EditDefaultsOnly, Category = "TDG")
+	TArray<TSoftObjectPtr<UWorld>> Maps;
 
 	/** Estilos que a tecla percorre, na ordem. */
 	UPROPERTY(EditDefaultsOnly, Category = "TDG")

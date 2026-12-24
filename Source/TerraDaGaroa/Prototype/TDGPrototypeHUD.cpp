@@ -52,7 +52,7 @@ void ATDGPrototypeHUD::DrawHUD()
 	DrawTextLine(Player->IsLockOn() ? TEXT("Mira: trava automática   T volta à mira pelo corpo") : TEXT("Mira: pelo corpo   T troca pela trava automática"), 32.f, 146.f, 1.f, FLinearColor(0.7f, 0.7f, 0.7f));
 	if (const UTDGVisualStyle* Style = Player->GetVisualStyle())
 	{
-		DrawTextLine(FString::Printf(TEXT("Visual: %s   V troca"), *Style->DisplayName.ToString()), 32.f, 174.f, 1.f, FLinearColor(0.7f, 0.7f, 0.7f));
+		DrawTextLine(FString::Printf(TEXT("Visual: %s   V troca   M troca de mapa"), *Style->DisplayName.ToString()), 32.f, 174.f, 1.f, FLinearColor(0.7f, 0.7f, 0.7f));
 	}
 	DrawTextLine(DescribeRun(*Player->GetRecorder()), 32.f, 202.f, 1.f, FLinearColor(1.f, 0.85f, 0.5f));
 
@@ -195,6 +195,8 @@ FString ATDGPrototypeHUD::DescribeRun(const UTDGPlaytestRecorder& Recorder)
 		return FString::Printf(TEXT("Percurso em andamento: %d s"), Seconds);
 	case ETDGRunState::Completed:
 		return FString::Printf(TEXT("Percurso concluído em %d s, com %d alvo(s) derrubado(s). R volta ao início."), Seconds, Recorder.GetCounters().TargetsDown);
+	case ETDGRunState::Off:
+		return TEXT("Mapa para avaliar o visual: ande, mire e compare os estilos. Nada é medido aqui.");
 	default:
 		return TEXT("Medição interrompida pela troca de opção. R volta ao início.");
 	}

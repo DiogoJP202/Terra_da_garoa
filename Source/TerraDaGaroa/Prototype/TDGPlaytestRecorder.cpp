@@ -52,8 +52,10 @@ void UTDGPlaytestRecorder::BeginPlay()
 	HandlePawnChanged(nullptr, Player->GetPawn());
 
 	// Buscas globais feitas uma única vez, na abertura do mapa.
+	State = ETDGRunState::Off;
 	for (TActorIterator<ATDGPrototypeSwitch> It(GetWorld()); It; ++It)
 	{
+		State = ETDGRunState::Ready;
 		It->OnToggled.AddUObject(this, &UTDGPlaytestRecorder::HandleSwitchToggled);
 	}
 	for (TActorIterator<ATDGPrototypeTarget> It(GetWorld()); It; ++It)
@@ -72,6 +74,10 @@ void UTDGPlaytestRecorder::EndPlay(const EEndPlayReason::Type EndPlayReason)
 
 void UTDGPlaytestRecorder::Prepare(ETDGPrototypeSetup InSetup, bool bInLockOn)
 {
+	if (State == ETDGRunState::Off)
+	{
+		return;
+	}
 	Interrupt();
 
 	Setup = InSetup;
@@ -108,6 +114,7 @@ double UTDGPlaytestRecorder::GetElapsedSeconds() const
 	switch (State)
 	{
 	case ETDGRunState::Ready:
+	case ETDGRunState::Off:
 		return 0.0;
 	case ETDGRunState::Running:
 		return Now() - StartTime;

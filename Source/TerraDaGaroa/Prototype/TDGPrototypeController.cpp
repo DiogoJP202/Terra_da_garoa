@@ -5,9 +5,11 @@
 #include "Character/TDGCharacter.h"
 #include "Character/TDGLocomotionComponent.h"
 #include "Combat/TDGCombatComponent.h"
+#include "Engine/World.h"
 #include "EngineUtils.h"
 #include "EnhancedInputComponent.h"
 #include "GameFramework/PawnMovementComponent.h"
+#include "Kismet/GameplayStatics.h"
 #include "Prototype/TDGPlaytestRecorder.h"
 #include "Prototype/TDGPrototypeTarget.h"
 #include "Visual/TDGVisualStyle.h"
@@ -37,6 +39,7 @@ void ATDGPrototypeController::SetupInputComponent()
 	Input->BindAction(ToggleLockAction, ETriggerEvent::Started, this, &ATDGPrototypeController::ToggleLockOn);
 	Input->BindAction(RestartAction, ETriggerEvent::Started, this, &ATDGPrototypeController::RestartRun);
 	Input->BindAction(NextStyleAction, ETriggerEvent::Started, this, &ATDGPrototypeController::NextVisualStyle);
+	Input->BindAction(NextMapAction, ETriggerEvent::Started, this, &ATDGPrototypeController::NextMap);
 }
 
 void ATDGPrototypeController::OnPossess(APawn* InPawn)
@@ -99,6 +102,17 @@ void ATDGPrototypeController::NextVisualStyle()
 	{
 		const int32 Current = VisualStyles.IndexOfByKey(StyleActor->GetStyle());
 		StyleActor->SetStyle(VisualStyles[(Current + 1) % VisualStyles.Num()]);
+	}
+}
+
+void ATDGPrototypeController::NextMap()
+{
+	if (Maps.Num() > 0)
+	{
+		// Ao jogar dentro do editor, a Unreal põe um prefixo no nome do mapa.
+		const FString Current = UWorld::RemovePIEPrefix(GetWorld()->GetOutermost()->GetName());
+		const int32 Index = Maps.IndexOfByPredicate([&Current](const TSoftObjectPtr<UWorld>& Map) { return Map.GetLongPackageName() == Current; });
+		UGameplayStatics::OpenLevelBySoftObjectPtr(this, Maps[(Index + 1) % Maps.Num()]);
 	}
 }
 
