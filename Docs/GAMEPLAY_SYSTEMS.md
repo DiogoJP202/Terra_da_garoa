@@ -1,6 +1,6 @@
 # Sistemas de gameplay
 
-Atualize a coluna de estado no mesmo commit que mudar o sistema. Os sistemas das fases 1 e 2b são protótipo: passam nos testes, mas ainda não foram avaliados por jogadores.
+Atualize a coluna de estado no mesmo commit que mudar o sistema. Os sistemas das fases 1 e 2b são protótipo: passam nos testes, mas ainda não foram avaliados por jogadores. O estilo visual não é gameplay e está em [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md#estilo-visual).
 
 Estados: `Implementado e validado`, `Implementado e não validado`, `Planejado`, `Bloqueado`, `Aguardando decisão`, `Descartado`.
 

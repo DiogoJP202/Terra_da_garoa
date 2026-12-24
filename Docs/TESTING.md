@@ -20,7 +20,10 @@ O tempo do jogo avança em passos fixos de 1/60 s. O resultado não depende da v
 | `TerraDaGaroa.Combat.*` | Golpe que atravessa parede ou passa do alcance, disparo antes da hora, facada forte sem carga ou sem empurrão, alvo que avança sem parar ou não volta ao lugar |
 | `TerraDaGaroa.Aim.*` | Cursor que passa do limite ou vai para o lado errado, tiro que segue o chão, cabeça que não vale mais, trava no alvo errado, troca para o lado errado, personagem que anda mirando, dano diferente entre opções |
 | `TerraDaGaroa.Playtest.*` | Dados de playtest incompletos ou contados em dobro |
-| `TerraDaGaroa.Prototype.MapSetup` | Alvo faltando, zona sem câmera, porta na fronteira entre zonas e luz que perderia a sombra por excesso de vizinhas |
+| `TerraDaGaroa.Visual.*` | Pixels de tamanhos diferentes, estilo que não chega à imagem ou aos materiais |
+| `TerraDaGaroa.Art.*` | Asset fora das regras de [ART_PIPELINE](ART_PIPELINE.md), zona sem câmera, mapa sem estilo e luz que perderia a sombra por excesso de vizinhas |
+| `TerraDaGaroa.Prototype.MapSetup` | Alvo faltando e porta na fronteira entre zonas |
+| `TerraDaGaroa.Prototype.WalkTheStreet` | Rua intransitável, câmera que não aparece, teclas `V` e `M` que não respondem |
 | `TerraDaGaroa.Prototype.SameRouteInEverySetup` | Percurso ou alvo impossível em A ou B. Joga o mapa inteiro quatro vezes, A e B com as duas miras, e derruba os cinco alvos com teclas e mouse simulados |
 
 ### Como escrever
@@ -52,6 +55,8 @@ Registre aqui o que o teste automatizado não cobre: passos, resultado esperado 
 **Protocolo de movimento e mira (fases 1 e 2b)**
 
 Compara os controles A e B, com a mesma câmera fixa e a mira pelo corpo. Use uma versão em que a tela mostre "Mira: pelo corpo" ([D-016](DECISIONS.md)).
+
+**Fique no mapa que abre com o jogo.** Ele está no estilo Limpo, igual às versões anteriores. A rua (tecla `M`) serve para avaliar o visual e não grava medições.
 
 **Com participantes de fora, não use a tecla `T`.** Duas miras vezes dois controles dariam quatro partidas por pessoa, cansativas e difíceis de comparar. A trava serve para a equipe comparar antes.
 
@@ -96,13 +101,15 @@ Use um número par de pessoas, para as duas ordens pesarem igual. A ordem muda p
 
 ## Medição de desempenho
 
-O mapa do protótipo tem um modo que percorre três câmeras fixas em 1080p e em 640×360, grava um CSV e uma imagem por passo e fecha o jogo em cerca de um minuto. No pacote Development:
+Cada mapa do protótipo tem um modo que percorre três câmeras fixas em 360 e em 270 linhas, com o estilo do mapa, grava um CSV e uma imagem por passo e fecha o jogo em cerca de um minuto. No pacote Development:
 
 ```powershell
 .\TerraDaGaroa.exe -TDGBench=nome -ResX=1920 -ResY=1080 -fullscreen
 ```
 
-Os arquivos vão para `Saved/Benchmarks/nome/`. Meça na tomada, sem outros programas pesados, e repita: duas medições que divergem mais de 10% não valem. Se divergirem, compare `GameThreadTime`: quando ele dobra junto com a GPU em uma cena parada, a causa é outro programa, não o jogo.
+Para medir a rua, ponha o mapa logo depois do nome do jogo: `L_Prototype_Street`. Para medir outro estilo, acrescente `-TDGStyle=DA_Style_Soft`.
+
+Os arquivos vão para `Saved/Benchmarks/nome/`. Meça na tomada, sem outros programas pesados, e repita: duas medições que divergem mais de 10% não valem. Se divergirem, compare `GameThreadTime`: quando ele dobra junto com a GPU em uma cena parada, a causa é outro programa, não o jogo. Um vídeo no navegador também multiplica o tempo de GPU, e aí `GameThreadTime` quase não muda: meça o `L_Prototype_Camera` junto e compare com a tabela da [D-017](DECISIONS.md).
 
 ## Imagens de cada câmera
 
@@ -113,6 +120,19 @@ TerraDaGaroa.uproject -game -fullscreen -ResX=1920 -ResY=1080 -TDGShots -ExecCmd
 ```
 
 As imagens vão para `Saved/Shots/`.
+
+Para a rua, troque o nome do teste por `TerraDaGaroa.Prototype.WalkTheStreet` e acrescente `-UseFixedTimeStep -FPS=30`. Ele fotografa dez vezes por segundo enquanto o personagem corre pelas três câmeras e troca de estilo. Compare quadros vizinhos para ver tremor, distorção e sombras.
+
+## Avaliação do visual
+
+Para a equipe aprovar o estilo ([D-017](DECISIONS.md)). Abra o jogo em tela cheia e aperte `M` para ir à rua.
+
+1. Ande pelas três câmeras no estilo PS1. Dá para achar os três alvos sem procurar?
+2. Mire em cada um. O tremor atrapalha?
+3. Troque com `V` e repita. Alguém preferiu o Suave por cansaço na vista?
+4. A rua transmite o clima do jogo? O que está sobrando ou faltando?
+
+Decidam: 360 ou 270 linhas, PS1 ou Suave como padrão, paleta e 64 px por metro.
 
 ## Critérios de validação
 

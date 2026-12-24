@@ -83,7 +83,17 @@ O combate não sabe que existe câmera: procure por "Camera/" nos includes de `C
 
 **Experimente:** no componente `Combat` de `BP_PrototypeCharacter`, troque `Aim Side Limit` de 15 para 45 e jogue. Depois veja qual frase do teste `CursorOnlyAdjusts` descreve o limite.
 
-## 7. Protótipo (descartável)
+## 7. Visual
+
+1. `Visual/TDGPixelSize.h`: uma linha de conta. Leia com o teste `PixelsKeepOneSize`, que a confere em cinco tamanhos de tela.
+2. `Visual/TDGVisualStyle.h`: os cinco números de um estilo.
+3. `Visual/TDGVisualStyleActor.cpp`: `ApplyParameters` escreve na coleção que os materiais leem, e `ApplyResolution` escolhe o tamanho do pixel.
+
+O resto está nos materiais, em `Content/TDG/Materials/`. Abra nesta ordem: `MF_VertexSnap` (tremor), `MF_AffineUV` (distorção), `M_PSX` (junta os dois) e `M_PostPSX` (cores e pontilhado).
+
+**Experimente:** com o jogo na rua, digite no console `r.ScreenPercentage 100`. O pixel some e o resto do estilo continua, porque são peças separadas.
+
+## 8. Protótipo (descartável)
 
 Tudo em `Prototype/` será apagado ou refeito. Nada fora dessa pasta pode incluir arquivos dela. A diferença inteira entre A e B cabe em `ATDGPrototypeController::ApplySetup`: é a linha que escolhe o esquema de movimento. A outra escolhe a mira.
 
@@ -99,6 +109,10 @@ Tudo em `Prototype/` será apagado ou refeito. Nada fora dessa pasta pode inclui
 | Mudar o quanto o mouse desvia a mira, o ângulo da trava ou o tempo de erguer a arma | Componente `Combat` em `BP_PrototypeCharacter` |
 | Mudar a velocidade do cursor da mira | `Aim Cursor Speed` em `BP_PrototypeController` |
 | Mudar a vida dos alvos, a altura do pescoço ou o dano na cabeça | `BP_PrototypeTarget`. O alvo que avança tem vida própria no mapa |
+| Mudar o tamanho do pixel, as cores, o tremor ou a distorção | Assets `DA_Style_PS1`, `DA_Style_Soft` e `DA_Style_Clean`, sem recompilar |
+| Escolher com que estilo um mapa começa | `Style` no ator `Estilo_Visual` do mapa |
+| Criar uma superfície nova | Instância de `M_PSX`. Ver [ART_PIPELINE](ART_PIPELINE.md) |
+| Mudar a garoa | `MI_RainNear`, `MI_RainMid` e `MI_RainFar`: `Intensity`, `TilingU/V` e `SpeedV`. Velocidade positiva cai |
 | Mudar alcance ou ângulo da interação | Componente `Interaction` em `BP_PrototypeCharacter` |
 
 ## O que estudar em cada passo
@@ -111,3 +125,4 @@ Tudo em `Prototype/` será apagado ou refeito. Nada fora dessa pasta pode inclui
 | 4 | Input Action, Mapping Context, Triggers e Modifiers |
 | 5 | Interfaces em C++ na Unreal, canais de colisão e line trace |
 | 6 | Máquina de estados, sweep com raio, `TakeDamage`, delegates com vários ouvintes e projeção de um ponto 3D na tela |
+| 7 | Espaço de recorte (clip space) e a divisão por W, interpolação com e sem perspectiva, pontilhado ordenado (matriz de Bayer), ordem do pós-processamento |

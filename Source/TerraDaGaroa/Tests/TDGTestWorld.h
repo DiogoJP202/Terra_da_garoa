@@ -15,6 +15,7 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Player/TDGPlayerController.h"
+#include "UnrealClient.h"
 
 inline constexpr EAutomationTestFlags TDGTestFlags =
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter;
@@ -94,6 +95,12 @@ struct FTDGTestWorld : public FTestWorldWrapper
 inline void TDGExpectMissingInputAssets(FAutomationTestBase& Test)
 {
 	Test.AddExpectedError(TEXT("sem assets de input"), EAutomationExpectedErrorFlags::Contains, 0);
+}
+
+/** Tecla ou botão simulado. A Unreal 5.7 ignora um toque que começa e termina no mesmo quadro. */
+inline void TDGSendKey(APlayerController& Player, const FKey& Key, EInputEvent Event)
+{
+	Player.InputKey(FInputKeyEventArgs::CreateSimulated(Key, Event, Event == IE_Released ? 0.f : 1.f));
 }
 
 /** Diferença entre dois ângulos, sempre positiva e no menor sentido. */

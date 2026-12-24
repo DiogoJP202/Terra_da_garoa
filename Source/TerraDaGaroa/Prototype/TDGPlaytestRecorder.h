@@ -17,7 +17,9 @@ enum class ETDGRunState : uint8
 	Running,
 	Completed,
 	/** A opção ou a mira mudou no meio do percurso, e a medição não valeria para nenhuma das duas. */
-	Interrupted
+	Interrupted,
+	/** O mapa não tem interruptor de chegada, então não há percurso a medir. */
+	Off
 };
 
 /** O que se conta em um percurso. Zerar é atribuir um valor novo. */

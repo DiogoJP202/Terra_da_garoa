@@ -9,6 +9,7 @@
 #include "Misc/Paths.h"
 #include "Prototype/TDGPlaytestRecorder.h"
 #include "Prototype/TDGPrototypeController.h"
+#include "Prototype/TDGPrototypeSwitch.h"
 #include "Prototype/TDGPrototypeTarget.h"
 #include "Prototype/TDGReversalDetector.h"
 #include "Tests/TDGTestWorld.h"
@@ -50,6 +51,7 @@ bool FTDGPlaytestRowTest::RunTest(const FString& Parameters)
 	{
 		FTDGTestWorld World;
 		World.SpawnBlock(FVector(300, 0, 100), FVector(10, 300, 100));
+		World.GetTestWorld()->SpawnActor<ATDGPrototypeSwitch>(FVector(0, 3000, 0), FRotator::ZeroRotator);
 		const ATDGCharacter* Character = World.SpawnPlayer<ATDGPrototypeController>();
 		ATDGPrototypeController* Player = CastChecked<ATDGPrototypeController>(Character->GetController());
 		UTDGPlaytestRecorder* Recorder = Player->GetRecorder();
@@ -107,6 +109,29 @@ bool FTDGPlaytestRowTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGPlaytestOffTest, "TerraDaGaroa.Playtest.IgnoresMapsWithoutFinish", TDGTestFlags)
+
+bool FTDGPlaytestOffTest::RunTest(const FString& Parameters)
+{
+	TDGExpectMissingInputAssets(*this);
+	const FString File = FPaths::ProjectSavedDir() / TEXT("Automation") / TEXT("playtest_off_test.csv");
+	IFileManager::Get().Delete(*File);
+
+	FTDGTestWorld World;
+	const ATDGCharacter* Character = World.SpawnPlayer<ATDGPrototypeController>();
+	ATDGPrototypeController* Player = CastChecked<ATDGPrototypeController>(Character->GetController());
+	Player->GetRecorder()->SetOutputFile(File);
+	Character->GetLocomotion()->SetMoveInput(FVector2D(0, 1), 0.f);
+	World.Advance(0.5f);
+	Player->SetSetup(ETDGPrototypeSetup::B);
+	Player->RestartRun();
+	World.Advance(0.5f);
+	TestTrue(TEXT("Sem chegada, nada começa a ser medido"), Player->GetRecorder()->GetState() == ETDGRunState::Off);
+	TestFalse(TEXT("E o arquivo do playtest não ganha linhas"), IFileManager::Get().FileExists(*File));
+	World.ForwardErrorMessages(this);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGPlaytestAimTest, "TerraDaGaroa.Playtest.CountsAiming", TDGTestFlags)
 
 bool FTDGPlaytestAimTest::RunTest(const FString& Parameters)
@@ -116,6 +141,7 @@ bool FTDGPlaytestAimTest::RunTest(const FString& Parameters)
 	IFileManager::Get().Delete(*File);
 
 	FTDGTestWorld World;
+	World.GetTestWorld()->SpawnActor<ATDGPrototypeSwitch>(FVector(0, 3000, 0), FRotator::ZeroRotator);
 	ATDGPrototypeTarget* Target = World.GetTestWorld()->SpawnActor<ATDGPrototypeTarget>(FVector(500, 0, 87), FRotator::ZeroRotator);
 	World.GetTestWorld()->SpawnActor<ATDGPrototypeTarget>(FVector(900, 0, 87), FRotator::ZeroRotator);
 	const ATDGCharacter* Character = World.SpawnPlayer<ATDGPrototypeController>();
