@@ -2,7 +2,7 @@
 
 Survival horror autoral com estética PSX, desenvolvido como TCC de um curso de desenvolvimento de jogos. Nome provisório.
 
-**Fase atual:** pré-produção. Existe um protótipo jogável de câmera, movimentação e mira, em geometria simples, à espera de playtest. A câmera será fixa. O esquema de controle ainda não foi escolhido.
+**Fase atual:** pré-produção. Existe um protótipo jogável de câmera, movimentação e mira, à espera de playtest, e uma rua de teste com o visual PSX, à espera da aprovação da equipe. A câmera será fixa. O esquema de controle ainda não foi escolhido.
 
 ## Objetivos
 
@@ -79,6 +79,8 @@ Abra o projeto e aperte Play, ou execute um pacote gerado. O objetivo é derruba
 | Botão esquerdo, sem mirar | Faca: um toque é rápido, segurar e soltar é forte |
 | `T` | Alternar entre a mira pelo corpo e a trava automática |
 | `1` `2` | Trocar entre os controles A (tanque) e B (movimento pela tela) |
+| `V` | Trocar o visual: PS1, Suave ou Limpo |
+| `M` | Trocar entre o mapa do protótipo e a rua com garoa |
 | `R` | Voltar ao início e medir de novo |
 
 ## Estrutura
@@ -87,6 +89,7 @@ Abra o projeto e aperte Play, ou execute um pacote gerado. O objetivo é derruba
 Config/                 Configurações da Unreal
 Content/TDG/            Conteúdo do jogo
 Source/TerraDaGaroa/    Código C++ e testes
+Art/                    Fontes da arte: .blend e .png
 Scripts/                Automação em PowerShell
 Docs/                   Documentação
 ```

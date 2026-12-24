@@ -216,7 +216,15 @@ O quadro inteiro, com CPU, ficou entre 5,4 e 6,4 ms a 640x360 no pacote. Medir p
   - Texturas de 64 px por metro, até 256 px, sem filtro nem mipmaps.
   - Chão molhado com cópia invertida do que brilha, garoa em planos presos à câmera e névoa por altura.
 - **Justificativa:** separar estilo de conteúdo deixa a equipe comparar com uma tecla, e o Suave já serve de base para uma opção de acessibilidade. As soluções da rua evitam o que esta GPU não paga: reflexo em tempo real, partículas em quantidade e névoa volumétrica.
-- **Medição:** pendente. Será feita no pacote gerado a partir deste commit.
+- **Medição:** GPU em ms no pacote `2e701d0`, na máquina de referência, em tela cheia a 1080p. Medianas; duas rodadas na rua, uma no mapa antigo.
+
+| Onde | 360 linhas | 270 linhas |
+|---|---|---|
+| Rua, estilo PS1, três câmeras | 4,9 a 5,2 | 3,6 a 3,9 |
+| `L_Prototype_Camera`, estilo Limpo | 4,0 a 4,7 | 2,9 a 3,3 |
+
+O limite da [D-006](#d-006-renderer-forward-sem-lumen) é 8 ms. O quadro inteiro, com CPU, leva de 6,2 a 6,8 ms na rua em 360 linhas. Uma rodada anterior chegou a 27 ms e foi descartada: outros programas usavam a GPU, e o mapa antigo também ficou lento.
+
 - **Consequências:**
   - Chão e parede precisam de faces de até 1 m e de vértices casados entre peças vizinhas. As regras estão em [ART_PIPELINE](ART_PIPELINE.md).
   - Texto pequeno na cena não se lê. O que o jogador precisa ler vai também na interface.

@@ -109,7 +109,7 @@ Cada mapa do protótipo tem um modo que percorre três câmeras fixas em 360 e e
 
 Para medir a rua, ponha o mapa logo depois do nome do jogo: `L_Prototype_Street`. Para medir outro estilo, acrescente `-TDGStyle=DA_Style_Soft`.
 
-Os arquivos vão para `Saved/Benchmarks/nome/`. Meça na tomada, sem outros programas pesados, e repita: duas medições que divergem mais de 10% não valem. Se divergirem, compare `GameThreadTime`: quando ele dobra junto com a GPU em uma cena parada, a causa é outro programa, não o jogo.
+Os arquivos vão para `Saved/Benchmarks/nome/`. Meça na tomada, sem outros programas pesados, e repita: duas medições que divergem mais de 10% não valem. Se divergirem, compare `GameThreadTime`: quando ele dobra junto com a GPU em uma cena parada, a causa é outro programa, não o jogo. Um vídeo no navegador também multiplica o tempo de GPU, e aí `GameThreadTime` quase não muda: meça o `L_Prototype_Camera` junto e compare com a tabela da [D-017](DECISIONS.md).
 
 ## Imagens de cada câmera
 
