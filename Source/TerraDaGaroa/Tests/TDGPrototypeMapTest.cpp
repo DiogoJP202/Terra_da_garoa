@@ -34,6 +34,9 @@ namespace TDGPrototypeMapTest
 
 		/** Maior desvio entre a mira e a frente do corpo, em graus. Prova que o mouse simulado teve efeito. */
 		double MouseAdjust = 0.0;
+
+		/** Disparos da mira pelo corpo na mesma opção, para comparar com os da trava. */
+		int32 BodyAimShots = 0;
 		bool bStarted = false;
 		int32 Waypoint = 0;
 		float Elapsed = 0.f;
@@ -171,13 +174,25 @@ namespace TDGPrototypeMapTest
 		Player.InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::MouseY, IE_Axis, static_cast<float>(-Missing.Y) * CountsPerHalfFrame, 1));
 	}
 
-	/** Mira pelo corpo: teclas até o alvo ficar ao alcance do cursor, mouse para o resto. Verdadeiro com a linha no alvo. */
+	/**
+	 * Mira pelo corpo: teclas até o alvo ficar ao alcance do cursor, mouse até a cabeça,
+	 * ou até o peito se a câmera não mostra a cabeça.
+	 * Verdadeiro com a linha no alvo e o cursor parado.
+	 */
 	bool SteerAim(ATDGPrototypeController& Player, const ATDGCharacter& Body, FRun& Run, const AActor& Target)
 	{
 		const UTDGCombatComponent& Combat = *Body.GetCombat();
 		const FTDGFrameView View = Player.GetFrameView();
 		const FTDGFramePoint Cursor = View.Project(Combat.GetAimPoint());
-		const FTDGFramePoint Goal = View.Project(FVector(Target.GetActorLocation().X, Target.GetActorLocation().Y, Combat.GetWeaponLocation().Z));
+
+		FVector GoalPoint = Target.GetActorLocation() + FVector(0, 0, 68);
+		FHitResult Seen;
+		Player.GetWorld()->LineTraceSingleByChannel(Seen, View.Location, GoalPoint, ECC_Visibility, FCollisionQueryParams(NAME_None, false, &Body));
+		if (Seen.GetActor() != &Target)
+		{
+			GoalPoint.Z = Combat.GetWeaponLocation().Z;
+		}
+		const FTDGFramePoint Goal = View.Project(GoalPoint);
 		const bool bCanUseMouse = Cursor.bInside && Goal.bInside;
 
 		const float TargetYaw = (Target.GetActorLocation() - Body.GetActorLocation()).Rotation().Yaw;
@@ -202,6 +217,10 @@ namespace TDGPrototypeMapTest
 			NudgeMouse(Player, Goal.Position - Cursor.Position);
 			const double AimYaw = (Combat.GetAimPoint() - Combat.GetWeaponLocation()).Rotation().Yaw;
 			Run.MouseAdjust = FMath::Max(Run.MouseAdjust, FMath::Abs(FMath::FindDeltaAngleDegrees(Body.GetActorRotation().Yaw, AimYaw)));
+			if (FVector2D::Distance(Goal.Position, Cursor.Position) > 0.01)
+			{
+				return false;
+			}
 		}
 		return Combat.PreviewShot().bHitTarget;
 	}
@@ -478,6 +497,17 @@ bool FTDGPlayRouteCommand::Update()
 		Counters.Stabs, Counters.ShotsOffFrame, Counters.Touches, Counters.AimsWithHit > 0 ? Counters.AimToHitSeconds * 1000.0 / Counters.AimsWithHit : 0.0));
 	Test->TestTrue(Name + TEXT(": a opção certa foi jogada até o fim"), Player->GetSetup() == Run.Setup && Player->IsLockOn() == Run.bLockOn);
 	Test->TestTrue(Name + TEXT(": o mouse ajustou a mira, e só na mira pelo corpo"), (Run.MouseAdjust > 2.0) == !Run.bLockOn);
+	if (Run.bLockOn)
+	{
+		Test->TestTrue(FString::Printf(TEXT("%s: mirar na cabeça gasta menos tiros que a trava (%d contra %d)"), *Name, Run.BodyAimShots, Counters.Shots), Run.BodyAimShots < Counters.Shots);
+	}
+	for (FRun& Other : Runs)
+	{
+		if (Other.Setup == Run.Setup && Other.bLockOn && !Run.bLockOn)
+		{
+			Other.BodyAimShots = Counters.Shots;
+		}
+	}
 	Test->AddInfo(FString::Printf(TEXT("%s: percurso concluído em %.1f s, ajuste do mouse de até %.1f°"), *Name, Player->GetRecorder()->GetElapsedSeconds(), Run.MouseAdjust));
 	Runs.RemoveAt(0);
 	return false;

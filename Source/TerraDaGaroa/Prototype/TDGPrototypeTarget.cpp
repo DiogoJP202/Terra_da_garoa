@@ -5,6 +5,7 @@
 #include "Components/BoxComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/DamageEvents.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -38,6 +39,10 @@ ATDGPrototypeTarget::ATDGPrototypeTarget()
 	Mesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mesh"));
 	Mesh->SetupAttachment(Pivot);
 	Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+	Head = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Head"));
+	Head->SetupAttachment(Pivot);
+	Head->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
 	WakeArea = CreateDefaultSubobject<UBoxComponent>(TEXT("WakeArea"));
 	WakeArea->SetupAttachment(Collision);
@@ -87,11 +92,12 @@ float ATDGPrototypeTarget::TakeDamage(float Damage, const FDamageEvent& DamageEv
 	{
 		return 0.f;
 	}
-	const float Applied = Super::TakeDamage(Damage, DamageEvent, EventInstigator, DamageCauser);
+	const bool bHead = IsHeadHit(DamageEvent);
+	const float Applied = Super::TakeDamage(bHead ? Damage * HeadDamageScale : Damage, DamageEvent, EventInstigator, DamageCauser);
 	Health -= Applied;
 
-	SetHighlight(1.f);
-	GetWorldTimerManager().SetTimer(FlashTimer, FTimerDelegate::CreateUObject(this, &ATDGPrototypeTarget::SetHighlight, 0.f), FlashSeconds, false);
+	SetHighlight(1.f, bHead ? 1.f : 0.f);
+	GetWorldTimerManager().SetTimer(FlashTimer, FTimerDelegate::CreateUObject(this, &ATDGPrototypeTarget::SetHighlight, 0.f, 0.f), FlashSeconds, false);
 
 	if (!CanBeTargeted())
 	{
@@ -101,6 +107,16 @@ float ATDGPrototypeTarget::TakeDamage(float Damage, const FDamageEvent& DamageEv
 		OnDown.Broadcast();
 	}
 	return Applied;
+}
+
+bool ATDGPrototypeTarget::IsHeadHit(const FDamageEvent& DamageEvent) const
+{
+	if (!DamageEvent.IsOfType(FPointDamageEvent::ClassID))
+	{
+		return false;
+	}
+	const FPointDamageEvent& Point = static_cast<const FPointDamageEvent&>(DamageEvent);
+	return Point.HitInfo.ImpactPoint.Z - GetActorLocation().Z > NeckHeight;
 }
 
 void ATDGPrototypeTarget::Reset()
@@ -166,10 +182,15 @@ void ATDGPrototypeTarget::TickFall(float DeltaSeconds)
 	}
 }
 
-void ATDGPrototypeTarget::SetHighlight(float Amount)
+void ATDGPrototypeTarget::SetHighlight(float BodyAmount, float HeadAmount)
 {
-	if (UMaterialInstanceDynamic* Material = Mesh->CreateDynamicMaterialInstance(0))
+	const auto Apply = [](UStaticMeshComponent& Part, float Amount)
 	{
-		Material->SetScalarParameterValue(TEXT("Highlight"), Amount);
-	}
+		if (UMaterialInstanceDynamic* Material = Part.CreateDynamicMaterialInstance(0))
+		{
+			Material->SetScalarParameterValue(TEXT("Highlight"), Amount);
+		}
+	};
+	Apply(*Mesh, BodyAmount);
+	Apply(*Head, HeadAmount);
 }

@@ -14,7 +14,8 @@ DECLARE_MULTICAST_DELEGATE(FTDGOnTargetDown);
 DECLARE_MULTICAST_DELEGATE(FTDGOnTargetTouch);
 
 /**
- * Alvo do teste de mira. Pisca ao ser atingido e tomba depois de alguns acertos.
+ * Alvo do teste de mira. Pisca ao ser atingido e tomba depois de alguns acertos. Um
+ * golpe na cabeça vale mais: quem decide isso é o alvo, então a arma não precisa saber.
  *
  * Com ApproachSpeed acima de zero, também avança: anda em linha reta até o jogador,
  * para no que estiver no caminho e recua ao encostar. Serve para testar a mira sob
@@ -41,6 +42,9 @@ public:
 	/** Encostou no jogador. */
 	FTDGOnTargetTouch OnTouch;
 
+	/** Dano necessário para cair. Vale a partir do próximo início. */
+	void SetMaxHealth(float InMaxHealth) { MaxHealth = InMaxHealth; }
+
 	/** Faz o alvo avançar quando alguém entra nesta área do mundo. */
 	void SetupApproach(float Speed, const FVector& AreaCenter, const FVector& AreaExtent);
 
@@ -53,7 +57,12 @@ private:
 
 	void TickFall(float DeltaSeconds);
 	void TickApproach(float DeltaSeconds);
-	void SetHighlight(float Amount);
+
+	/** O golpe atingiu um ponto acima do pescoço. */
+	bool IsHeadHit(const FDamageEvent& DamageEvent) const;
+
+	/** Brilho de atingido. A cabeça só acende quando é ela que leva o golpe. */
+	void SetHighlight(float BodyAmount, float HeadAmount);
 
 	/** Só ela colide. A malha é apenas visual. */
 	UPROPERTY(VisibleAnywhere, Category = "TDG")
@@ -67,9 +76,21 @@ private:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "TDG", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UStaticMeshComponent> Mesh;
 
-	/** Dano necessário para cair. As armas do protótipo causam 1. */
+	/** Mesmo material do corpo, em outra cor. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "TDG", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UStaticMeshComponent> Head;
+
+	/** Dano necessário para cair. Um tiro no corpo causa 1. */
 	UPROPERTY(EditAnywhere, Category = "TDG", meta = (ClampMin = "1"))
 	float MaxHealth = 1.f;
+
+	/** Altura do pescoço, a partir do centro do alvo. Um tiro reto passa abaixo dela. */
+	UPROPERTY(EditAnywhere, Category = "TDG", meta = (Units = "cm"))
+	float NeckHeight = 50.f;
+
+	/** Multiplica o dano de um golpe na cabeça. */
+	UPROPERTY(EditAnywhere, Category = "TDG", meta = (ClampMin = "1"))
+	float HeadDamageScale = 2.f;
 
 	/** O jogador entrar aqui faz o alvo avançar. Fica parada no mundo enquanto o alvo anda. */
 	UPROPERTY(VisibleAnywhere, Category = "TDG|Avanço")

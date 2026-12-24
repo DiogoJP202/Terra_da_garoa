@@ -36,6 +36,16 @@ namespace TDGAimTest
 		return Character;
 	}
 
+	/** Alvo que aguenta mais de um tiro. */
+	ATDGPrototypeTarget* SpawnToughTarget(FTDGTestWorld& World, double X, double Y, float Health)
+	{
+		const FTransform Place(FVector(X, Y, 87));
+		ATDGPrototypeTarget* Target = World.GetTestWorld()->SpawnActorDeferred<ATDGPrototypeTarget>(ATDGPrototypeTarget::StaticClass(), Place);
+		Target->SetMaxHealth(Health);
+		Target->FinishSpawning(Place);
+		return Target;
+	}
+
 	/** Câmera fixa olhando para um ponto, como as das zonas. */
 	void LookFrom(FTDGTestWorld& World, ATDGPlayerController& Player, const FVector& Location, const FVector& Focus)
 	{
@@ -159,6 +169,41 @@ bool FTDGAimHeightTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("E o tiro sai reto, em vez de ir ao chão"), FMath::IsNearlyEqual(Aside.Start.Z, Aside.End.Z, 0.1));
 
 	World.ForwardErrorMessages(this);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGHeadShotTest, "TerraDaGaroa.Aim.HeadShotsHurtMore", TDGTestFlags)
+
+bool FTDGHeadShotTest::RunTest(const FString& Parameters)
+{
+	TDGExpectMissingInputAssets(*this);
+
+	/** Quantos tiros derrubam um alvo de vida 2, com o cursor nesta altura em relação ao centro dele. */
+	const auto ShotsToFall = [this](float Height, bool bLockOn)
+	{
+		FTDGTestWorld World;
+		const ATDGPrototypeTarget* Target = TDGAimTest::SpawnToughTarget(World, 400, 0, 2.f);
+		const ATDGCharacter* Character = TDGAimTest::SpawnShooter(World, ETDGPrototypeSetup::A, bLockOn);
+		UTDGCombatComponent* Combat = Character->GetCombat();
+		ATDGPlayerController* Player = CastChecked<ATDGPlayerController>(Character->GetController());
+		TDGAimTest::LookFrom(World, *Player, FVector(-300, 350, 380), FVector(300, 0, 100));
+		Player->SetAiming(true);
+		World.Advance(0.4f);
+		TDGAimTest::PointAt(World, *Player, *Combat, Target->GetActorLocation() + FVector(0, 0, Height));
+
+		int32 Shots = 0;
+		while (Target->CanBeTargeted() && Shots < 5)
+		{
+			Combat->Attack();
+			World.Advance(1.f);
+			++Shots;
+		}
+		World.ForwardErrorMessages(this);
+		return Shots;
+	};
+	TestEqual(TEXT("Com o cursor na cabeça, um tiro derruba"), ShotsToFall(68.f, false), 1);
+	TestEqual(TEXT("No peito são dois"), ShotsToFall(20.f, false), 2);
+	TestEqual(TEXT("A trava mira no corpo, mesmo com o cursor na cabeça"), ShotsToFall(68.f, true), 2);
 	return true;
 }
 
