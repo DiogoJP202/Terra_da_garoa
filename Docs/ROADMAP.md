@@ -70,7 +70,9 @@ flowchart LR
 
 - **Objetivo:** regras visuais reproduzíveis.
 - **Depende de:** renderer escolhido na Fase 1. Modelagem de props genéricos pode começar antes.
-- **Entregáveis:** cena de referência, pós-processamento configurável, regras em [ART_PIPELINE.md](ART_PIPELINE.md) e primeiras camadas de áudio.
+- **Entregáveis:** cena de referência, pós-processamento configurável, e regras em [ART_PIPELINE.md](ART_PIPELINE.md).
+- **Estado:** implementado na rua de teste ([D-017](DECISIONS.md)), aguardando aprovação da equipe.
+- **Fora:** áudio. Ainda não há sons nem direção sonora; entra quando houver uma proposta da equipe, no máximo no vertical slice.
 - **Aceite:** cena aprovada pela equipe e dentro da meta de desempenho.
 - **Riscos:** ilegibilidade no escuro; efeitos que cansam a vista.
 - **Decisões:** resolução interna, paleta e texel density.

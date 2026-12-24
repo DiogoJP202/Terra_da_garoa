@@ -22,6 +22,7 @@ Estados: `Aceita`, `Provisória`, `Aberta`, `Substituída`.
 | [D-014](#d-014-resolução-nativa-em-telas-com-escala) | Resolução nativa em telas com escala | Aceita |
 | [D-015](#d-015-regras-do-teste-de-mira) | Regras do teste de mira | Provisória, em parte substituída |
 | [D-016](#d-016-mira-pelo-corpo-com-ajuste-do-cursor) | Mira pelo corpo, com ajuste do cursor | Provisória |
+| [D-017](#d-017-visual-psx-por-estilos) | Visual PSX por estilos | Provisória |
 
 ---
 
@@ -201,3 +202,24 @@ O quadro inteiro, com CPU, ficou entre 5,4 e 6,4 ms a 640x360 no pacote. Medir p
 - **Justificativa:** o corpo como base mantém o peso dos clássicos e alcança alvos que a câmera não mostra. O cursor dá precisão e um motivo para arriscar a cabeça. A trava mira no centro do corpo e nunca acerta a cabeça: é segura, mas gasta mais tiros.
 - **Consequências:** em B, o giro mirando caiu de 600°/s para 110°/s. O teclado só tem oito direções, e no giro rápido o corpo saltava entre elas. A taxa de acerto volta a dizer algo no playtest, porque acertar depende da pessoa.
 - **Estado:** provisória. Falta jogar e ajustar os valores. As regras do combate definitivo saem do portão G1.
+
+## D-017: Visual PSX por estilos
+
+- **Data:** 24/12/2026
+- **Problema:** a arte precisa de regras antes de produzir muito, e o visual precisa caber em uma GPU integrada ([D-004](#d-004-referência-de-desempenho-é-gpu-integrada)).
+- **Alternativas:** plugin pronto de estilo PSX, que esconderia o que a equipe precisa explicar; filtro só na imagem, sem tremor nem distorção; efeitos sempre ligados, sem opção.
+- **Decisão:**
+  - Três estilos em Data Assets: PS1, com tudo; Suave, sem tremor e distorção; Limpo, só com o pixel grande.
+  - 360 linhas, 32 níveis por canal com pontilhado 4x4, vértices em uma grade de 240 linhas e metade da distorção do PS1.
+  - Cada pixel do jogo ocupa um número inteiro de pixels da tela. Por isso 240 linhas ficou de fora: não divide 1080.
+  - Um material-base, `M_PSX`, para todas as superfícies.
+  - Texturas de 64 px por metro, até 256 px, sem filtro nem mipmaps.
+  - Chão molhado com cópia invertida do que brilha, garoa em planos presos à câmera e névoa por altura.
+- **Justificativa:** separar estilo de conteúdo deixa a equipe comparar com uma tecla, e o Suave já serve de base para uma opção de acessibilidade. As soluções da rua evitam o que esta GPU não paga: reflexo em tempo real, partículas em quantidade e névoa volumétrica.
+- **Medição:** pendente. Será feita no pacote gerado a partir deste commit.
+- **Consequências:**
+  - Chão e parede precisam de faces de até 1 m e de vértices casados entre peças vizinhas. As regras estão em [ART_PIPELINE](ART_PIPELINE.md).
+  - Texto pequeno na cena não se lê. O que o jogador precisa ler vai também na interface.
+  - Em janela cuja altura não é múltipla do pixel, sobra uma emenda fina. Em tela cheia a 720p, 1080p, 1440p e 4K não acontece.
+  - O reflexo nas poças só mostra o que foi copiado à mão. Personagem e objetos comuns não aparecem nele.
+- **Estado:** provisória. A equipe decide 360 ou 270 linhas, PS1 ou Suave como padrão, paleta, 64 px por metro e se a rua transmite o clima do jogo.

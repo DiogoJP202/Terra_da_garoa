@@ -2,7 +2,7 @@
 
 ## Estado atual
 
-**Implementado na Fase 1:** movimento, câmera por zonas e interação de teste, no mapa `L_Prototype_Camera`. **Na Fase 2b:** mira, disparo e faca de teste. As duas aguardam playtest. A câmera fixa está confirmada. Falta escolher entre os controles A e B ([D-010](DECISIONS.md)).
+**Implementado na Fase 1:** movimento, câmera por zonas e interação de teste, no mapa `L_Prototype_Camera`. **Na Fase 2b:** mira, disparo e faca de teste. As duas aguardam playtest. **Na Fase 3:** estilo visual, material-base e a rua `L_Prototype_Street`, aguardando aprovação da equipe. A câmera fixa está confirmada. Falta escolher entre os controles A e B ([D-010](DECISIONS.md)).
 
 Para entender o código, comece pelo [guia de leitura](CODE_GUIDE.md).
 
@@ -52,10 +52,12 @@ flowchart LR
 | `ITDGCombatTarget` | Alvos | Ainda pode ser alvo? Como reage a um empurrão? | Receber dano: isso é `TakeDamage`, da Unreal, que também diz ao alvo onde o golpe bateu |
 | `UTDGInteractionComponent` | Personagem | Seleciona o alvo por distância e direção do personagem | Usar o centro da tela |
 | `ITDGInteractable` | Objetos | Pode interagir? Qual texto? Execute | Conhecer o jogador concreto |
+| `UTDGVisualStyle` | Data Asset | Números de um estilo: linhas, cores, pontilhado, tremor e distorção | Ter lógica |
+| `ATDGVisualStyleActor` | Mapa, um por mapa | Leva os números do estilo à resolução e aos materiais | Conhecer objetos, câmeras ou o jogador |
 
 O GameMode apenas define classes padrão. Regras de porta, dano ou pista nunca ficam nele.
 
-**Regras sem mundo.** `TDGMovementRules.h`, `TDGZoneSelector.h`, `TDGTargetRules.h`, `TDGAttackState.h`, `TDGAimRules.h` e `TDGFrame.h` recebem valores e devolvem valores. Os componentes só fazem a ligação com a Unreal. Isso permite testar a regra sem abrir mapa.
+**Regras sem mundo.** `TDGMovementRules.h`, `TDGZoneSelector.h`, `TDGTargetRules.h`, `TDGAttackState.h`, `TDGAimRules.h`, `TDGFrame.h` e `TDGPixelSize.h` recebem valores e devolvem valores. Os componentes só fazem a ligação com a Unreal. Isso permite testar a regra sem abrir mapa.
 
 **Dependência proibida.** Nada fora de `Prototype/` inclui arquivos de `Prototype/`. Essa pasta será apagada. Do mesmo modo, `Combat/` não inclui nada de `Camera/` nem de `Player/` ([D-009](DECISIONS.md)).
 
@@ -118,6 +120,7 @@ Source/TerraDaGaroa/
 ├── Combat/                    # arma, estados, mira e contrato de alvo
 ├── Interaction/               # contrato e seleção do objeto
 ├── Targeting/                 # pontuação de alvo, usada por interação e combate
+├── Visual/                    # estilo visual e tamanho do pixel
 ├── Prototype/                 # descartável: porta, alvos, HUD, playtest, medição
 └── Tests/                     # testes de automação
 ```
@@ -128,7 +131,24 @@ Pastas por feature nascem junto com a primeira classe de cada uma. Os includes p
 
 Forward Rendering com luz dinâmica e shadow maps comuns, em DirectX 12 com SM6. Lumen, Virtual Shadow Maps, Substrate, antialiasing temporal e Ray Tracing estão desligados. Números, motivos e limites em [D-006](DECISIONS.md) e [D-005](DECISIONS.md).
 
-O protótipo roda com resolução interna de 640x360 ampliada sem filtro. O valor fica em `BP_PrototypeGameMode`, porque a resolução do jogo ainda será decidida na Fase 3.
+### Estilo visual
+
+```mermaid
+flowchart LR
+  Style[UTDGVisualStyle: PS1, Suave ou Limpo] --> Actor[ATDGVisualStyleActor]
+  Actor -- tamanho do pixel --> Res[Resolução interna da engine]
+  Actor --> MPC[MPC_VisualStyle]
+  MPC -- cores e pontilhado --> Post[M_PostPSX, na imagem inteira]
+  MPC -- tremor e distorção --> Base[M_PSX e M_Greybox, em cada objeto]
+```
+
+- **Pixel de tamanho inteiro.** A altura pedida (360) é aproximada para que cada pixel do jogo ocupe um número inteiro de pixels da tela. A conta está em `TDGPixelSize.h` e é refeita quando a janela muda.
+- **Ordem na imagem.** Cores e pontilhado são aplicados na imagem pequena, depois do ajuste de tom e antes da ampliação. Assim cada ponto do pontilhado tem o tamanho de um pixel do jogo. A interface é desenhada depois, na resolução da tela.
+- **Tremor.** O material encaixa cada vértice em uma grade de 240 linhas na tela. Só mexe na posição paralela à tela, nunca na profundidade, e não vale no desenho das sombras, que piscariam.
+- **Distorção.** Mistura as coordenadas de textura certas com as do PS1, que ignoravam a perspectiva.
+- **Coleção de parâmetros.** Os materiais leem `MPC_VisualStyle`. Trocar o estilo muda quatro números, e nenhum objeto precisa ser avisado. Fora do jogo os números são zero, então o editor mostra a arte sem efeito.
+
+**A garoa pertence à câmera.** `BP_StreetCamera` carrega três planos de chuva, marcados para aparecer só para quem olha por ela. Trocar de câmera troca a garoa, sem código e sem `Tick`.
 
 **Regra para iluminação:** no máximo quatro luzes dinâmicas com sombra alcançando o mesmo ponto. Desligue `Cast Shadows` nas luzes de preenchimento.
 

@@ -4,10 +4,14 @@ Formato inspirado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/)
 
 ## [Não lançado]
 
-Teste de mira da Fase 2b. Está implementado e aguarda playtest. A câmera fixa foi confirmada; a escolha entre os controles A e B continua em aberto.
+Teste de mira da Fase 2b, que aguarda playtest, e visual PSX da Fase 3, que aguarda aprovação da equipe. A câmera fixa foi confirmada; a escolha entre os controles A e B continua em aberto.
 
 ### Adicionado
 
+- Estilo visual com três opções, na tecla `V`: PS1, Suave (sem tremor e distorção) e Limpo.
+- Material-base `M_PSX`, com vértices que tremem, texturas que entortam e transparência por pontos.
+- Rua com garoa, na tecla `M`, com três câmeras e três alvos. Os objetos são provisórios.
+- Teste que confere sozinho as regras de arte.
 - Mira pelo corpo, com as mesmas regras nos dois esquemas de controle: as teclas viram o personagem e o mouse ajusta a mira. Um laser vermelho mostra onde o tiro vai bater.
 - Trava automática na tecla `T`, para comparar com a mira pelo corpo.
 - Disparo, facada rápida (um toque) e facada forte (segurar e soltar), que empurra o alvo que avança.
@@ -18,6 +22,8 @@ Teste de mira da Fase 2b. Está implementado e aguarda playtest. A câmera fixa 
 
 ### Alterado
 
+- A resolução interna sai do GameMode e passa a acompanhar o tamanho da tela, sempre com pixels de tamanho inteiro.
+- A medição de desempenho compara 360 e 270 linhas. A de 1080p saiu, porque já se sabe que não cabe.
 - O tempo do percurso conta a partir da primeira ação, e não só do primeiro passo.
 - A pontuação de alvo saiu de `Interaction/` para `Targeting/`, porque o combate também a usa.
 - Builds com nome legível, como `TerraDaGaroa-v0.2.0.19-mira`, em vez de data e commit.
