@@ -18,6 +18,6 @@ namespace TDGSoundRules
 	 */
 	inline float Margin(float Reach, float Hearing, float Path, float Barriers, float Background)
 	{
-		return 0.f; // Diogo: a conta vem aqui.
+		return Reach * Hearing - Path - Barriers - Background;
 	}
 }

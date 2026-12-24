@@ -17,7 +17,7 @@ namespace TDGEvidenceRules
 	 */
 	inline float StrengthAt(float InitialStrength, float AgeSeconds, float HalfLifeSeconds)
 	{
-		return 0.f; // Diogo: a conta vem aqui.
+		return InitialStrength * FMath::Pow(0.5f, AgeSeconds / HalfLifeSeconds);
 	}
 
 	/**
