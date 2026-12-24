@@ -22,9 +22,38 @@ O tempo do jogo avança em passos fixos de 1/60 s. O resultado não depende da v
 | `TerraDaGaroa.Playtest.*` | Dados de playtest incompletos ou contados em dobro |
 | `TerraDaGaroa.Visual.*` | Pixels de tamanhos diferentes, estilo que não chega à imagem ou aos materiais |
 | `TerraDaGaroa.Art.*` | Asset fora das regras de [ART_PIPELINE](ART_PIPELINE.md), zona sem câmera, mapa sem estilo e luz que perderia a sombra por excesso de vizinhas |
+| `TerraDaGaroa.Sound.*` | Som que atravessa parede ou ignora porta, TV que não encobre, passo com alcance errado, jogador ouvindo por uma conta diferente da criatura |
+| `TerraDaGaroa.Enemy.*` | Estado errado para cada ruído, memória que não enfraquece, ataque sem aviso ou através da parede, primeiro encontrão sem folga |
+| `TerraDaGaroa.Creature.*` | Criatura que sabe onde o jogador está, trava em porta, sai do prédio, pega quem já está na rua, procura para sempre ou muda de ideia a cada ruído |
+| `TerraDaGaroa.Creature.Match.*` | Partida que não dá para ganhar ou perder, que não recomeça, que acaba sem o documento ou que não se repete com a mesma semente |
+| `TerraDaGaroa.Architecture.FoldersStayApart` | Pasta que inclui o que não deve: o som conhecendo o jogo, a criatura conhecendo o jogador, código definitivo usando o protótipo |
 | `TerraDaGaroa.Prototype.MapSetup` | Alvo faltando e porta na fronteira entre zonas |
 | `TerraDaGaroa.Prototype.WalkTheStreet` | Rua intransitável, câmera que não aparece, teclas `V` e `M` que não respondem |
 | `TerraDaGaroa.Prototype.SameRouteInEverySetup` | Percurso ou alvo impossível em A ou B. Joga o mapa inteiro quatro vezes, A e B com as duas miras, e derruba os cinco alvos com teclas e mouse simulados |
+
+Para rodar só uma parte, use `-Filter` com o começo do nome, e `+` entre os nomes:
+
+```powershell
+.\Scripts\Invoke-Tests.ps1 -Filter 'TerraDaGaroa.Sound+TerraDaGaroa.Enemy'
+```
+
+Os números T01 a T36 citados nas mensagens estão em [AI/TESTS](AI/TESTS.md).
+
+### Partidas em série
+
+Um robô joga o mapa da criatura várias vezes e conta quantas ganha. Não aprova nem reprova nada, por isso fica fora da suíte. Use depois de mexer nos números de `DA_Creature` ou `DA_Noise`:
+
+```powershell
+.\Scripts\Invoke-Tests.ps1 -Filter TDGLong.Creature.WinRate -ExtraArguments '-TDGGait=1 -TDGFrom=1 -TDGCount=20'
+```
+
+`TDGGait` é o jeito de andar: 0 passo leve, 1 andando, 2 correndo, 3 escolhendo pelo que ouve. `TDGFrom` é a primeira semente. Para testar um número sem mexer no asset, acrescente `-TDGSet=HuntSpeed:400`.
+
+O placar fica no log, uma linha `PARTIDA` por partida e uma `RESULTADO` no fim:
+
+```powershell
+Select-String -Path .\Saved\Automation\*\editor.log -Pattern 'RESULTADO jeito' | Select-Object -Last 1
+```
 
 ### Como escrever
 
@@ -48,6 +77,7 @@ Registre aqui o que o teste automatizado não cobre: passos, resultado esperado 
 | Caso | Como verificar | Origem |
 |---|---|---|
 | Imagem nativa em Windows com escala | Com escala de 125%, abrir o jogo em tela cheia e conferir que a imagem não está borrada | A Unreal desliga a resolução nativa por padrão. Ver [D-014](DECISIONS.md) |
+| Som da criatura | Jogar `L_Prototype_Creature` com fone. Dá para dizer de que lado e a que distância ela está? Nenhum teste escuta: eles só conferem volume, lado e abafamento | Os sons são provisórios |
 | Avisos vermelhos na tela | Abrir o pacote Development sem parâmetros e percorrer o mapa. Nenhum aviso da engine deve aparecer | O excesso de luzes com sombra só foi notado em uma imagem do pacote |
 
 ## Playtests
@@ -98,6 +128,23 @@ Use um número par de pessoas, para as duas ordens pesarem igual. A ordem muda p
 **Antes de convidar alguém,** jogue você mesmo as duas opções e ajuste os valores em `DA_Locomotion`, `DA_Pistol`, `DA_Knife` e `DA_KnifeHeavy`, e os limites da mira no componente `Combat` de `BP_PrototypeCharacter`. Um controle ruim por falta de ajuste não diz nada sobre o esquema de controle.
 
 **Relatório curto:** build testada, participantes sem dados pessoais, observações, decisão (manter, revisar ou descartar).
+
+**Partida da criatura (Fase 2c, entrega 1)**
+
+É uma partida da equipe, antes de chamar pessoas de fora. Gere uma build que abre direto no mapa:
+
+```powershell
+.\Scripts\New-Package.ps1 -StartMap L_Prototype_Creature
+```
+
+Use fone e clique na janela do jogo antes de começar, porque sem foco ele fica mudo. Jogue duas ou três partidas com o painel fechado e só depois abra com `P`. Responda:
+
+1. Dá para saber onde ela está só pelo som?
+2. Fechar porta vale a pena?
+3. O primeiro encontrão parece justo?
+4. A TV serve para alguma coisa?
+
+Se algo parecer errado, anote a semente do painel. Digite `TDG.Seed <número>` no console e aperte `R` para repetir o mesmo sorteio. As linhas `Criatura;` do log, em `Saved/Logs/` dentro da pasta do jogo, contam o que ela ouviu e por que mudou de estado.
 
 ## Medição de desempenho
 

@@ -1,6 +1,6 @@
 # IA dos inimigos
 
-> **Planejamento. O protótipo M1 está em implementação,** com direção e plano aprovados em 24/12/2026. O que já funciona está em [GAMEPLAY_SYSTEMS](../GAMEPLAY_SYSTEMS.md).
+> **A primeira criatura já caça no protótipo,** no seco: é a entrega 1 do M1, à espera da sua partida. O resto é planejamento. O que funciona está em [GAMEPLAY_SYSTEMS](../GAMEPLAY_SYSTEMS.md).
 
 **A ideia em uma frase:** você não se esconde atrás de móveis, você se esconde dentro do barulho da cidade.
 
@@ -16,24 +16,26 @@
 
 | Documento | Conteúdo |
 |---|---|
-| [AUDIT](AUDIT.md) | O que existe hoje, com a prova de cada item |
+| [AUDIT](AUDIT.md) | O que existia antes da criatura, com a prova de cada item |
 | [RESEARCH](RESEARCH.md) | Referências por força da fonte, correções e o que não foi verificado |
 | [SOUND](SOUND.md) | A regra do som, salas, portas e clima |
 | [ARCHITECTURE](ARCHITECTURE.md) | Peças, memória, decisão, tecnologias, desempenho e depuração |
 | [CREATURES](CREATURES.md) | O Ouvinte, outras nove criaturas, comunicação, ritmo e sanidade |
-| [PROTOTYPE](PROTOTYPE.md) | Versões mínima e expandida, teste com jogadores e simulação |
+| [PROTOTYPE](PROTOTYPE.md) | Versões mínima e expandida, teste com jogadores, simulação e resultados do robô |
 | [TESTS](TESTS.md) | T01 a T36 |
 | [MILESTONES](MILESTONES.md) | Etapas, prioridades, cortes e riscos |
 | [TEAM](TEAM.md) | Pedidos por pessoa e cartões para o Trello |
 | [STUDY](STUDY.md) | Decisões explicadas e trilha de estudos |
 
-A ordem do jogo inteiro fica em [ROADMAP](../ROADMAP.md), e as decisões em [DECISIONS](../DECISIONS.md), de D-018 a D-021.
+A ordem do jogo inteiro fica em [ROADMAP](../ROADMAP.md), e as decisões em [DECISIONS](../DECISIONS.md), de D-018 a D-023. Para ler o código da criatura em ordem, use o [CODE_GUIDE](../CODE_GUIDE.md#9-som).
 
 ## Síntese
 
-1. **Diagnóstico.** A base é boa: sistemas pequenos, separados e testados. Falta o que a IA mais usa: som, animação, navegação e vida do jogador.
+Escrita em 24/12/2026, antes do código. Os itens que o M1 mudou já estão corrigidos.
+
+1. **Diagnóstico.** A base é boa: sistemas pequenos, separados e testados. Faltava o que a IA mais usa: som, animação, navegação e vida do jogador. O M1 trouxe som e navegação.
 2. **O que a pesquisa ensinou.** O som deve seguir portas. Notar portas alteradas rende muito por pouco. O que o jogador não percebe não existe. Poucos estados bastam.
-3. **Arquitetura.** Um sistema de som com salas e aberturas entrega indícios anônimos a cada criatura. Ela lembra, escolhe e age com cinco estados. São 13 peças no lugar de 23.
+3. **Arquitetura.** Um sistema de som com salas e aberturas entrega indícios anônimos a cada criatura. Ela lembra, escolhe e age com cinco estados. São 15 peças no lugar de 23.
 4. **Tecnologias.** Usar AIController, NavMesh, Data Assets e um subsistema. Adiar StateTree e EQS. Descartar audição nativa, Smart Objects, Behavior Tree, Mass, aprendizado de máquina e LLM.
 5. **Diagrama geral.** Está no começo de [ARCHITECTURE](ARCHITECTURE.md#visão-geral).
 6. **Essencial.** Som por salas, chuva como cobertura, o Ouvinte, o jogador ouvindo pela mesma conta e o painel que explica cada decisão.
@@ -43,7 +45,7 @@ A ordem do jogo inteiro fica em [ROADMAP](../ROADMAP.md), e as decisões em [DEC
 10. **Riscos técnicos.** Criatura presa em porta, som diferente entre jogador e criatura, primeiro personagem animado e primeiro áudio chegando juntos no M3.
 11. **Dependências da equipe.** Planta em volta e puzzle do Luiz, sons do Felipe, personagem de teste do Thiago. Nada disso trava o M1.
 12. **Primeiro protótipo.** Cinco ambientes em caixas cinza, uma criatura cega, seco e chuva forte. Pegar um documento e sair.
-13. **Documentos.** Os onze desta pasta, mais quatro decisões e a mudança no roadmap.
+13. **Documentos.** Os onze desta pasta, mais seis decisões e a mudança no roadmap.
 14. **Decisões que faltam.** Lista abaixo.
 15. **Primeira etapa de implementação.** As regras puras do som, com testes, antes de qualquer mapa.
 16. **Perguntas necessárias.** Só duas, e nenhuma trava o M1: a data exata da entrega e o que a banca exige.

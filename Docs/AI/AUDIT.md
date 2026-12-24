@@ -2,6 +2,8 @@
 
 Estado em 24/12/2026, na `main`, commit `e51646f` (tag `v0.3.0`). Leitura apenas: nada foi alterado. Os números de linha valem para esse commit.
 
+> Este é o retrato de antes da criatura. No mesmo dia, a branch `proto/ouvinte` acrescentou som, navegação e a primeira IA. O estado atual está em [GAMEPLAY_SYSTEMS](../GAMEPLAY_SYSTEMS.md).
+
 ## Em resumo
 
 A base ajuda: sistemas pequenos, separados, com regras testáveis. O que falta é justamente o que a IA mais usa. **O projeto ainda não tem nenhum som, nenhum personagem animado, navegação nem vida do jogador.**

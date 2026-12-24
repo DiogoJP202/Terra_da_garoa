@@ -1,6 +1,6 @@
 # Criaturas
 
-> **Proposta.** Só o protótipo do Ouvinte está aprovado, e está em implementação. Nomes, aparência e história são do Luiz e da equipe.
+> **O Ouvinte já caça no protótipo,** no seco. As outras criaturas são propostas. Nomes, aparência e história são do Luiz e da equipe.
 
 A regra do som, que todas usam, está em [SOUND](SOUND.md).
 
@@ -22,24 +22,31 @@ Uma criatura cega que caça pelo som. É a primeira porque testa o diferencial d
 |---|---|---|---|
 | Ronda | Anda de sala em sala por 4 a 6 s | Passos e um chamado a cada 4 a 6 s | 1,0 m/s |
 | Escuta | Para por 2,5 s e ouve 50% melhor | Silêncio. É a hora de parar também | 0 |
-| Investiga | Vai até o ruído e procura em até 3 pontos | Passos mais rápidos, porta abrindo | 1,4 m/s |
-| Caça | Corre até o último ruído forte | Som de alerta e corrida | 3,2 m/s |
-| Ataca | Agarra o que estiver ao alcance | Aviso de pelo menos 0,5 s antes | 0 |
+| Investiga | Vai até o ruído e procura em 3 pontos | Passos mais rápidos, porta abrindo | 1,4 m/s |
+| Caça | Corre até o último ruído que merecer | Grito de alerta e corrida | 4,4 m/s |
+| Ataca | Avisa correndo e agarra 0,6 s depois | Aviso de golpe | 4,4 m/s |
 
-Para comparar, o jogador anda a 1,7 m/s e corre a 3,6 m/s. O passo leve, novo no M1, fica em 0,8 m/s. Correr escapa dela, mas faz barulho.
+Para comparar, o jogador anda a 1,7 m/s, corre a 3,6 m/s e faz o passo leve a 0,8 m/s. **Correr não escapa dela** ([D-023](../DECISIONS.md#d-023-correr-não-escapa-da-criatura)). O que salva é o silêncio, uma porta entre os dois ou a rua.
 
 **O ritmo é o da brincadeira de estátua:** ande quando ela anda, pare quando ela para.
+
+**Qual ruído ela segue**
+
+- **A caminho de um lugar,** ela só troca por outro que valha 30% mais.
+- **Caçando, atacando ou já procurando,** ela vai atrás do último que passar de 3 m de margem, mesmo mais fraco que o anterior.
+- **Com ruído na rua ou do outro lado da janela,** ela vai até a abertura e escuta. Continua ali enquanto houver barulho lá fora.
 
 **O que o jogador tem na mão**
 
 | Ação | Efeito |
 |---|---|
 | Parar quando ela para | Respirar alcança 1 m; ela quase não ouve |
-| Fechar uma porta | Tira 6 m de qualquer som |
+| Fechar uma porta | Tira 6 m de qualquer som e a atrasa cerca de 1 s |
 | Ligar a TV | Atrai no começo e depois cobre os passos perto dela |
 | Abrir a janela na chuva | Cobre os passos, mas esconde os dela também |
 | Esperar o trovão | 2 s para bater uma porta ou correr |
-| Correr | Troca silêncio por distância |
+| Correr | Alcança uma porta ou a rua. Em linha reta, ela é mais rápida |
+| Sair para a rua | Ela para na porta e escuta |
 
 ### Regras de justiça
 
@@ -47,7 +54,7 @@ Para comparar, o jogador anda a 1,7 m/s e corre a 3,6 m/s. O passo leve, novo no
 |---|---|---|
 | 1 | Só age por indício, nunca pela posição real do jogador | T07 |
 | 2 | Todo ataque tem um aviso que se vê ou se ouve | T26 |
-| 3 | O primeiro encontrão dá cerca de 1,2 s para fugir | T33 |
+| 3 | O primeiro encontrão dá 1,2 s para fugir. No segundo, ela pega | T33 |
 | 4 | O chamado dela vence a chuva | T28 |
 | 5 | Distração repetida rende menos, mas nunca deixa de funcionar | T34 |
 | 6 | Trocar de câmera não muda nada para ela | T21 |
@@ -56,7 +63,7 @@ Para comparar, o jogador anda a 1,7 m/s e corre a 3,6 m/s. O passo leve, novo no
 
 Sugestões para a equipe discutir. A função vem antes da forma: a pose precisa mostrar que ela é cega e em que estado está.
 
-- **Pose:** cabeça sempre de lado, como quem encosta o ouvido na parede. Na escuta, o corpo inteiro congela.
+- **Pose:** cabeça sempre de lado, como quem encosta o ouvido na parede. Na escuta, o corpo inteiro congela. O protótipo já usa uma pose por estado, com caixas.
 - **Silhueta:** legível em 360 linhas, à distância e no escuro.
 - **Chamado:** curto, grave e diferente de qualquer som da cidade. É o som mais importante do jogo.
 - **Animações mínimas:** parada, andar, correr, escutar, abrir porta e agarrar.

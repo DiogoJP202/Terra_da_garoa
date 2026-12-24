@@ -1,6 +1,6 @@
 # Sistemas de gameplay
 
-Atualize a coluna de estado no mesmo commit que mudar o sistema. Os sistemas das fases 1 e 2b são protótipo: passam nos testes, mas ainda não foram avaliados por jogadores. O estilo visual não é gameplay e está em [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md#estilo-visual).
+Atualize a coluna de estado no mesmo commit que mudar o sistema. Os sistemas das fases 1, 2b e 2c são protótipo: passam nos testes, mas ainda não foram avaliados por jogadores. O estilo visual não é gameplay e está em [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md#estilo-visual).
 
 Estados: `Implementado e validado`, `Implementado e não validado`, `Planejado`, `Bloqueado`, `Aguardando decisão`, `Descartado`.
 
@@ -12,6 +12,9 @@ Estados: `Implementado e validado`, `Implementado e não validado`, `Planejado`,
 | Interação de teste | Implementado, aguardando playtest | 1 | Movimentação |
 | Interação unificada | Bloqueado | 2 | Especificação de um puzzle |
 | Mira e ataque de teste | Implementado, aguardando playtest | 2b | Câmera |
+| Som por salas e portas | Implementado no seco, aguardando playtest | 2c | Movimentação |
+| Criatura que caça pelo som | Implementado no seco, aguardando playtest | 2c | Som |
+| Chuva e trovão cobrindo ruídos | Planejado | 2c, entrega 2 | Som |
 | Inventário e recursos | Aguardando decisão | 4 | Mecânica central, regras de cura e recarga |
 | Persistência (save) | Planejado | 4 | IDs estáveis nos objetos |
 | Combate | Aguardando decisão | 5 | Esquema de controle, A ou B |
@@ -92,6 +95,50 @@ Estados: `Implementado e validado`, `Implementado e não validado`, `Planejado`,
 - [ ] Na trava, a troca de alvo vai para o lado pedido.
 - [ ] Os cinco alvos podem ser derrubados nas duas opções, com as duas miras.
 - [ ] Observações de playtest registradas em [DECISIONS.md](DECISIONS.md).
+
+## Fase 2c: a criatura que só ouve
+
+**Mapa:** `Content/TDG/Prototypes/Creature/L_Prototype_Creature`, com rua, recepção, corredor, escritório e área de serviço em caixas cinza. Planta em [AI/PROTOTYPE](AI/PROTOTYPE.md#versão-mínima-m1). A chuva e o trovão vêm na entrega 2.
+
+**Objetivo:** pegar o documento no escritório e voltar à rua. Não há arma. Ser pego recomeça a partida.
+
+**Ruído de cada ação.** O alcance é até onde se ouve sem nada no caminho.
+
+| Ação | Alcance |
+|---|---|
+| Respirar, parado | 1 m |
+| Passo leve (`Ctrl`) | 2 m |
+| Andar | 5 m |
+| Correr | 12 m |
+| Porta ou janela, no passo leve | 4 m |
+| Porta ou janela, andando | 6 m |
+| Porta ou janela, correndo: bate | 18 m |
+| TV | 10 m |
+
+**Regras do som**
+
+- O som anda pelas portas, janelas e vãos, nunca pela parede. Porta fechada tira 6 m, e janela fechada, 8 m.
+- A TV ligada encobre os ruídos perto dela e atrai a criatura uma vez a cada vez que é ligada.
+- O jogador ouve a criatura pela mesma conta. Conta completa em [AI/SOUND](AI/SOUND.md).
+
+**Regras da criatura**
+
+- É cega. Só sabe o que ouve, e sempre com erro: o lugar aproximado, ou a porta por onde o som chegou.
+- Sobra pouco do ruído (até 3 m): ela para e escuta. De 3 a 8 m, vai conferir. Acima de 8 m, corre.
+- Parada escutando, ouve 1,5 vez mais longe. Correndo, ouve menos.
+- Abre as portas do caminho e as deixa abertas. Não sai do prédio nem passa pela janela.
+- Procura em 3 pontos e desiste.
+- O primeiro encontrão da partida dá 1,2 s para fugir. Do segundo em diante, ela avisa e agarra 0,6 s depois quem ainda estiver ao alcance.
+- Corre mais que o jogador ([D-023](DECISIONS.md#d-023-correr-não-escapa-da-criatura)). O que salva é o silêncio, uma porta fechada entre os dois ou a rua.
+- Todos os números ficam em `DA_Noise` e `DA_Creature`.
+
+**Critérios de aceite**
+
+- [ ] O jogador sabe onde ela está só pelo som, com fone.
+- [ ] Fechar uma porta ajuda de um jeito que o jogador percebe.
+- [ ] O primeiro encontrão parece justo.
+- [ ] Quem é pego consegue dizer por quê.
+- [ ] O [teste com cinco pessoas](AI/PROTOTYPE.md#teste-com-jogadores) atinge os mínimos. Só depois da entrega 2.
 
 ## Fases seguintes
 

@@ -2,7 +2,7 @@
 
 Survival horror autoral com estética PSX, desenvolvido como TCC de um curso de desenvolvimento de jogos. Nome provisório.
 
-**Fase atual:** pré-produção. Existe um protótipo jogável de câmera, movimentação e mira, à espera de playtest, e uma rua de teste com o visual PSX, à espera da aprovação da equipe. A câmera será fixa. O esquema de controle ainda não foi escolhido.
+**Fase atual:** pré-produção. Existe um protótipo jogável de câmera, movimentação e mira, à espera de playtest, uma rua de teste com o visual PSX, à espera da aprovação da equipe, e um prédio em caixas cinza com a primeira criatura, que caça pelo som. A câmera será fixa. O esquema de controle ainda não foi escolhido.
 
 ## Objetivos
 
@@ -62,12 +62,13 @@ Se a Unreal estiver em um local não detectado, defina a variável de ambiente `
 | `.\Scripts\Open-Editor.ps1` | Abre o projeto |
 | `.\Scripts\Invoke-Tests.ps1` | Executa os testes automatizados |
 | `.\Scripts\New-Package.ps1` | Gera em `Builds/` uma versão que roda fora do editor |
+| `.\Scripts\New-Package.ps1 -StartMap L_Prototype_Creature` | O mesmo, abrindo direto no mapa da criatura |
 
 As builds têm nomes como `TerraDaGaroa-v0.2.0.19-mira`: a última versão, quantos commits vieram depois dela e o assunto, tirado da branch. Use `-Name laser` para escolher o assunto e `-WhatIf` para ver o nome sem gerar nada.
 
 ## Jogar o protótipo
 
-Abra o projeto e aperte Play, ou execute um pacote gerado. O objetivo é derrubar os alvos que encontrar e usar o interruptor da última sala.
+Abra o projeto e aperte Play, ou execute um pacote gerado. No mapa que abre com o jogo, o objetivo é derrubar os alvos que encontrar e usar o interruptor da última sala.
 
 | Tecla | Ação |
 |---|---|
@@ -80,8 +81,19 @@ Abra o projeto e aperte Play, ou execute um pacote gerado. O objetivo é derruba
 | `T` | Alternar entre a mira pelo corpo e a trava automática |
 | `1` `2` | Trocar entre os controles A (tanque) e B (movimento pela tela) |
 | `V` | Trocar o visual: PS1, Suave ou Limpo |
-| `M` | Trocar entre o mapa do protótipo e a rua com garoa |
+| `M` | Trocar de mapa: protótipo, rua com garoa ou prédio da criatura |
 | `R` | Voltar ao início e medir de novo |
+
+**No prédio da criatura,** pegue o documento no escritório e volte para a rua. Ela é cega e ouve tudo o que você ouve: jogue com fone. Não há arma, e as teclas `1`, `2` e `T` não valem.
+
+| Tecla | Ação |
+|---|---|
+| `WASD` | Andar pela tela |
+| `Shift` | Correr. Faz muito barulho, e ela é mais rápida |
+| `Ctrl` esquerdo, segurado | Passo leve |
+| `E` | Portas, janela, TV e documento |
+| `R` | Recomeçar |
+| `P` | Painel que explica o que ela ouviu |
 
 ## Estrutura
 

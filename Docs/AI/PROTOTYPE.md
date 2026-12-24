@@ -1,6 +1,6 @@
 # Protótipo: O Último Telefone da Rua
 
-> **Proposta. A versão mínima (M1) está em implementação,** com plano aprovado em 24/12/2026. O que já funciona está em [GAMEPLAY_SYSTEMS](../GAMEPLAY_SYSTEMS.md).
+> **A versão mínima (M1) já dá para jogar no seco:** é a entrega 1. A chuva, o registro em CSV e o teste com jogadores vêm na entrega 2. A versão expandida é proposta. Teclas e regras estão em [GAMEPLAY_SYSTEMS](../GAMEPLAY_SYSTEMS.md).
 
 ## A pergunta
 
@@ -51,13 +51,13 @@ As salas de dentro formam uma volta, e nenhuma fica sem saída. A criatura não 
 - As portas só ficam abertas ou fechadas, e nenhuma fecha sozinha. O jeito de andar define a força: 4 m de ruído no passo leve, 6 m andando e 18 m correndo.
 - A criatura deixa abertas as portas que atravessa.
 - Controle B, relativo à câmera. Trocar o controle no meio mediria duas coisas.
-- Duas condições: seco e chuva forte, com um relâmpago uns 2 s antes de cada trovão.
+- Duas condições: seco e chuva forte, com um relâmpago uns 2 s antes de cada trovão. Chuva e trovão são da entrega 2.
 - Caixas cinza e estilo Limpo, para a imagem não interferir.
 - Sons provisórios feitos por script.
 
 **Fora:** visão, combate, animação, telefone, escada, armário, poça, inventário, legendas de som e arte final.
 
-**O registro** grava em CSV, por partida: clima, cada ruído, cada indício com a conta, cada troca de estado, portas e janelas mexidas, TV, fim e motivo.
+**O registro** já anota cada ruído, cada indício com a conta, cada troca de estado e o fim da partida no log do jogo. Na entrega 2, vira um CSV por partida, com o clima, as portas e a TV.
 
 ## Teste com jogadores
 
@@ -191,3 +191,29 @@ As tabelas acima usam portas sempre fechadas, que abrem na hora e com o mesmo ru
 - **Se ela fechasse as portas ao passar,** o cuidadoso cairia para 77% no seco. Por isso ela as deixa abertas.
 
 **Limites:** o jogador simulado não erra, não se assusta e ouve sempre certo. A ronda escolhe salas ao acaso. Os números reais serão outros.
+
+## Jogador robô no mapa de verdade
+
+Com o jogo pronto no seco, um robô passou a jogar no mapa, pelas mesmas teclas que você. Ele faz o caminho mais curto e nunca se esconde, não fecha portas nem usa a TV.
+
+| Robô | Como anda | Ganha | Tempo médio da vitória |
+|---|---|---|---|
+| Só corre | Sempre correndo | 7 de 40 (18%) | 13 s |
+| Só anda | Sempre andando | 6 de 20 (30%) | 24 s |
+| De ouvido | Para quando os passos dela param, pisa leve quando ela está perto, corre quando ela grita | 10 de 20 (50%) | 37 s |
+
+- **A ordem é a que queríamos:** escutar vale mais que andar, e andar vale mais que correr.
+- **Não compare com as tabelas acima.** Lá, o cuidadoso desvia das salas e foge. Aqui, ninguém desvia.
+- **São poucas partidas.** Com 20, a diferença entre 30% e 50% ainda pode ser sorte.
+
+Para repetir, veja [TESTING](../TESTING.md#partidas-em-série).
+
+**O que mudou por causa dele e da primeira partida de verdade,** em 24/12/2026
+
+| Achado | Mudança |
+|---|---|
+| Correr sem olhar ganhava mais que andar | Ela passou a correr mais que o jogador: 4,4 m/s, contra 3,6 |
+| De 8 ataques a quem corria, 7 erraram, porque ela parava para avisar | O aviso continua com 0,6 s, mas agora ela avisa correndo |
+| Abriram a porta da rua a 3 m dela, e ela não se mexeu | Um ruído na porta da sala dela a chama até a porta |
+| Com passos na rua, ela trocava de estado a cada passo | Ela fica na porta, escutando, até o barulho parar |
+| Depois de um encontrão, ela ignorava quem corresse ao lado | Caçando ou procurando, vale o último ruído que mereça conferir |

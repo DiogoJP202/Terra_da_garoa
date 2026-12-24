@@ -2,7 +2,7 @@
 
 ## Estado atual
 
-**Implementado na Fase 1:** movimento, câmera por zonas e interação de teste, no mapa `L_Prototype_Camera`. **Na Fase 2b:** mira, disparo e faca de teste. As duas aguardam playtest. **Na Fase 3:** estilo visual, material-base e a rua `L_Prototype_Street`, aguardando aprovação da equipe. A câmera fixa está confirmada. Falta escolher entre os controles A e B ([D-010](DECISIONS.md)).
+**Implementado na Fase 1:** movimento, câmera por zonas e interação de teste, no mapa `L_Prototype_Camera`. **Na Fase 2b:** mira, disparo e faca de teste. As duas aguardam playtest. **Na Fase 3:** estilo visual, material-base e a rua `L_Prototype_Street`, aguardando aprovação da equipe. **Na Fase 2c:** som por salas e uma criatura que caça pelo ouvido, no mapa `L_Prototype_Creature`, só no seco. A câmera fixa está confirmada. Falta escolher entre os controles A e B ([D-010](DECISIONS.md)).
 
 Para entender o código, comece pelo [guia de leitura](CODE_GUIDE.md).
 
@@ -54,12 +54,18 @@ flowchart LR
 | `ITDGInteractable` | Objetos | Pode interagir? Qual texto? Execute | Conhecer o jogador concreto |
 | `UTDGVisualStyle` | Data Asset | Números de um estilo: linhas, cores, pontilhado, tremor e distorção | Ter lógica |
 | `ATDGVisualStyleActor` | Mapa, um por mapa | Leva os números do estilo à resolução e aos materiais | Conhecer objetos, câmeras ou o jogador |
+| `UTDGSoundSubsystem` | Mundo | Recebe cada ruído, faz a conta e entrega um indício a quem ouviu | Dizer quem fez o ruído |
+| `ATDGRoomVolume`, `UTDGPortalComponent` | Mapa | Marcam as salas e o que as liga; a abertura guarda quanto tira do som | Conhecer portas concretas |
+| `UTDGFootstepComponent` | Quem anda | Transforma distância andada em ruído | Decidir o alcance: isso é da tabela `UTDGNoiseConfig` |
+| `UTDGEarComponent` | Quem joga | Toca cada ruído com o volume da mesma conta | Usar a distância até a câmera |
+| `ATDGEnemyController` | Criatura | Lembra, escolhe o que seguir e manda o corpo andar | Saber onde o jogador está |
+| `ATDGEnemy` | Mapa | Corpo: anda, esbarra em portas, grita e sente quem está ao alcance | Decidir |
 
 O GameMode apenas define classes padrão. Regras de porta, dano ou pista nunca ficam nele.
 
-**Regras sem mundo.** `TDGMovementRules.h`, `TDGZoneSelector.h`, `TDGTargetRules.h`, `TDGAttackState.h`, `TDGAimRules.h`, `TDGFrame.h` e `TDGPixelSize.h` recebem valores e devolvem valores. Os componentes só fazem a ligação com a Unreal. Isso permite testar a regra sem abrir mapa.
+**Regras sem mundo.** `TDGMovementRules.h`, `TDGZoneSelector.h`, `TDGTargetRules.h`, `TDGAttackState.h`, `TDGAimRules.h`, `TDGFrame.h`, `TDGPixelSize.h`, `TDGSoundRules.h`, `TDGSoundPath.h`, `TDGEvidence.h` e `TDGEnemyRules.h` recebem valores e devolvem valores. Os componentes só fazem a ligação com a Unreal. Isso permite testar a regra sem abrir mapa.
 
-**Dependência proibida.** Nada fora de `Prototype/` inclui arquivos de `Prototype/`. Essa pasta será apagada. Do mesmo modo, `Combat/` não inclui nada de `Camera/` nem de `Player/` ([D-009](DECISIONS.md)).
+**Dependência proibida.** Nada fora de `Prototype/` inclui arquivos de `Prototype/`. Essa pasta será apagada. Do mesmo modo, `Combat/` não inclui nada de `Camera/` nem de `Player/` ([D-009](DECISIONS.md)). `Sound/` não inclui nenhuma outra pasta do jogo, e `Enemy/` só inclui `Sound/` ([D-020](DECISIONS.md#d-020-indício-sem-autor)). O teste `Architecture.FoldersStayApart` confere as pastas do protótipo, do som e da criatura.
 
 ### Por que a câmera fica no controller
 
@@ -83,6 +89,10 @@ Na trava automática a câmera nem entra na conta. Quando o jogador pede outro a
 
 A ordem em cada quadro é controller, combate, locomotion e CharacterMovement. Assim o corpo vira para o alvo no mesmo quadro em que ele foi escolhido.
 
+### Por que a criatura não conhece o jogador
+
+No código, a posição do jogador está sempre a uma chamada de distância, e um atalho no fim do prazo estragaria o jogo sem ninguém notar. Por isso o som apaga o autor antes de entregar o indício, e um teste reprova se `Enemy/` incluir as pastas do jogador ou da câmera, ou usar o que dá o lugar exato de um ruído. Ela só acha alguém encostando nele. As peças e o caminho de um ruído estão em [AI/ARCHITECTURE](AI/ARCHITECTURE.md).
+
 ## Fluxo de uma troca de câmera
 
 1. O personagem entra em uma `ATDGCameraZone`, que avisa o diretor.
@@ -104,6 +114,9 @@ Cada zona tem duas caixas: a de saída é 30 cm maior que a de entrada. Sem essa
 | Subsystem de GameInstance | Fase 4 | Progressão e save precisam sobreviver à troca de mapa |
 | Gameplay Ability System | Não | Duas armas e poucos estados cabem em componentes. Reavaliar se surgirem muitos efeitos combinados |
 | Plugin Gameplay Cameras | Não | Marcado como experimental na 5.7 |
+| AIController e malha de navegação | Fase 2c | Rota e desvio de parede prontos, sem plugin. Ajuste em [D-022](DECISIONS.md#d-022-navegação-e-portas-da-criatura) |
+| Subsystem de mundo | Fase 2c | O som precisa ser um só por mapa e sumir com ele |
+| StateTree, Behavior Tree e audição nativa | Não | Comparados em [AI/ARCHITECTURE](AI/ARCHITECTURE.md#comparação-dos-modelos) |
 | Vários módulos C++ | Não | Custo de manutenção sem ganho neste tamanho |
 
 `Tick` só para o que é contínuo, como o movimento. Detecção de interação usa overlap ou timer.
@@ -120,8 +133,10 @@ Source/TerraDaGaroa/
 ├── Combat/                    # arma, estados, mira e contrato de alvo
 ├── Interaction/               # contrato e seleção do objeto
 ├── Targeting/                 # pontuação de alvo, usada por interação e combate
+├── Sound/                     # salas, aberturas, ruídos, passos e o ouvido do jogador
+├── Enemy/                     # memória, estados e corpo da criatura
 ├── Visual/                    # estilo visual e tamanho do pixel
-├── Prototype/                 # descartável: porta, alvos, HUD, playtest, medição
+├── Prototype/                 # descartável: portas, TV, alvos, partida, HUD, playtest, medição
 └── Tests/                     # testes de automação
 ```
 

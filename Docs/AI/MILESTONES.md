@@ -1,6 +1,6 @@
 # Etapas da IA
 
-> **Proposta.** Só o M1 está aprovado, e está em implementação. A ordem do jogo inteiro fica em [ROADMAP](../ROADMAP.md).
+> **Só o M1 está aprovado.** A entrega 1 está pronta e espera a sua partida. A entrega 2 só começa depois dela. As outras etapas são propostas. A ordem do jogo inteiro fica em [ROADMAP](../ROADMAP.md).
 
 ## Prazo e premissas
 
@@ -60,7 +60,7 @@ flowchart TD
 | **Pré-requisitos** | Plano próprio, aprovado em 24/12/2026; editor fechado para compilar |
 | **Depende de** | Nada bloqueado |
 | **Arquivos** | `Sound/`, `Enemy/`, `Weather/`, mapa e porta de teste em `Prototype/`, testes em `Tests/` |
-| **Classes** | As 13 peças de [ARCHITECTURE](ARCHITECTURE.md#peças-do-m1) |
+| **Classes** | As 15 peças de [ARCHITECTURE](ARCHITECTURE.md#peças-do-m1) |
 | **Complexidade** | Alta: é a primeira vez com navegação, IA e áudio neste projeto |
 | **Aceite** | T02 a T09, T17, T21, T22, T24 a T34, os 43 testes atuais e o [teste com jogadores](PROTOTYPE.md#teste-com-jogadores) |
 | **Alternativa mais simples** | Sem áudio próprio no fone, só com o painel. Rejeitada: o jogador é quem precisa ouvir |
@@ -88,15 +88,15 @@ flowchart TD
 
 | # | Tarefa | Tamanho | Pronto quando |
 |---|---|---|---|
-| 1 | Contas de som, memória e decisão, sem mapa | P | T02 a T05, T08 e T34 passam como regra |
-| 2 | Salas, aberturas e subsistema | M | T02 a T05 passam com atores |
-| 3 | Mapa, portas, janela, TV e navegação | M | T31 passa |
-| 4 | Passos por distância e passo leve | P | O ruído bate com a tabela |
-| 5 | Corpo, rotas, portas e estados | G | T06, T07, T09, T17, T26, T33 e T27 curto |
-| 6 | Ganhar, perder, recomeçar, painel e semente | M | T30 |
-| 7 | Doze sons provisórios e volume pelo caminho | M | T29 |
-| 8 | Build para jogar e ajustar | P | Partida completa fora do editor |
-| 9 | Chuva forte, relâmpago e trovão | P | T04, T05, T22 e T28 com o clima |
+| 1 | Contas de som, memória e decisão, sem mapa | P | Pronta: T02 a T05, T08 e T34 como regra |
+| 2 | Salas, aberturas e subsistema | M | Pronta: T02 e T03 com atores |
+| 3 | Mapa, portas, janela, TV e navegação | M | Pronta: T31 |
+| 4 | Passos por distância e passo leve | P | Pronta: o ruído bate com a tabela |
+| 5 | Corpo, rotas, portas e estados | G | Pronta: T06, T07, T09, T17, T26, T33 e T27 curto |
+| 6 | Ganhar, perder, recomeçar, painel e semente | M | Pronta: T30 |
+| 7 | Dez sons provisórios e volume pelo caminho | M | Pronta: T29 |
+| 8 | Build para jogar e ajustar | P | Pronta. Falta a sua partida |
+| 9 | Chuva forte, relâmpago e trovão, com os três sons deles | P | T04, T05, T22 e T28 com o clima |
 | 10 | Registro em CSV e partidas longas | M | T21, T24 e T27 completo |
 | 11 | Medição e build do teste com jogadores | P | T25 |
 

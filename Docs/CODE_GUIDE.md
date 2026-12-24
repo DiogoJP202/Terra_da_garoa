@@ -38,6 +38,10 @@ São funções e structs que recebem valores e devolvem valores. Dá para entend
 | `Targeting/TDGTargetRules.h` | Quão bom é este objeto como alvo? |
 | `Combat/TDGAttackState.h` | A arma já subiu? Este clique vira um golpe agora, depois ou nunca? |
 | `Combat/TDGAimRules.h` | Qual alvo está do lado que o jogador pediu? |
+| `Sound/TDGSoundRules.h` | Quanto sobra deste ruído no ouvido de alguém? |
+| `Sound/TDGSoundPath.h` | Por quais portas o som chega mais inteiro? |
+| `Enemy/TDGEvidence.h` | Quanto esta lembrança ainda vale? |
+| `Enemy/TDGEnemyRules.h` | O que a criatura faz agora? |
 
 Leia cada uma junto com o teste correspondente em `Tests/`. Os testes descrevem o comportamento em frases.
 
@@ -97,6 +101,37 @@ O resto está nos materiais, em `Content/TDG/Materials/`. Abra nesta ordem: `MF_
 
 Tudo em `Prototype/` será apagado ou refeito. Nada fora dessa pasta pode incluir arquivos dela. A diferença inteira entre A e B cabe em `ATDGPrototypeController::ApplySetup`: é a linha que escolhe o esquema de movimento. A outra escolhe a mira.
 
+## 9. Som
+
+Siga um passo do jogador até o ouvido da criatura:
+
+1. `Sound/TDGFootstepComponent.cpp`, `TickComponent`: soma a distância andada e, a cada passada, faz um ruído.
+2. `Sound/TDGSoundSubsystem.cpp`, `MakeNoise`: avisa o áudio e o registro, que podem saber o lugar exato, e julga o ruído para cada ouvinte.
+3. `Measure`: pede o menor caminho a `TDGSoundPath::Find` e junta as parcelas da conta em `FTDGSoundSum`.
+4. `Judge`: se sobrou margem, monta o `FTDGHeardNoise`. **É aqui que o lugar exato vira um lugar aproximado e o autor some.**
+5. `Sound/TDGEarComponent.cpp`, `MakeCue`: a mesma conta, agora para o fone de quem joga.
+
+**Experimente:** em `DA_Noise`, mude o alcance de `RunStep` de 12 para 6, jogue com o painel aberto (`P`) e veja a conta mudar.
+
+## 10. Criatura
+
+Leia `Enemy/TDGEnemyController.cpp` nesta ordem:
+
+1. `HearNoise`: guarda o indício e resolve se vale trocar o que ela está seguindo.
+2. `Follow` e `Decide`: descrevem a situação e perguntam o próximo estado a `TDGEnemyRules::NextState`.
+3. `Enter`: o que cada estado faz ao começar. É a melhor função para entender o comportamento inteiro.
+4. `Feel`, `Touch` e `Strike`: o tato. A folga do primeiro encontrão e o golpe estão aqui.
+5. `GoToTarget` e `HandleArrival`: parar na porta, entrar, procurar em três pontos.
+6. `HandleDoor` e `HandleMoveEnd`: portas fechadas e caminhos bloqueados.
+
+`Enemy/TDGEvidence.cpp` é a memória. `Enemy/TDGEnemy.cpp` é o corpo, e só ele toca no mundo físico.
+
+**O detalhe que costuma confundir:** a Unreal responde na hora quando a criatura já está no destino. Sem o quadro de espera em `OnMoveCompleted`, uma chegada chamaria a outra dentro da mesma função.
+
+**Experimente:** digite `TDG.Seed 12` no console, aperte `R` e jogue. Repita com a mesma semente: ela começa no mesmo lugar e faz a mesma ronda, até você fazer algo diferente.
+
+O protótipo junta tudo em `Prototype/TDGPrototypeMatch.cpp`: ganhar, ser pego, recomeçar e registrar.
+
 ## Onde mexer para
 
 | Quero | Vou em |
@@ -114,6 +149,11 @@ Tudo em `Prototype/` será apagado ou refeito. Nada fora dessa pasta pode inclui
 | Criar uma superfície nova | Instância de `M_PSX`. Ver [ART_PIPELINE](ART_PIPELINE.md) |
 | Mudar a garoa | `MI_RainNear`, `MI_RainMid` e `MI_RainFar`: `Intensity`, `TilingU/V` e `SpeedV`. Velocidade positiva cai |
 | Mudar alcance ou ângulo da interação | Componente `Interaction` em `BP_PrototypeCharacter` |
+| Mudar o alcance ou o áudio de um ruído | Asset `DA_Noise`, sem recompilar |
+| Mudar velocidades, audição, folga, aviso ou memória da criatura | Asset `DA_Creature`, sem recompilar |
+| Criar uma sala | Arraste `TDGRoomVolume` para o mapa e ajuste a caixa. Ela deve encostar nas vizinhas |
+| Ligar duas salas | `BP_Opening_Door`, `BP_Opening_Window` ou, em um vão sem porta, `TDGPassage` |
+| Saber por que a criatura fez algo | Painel (`P`) ou as linhas `Criatura;` do log |
 
 ## O que estudar em cada passo
 
@@ -126,3 +166,5 @@ Tudo em `Prototype/` será apagado ou refeito. Nada fora dessa pasta pode inclui
 | 5 | Interfaces em C++ na Unreal, canais de colisão e line trace |
 | 6 | Máquina de estados, sweep com raio, `TakeDamage`, delegates com vários ouvintes e projeção de um ponto 3D na tela |
 | 7 | Espaço de recorte (clip space) e a divisão por W, interpolação com e sem perspectiva, pontilhado ordenado (matriz de Bayer), ordem do pós-processamento |
+| 9 | Grafos e Dijkstra, subsistemas da Unreal, escala de volume e filtro passa-baixa |
+| 10 | Máquina de estados, malha de navegação, timers, sorteio com semente |

@@ -1,6 +1,6 @@
 # Som e clima
 
-> **Proposta. O M1 está em implementação,** com direção e plano aprovados em 24/12/2026. O que já funciona está em [GAMEPLAY_SYSTEMS](../GAMEPLAY_SYSTEMS.md). Os números são pontos de partida, para ajustar jogando.
+> **No código desde 24/12/2026,** no seco: a regra, as salas, as portas, a TV e o que o jogador ouve. A seção [Clima](#clima) vem na entrega 2 do M1, e [Superfícies](#superfícies-m2), no M2. Os números são pontos de partida, para ajustar jogando.
 
 Para quem programa, faz áudio ou desenha cenário. As outras peças estão em [ARCHITECTURE](ARCHITECTURE.md).
 
@@ -103,6 +103,7 @@ flowchart TD
 
 - **Na mesma sala,** ela sabe o lugar com erro. O erro vai de 3 m, no limite da audição, a 0,3 m, bem perto: `erro = maior entre 0,3 e (3 − margem ÷ 3)`.
 - **Em outra sala,** ela só sabe de qual porta veio o som. Vai até a porta, escuta de novo e só então entra.
+- **Na própria porta,** o ruído parece vir do outro lado. Quem abre a porta da sala em que ela está a chama até a porta.
 - **O tipo do ruído** só é reconhecido com margem de 3 m ou mais. Abaixo disso é "algum barulho".
 - **Quem fez o ruído nunca é informado.** O sistema de som usa um número interno para a criatura não ouvir a si mesma, e esse número não sai dele.
 
@@ -193,9 +194,12 @@ Na [simulação](PROTOTYPE.md#simulação-antes-do-código), a chuva com janela 
 A mesma conta decide a audição da criatura e o volume no fone. Se as duas divergirem, a regra deixa de ser justa.
 
 - **Um evento, dois destinos.** O passo toca o som e emite o ruído no mesmo lugar do código.
-- **Volume e abafamento** seguem o caminho pelas aberturas. Porta fechada abafa.
-- **O volume sai da margem, não da engine.** Com câmera fixa, a Unreal mediria a distância a partir da câmera. `UTDGEarComponent` desliga essa atenuação e usa a nossa conta, com o ouvido no personagem.
-- **O lado do som continua vindo da câmera,** para combinar com a imagem.
+- **O volume sai da margem, não da engine.** Com câmera fixa, a Unreal mediria a distância a partir da câmera. `UTDGEarComponent` desliga essa atenuação e usa a nossa conta, com o ouvido no personagem e audição 1.
+- **Volume cheio só com 28 m de margem,** que é o chamado dela ao pé do ouvido. Assim a distância se ouve em todo o caminho, e não só no fim dele.
+- **Porta fechada abafa:** corta o que passa de cerca de 1.000 Hz. A janela fechada, de 800 Hz.
+- **De outra sala,** o som vem da abertura por onde chegou, como para a criatura.
+- **Esquerda e direita são as da tela,** medidas a partir do personagem. A menos de 1,5 m, o som vai para o centro.
+- **O jogo fica mudo sem foco.** É o padrão da Unreal: clique na janela antes de julgar o som.
 
 ## Superfícies (M2)
 
@@ -210,20 +214,19 @@ Uma tabela única por piso e jeito de andar. Não há multiplicador, então nada
 
 ## Sons do protótipo
 
-Doze sons bastam. Os provisórios serão gerados por script, até chegarem os do Felipe.
+São treze. Os provisórios são feitos por script, até chegarem os do Felipe. Dez já estão no jogo, com as fontes em `Art/Creature/`.
 
-1. Passo leve
-2. Passo andando
-3. Passo correndo
-4. Porta abrindo
-5. Porta batendo
-6. TV
-7. Chuva na rua
-8. Chuva abafada, dentro
-9. Trovão
-10. Chamado da criatura
-11. Passo da criatura
-12. Aviso de ataque
+| Som | Situação |
+|---|---|
+| Passo leve, andando e correndo | Prontos |
+| Porta abrindo e porta batendo | Prontos |
+| TV | Pronto |
+| Passo, chamado, grito de alerta e aviso de ataque da criatura | Prontos |
+| Chuva na rua, chuva abafada e trovão | Entrega 2 |
+
+O grito de alerta não estava na lista inicial. Ele avisa que a caça começou, e por isso precisa ser diferente do chamado.
+
+**Para trocar um som:** importe o WAV e escolha-o no tipo de ruído, no asset `DA_Noise`. Não mexa no volume do arquivo para compensar distância: quem cuida disso é a conta.
 
 ## Para quem desenha o cenário
 

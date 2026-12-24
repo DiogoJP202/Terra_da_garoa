@@ -88,7 +88,7 @@ Detalhes, ordem de corte e riscos em [AI/MILESTONES](AI/MILESTONES.md).
 
 ## Fase 2c: Protótipo do Ouvinte
 
-> Em implementação, com plano aprovado em 24/12/2026 ([D-021](DECISIONS.md#d-021-protótipo-da-criatura-antes-de-inventário-e-combate)). São duas entregas: a partida no seco e, depois de jogada, a chuva, o registro e o teste com jogadores.
+> **Entrega 1 implementada em 24/12/2026: a partida no seco.** Aguarda a partida do responsável técnico. A entrega 2, com chuva, registro em CSV e teste com jogadores, só começa depois dela ([D-021](DECISIONS.md#d-021-protótipo-da-criatura-antes-de-inventário-e-combate)).
 
 - **Objetivo:** descobrir se o jogador entende que o barulho da cidade o esconde e usa isso de propósito.
 - **Depende de:** Fase 1. Não espera o puzzle nem a escolha do controle.

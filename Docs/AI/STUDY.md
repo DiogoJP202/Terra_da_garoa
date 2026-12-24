@@ -2,7 +2,7 @@
 
 Para o Diogo, e para quem precisar explicar o sistema à banca. Cada decisão aparece com o problema, a saída mais simples, o limite dela e como testar.
 
-> O código citado de `Sound/` e `Enemy/` ainda não existe. O resto já está no projeto.
+> Todo o código citado já está no projeto, menos a chuva. A ordem para ler está em [CODE_GUIDE](../CODE_GUIDE.md#9-som).
 
 ## As decisões
 
@@ -100,15 +100,15 @@ Cada tema parte de algo que já existe no projeto.
 |---|---|---|---|
 | Vetores e produto escalar | [TDGTargetRules.h](../../Source/TerraDaGaroa/Targeting/TDGTargetRules.h) | Visão, no futuro | Alvo a 1 m, alcance 2 m, 30° do corpo. A nota é 0,5 × 0,5 + 0,5 × 0,866 = 0,683. Refaça com 60° |
 | Distância e ângulo | [TDGAimRules.h](../../Source/TerraDaGaroa/Combat/TDGAimRules.h) | Alcance do ruído | Por que `Score` ignora a altura? O comentário responde |
-| Grafos e menor caminho | – | `TDGSoundRules.h` | Ache no papel o caminho do som de (12, 6) no escritório até (2, 4) na recepção. Resposta abaixo |
-| Probabilidade e semente | – | Ronda, testes com semente | Por que 5 pessoas mostram um problema, mas não provam uma preferência? |
-| Máquina de estados | [TDGZoneSelector.h](../../Source/TerraDaGaroa/Camera/TDGZoneSelector.h) | `TDGEnemyRules.h` | Escreva as três regras do seletor como uma tabela |
-| Nota (utility) | `TDGTargetRules::Score` | Escolha do indício | O que muda se os pesos forem 0,8 e 0,2? |
-| Eventos | [TDGCombatComponent.h](../../Source/TerraDaGaroa/Combat/TDGCombatComponent.h#L98) | Ruído, porta, clima | Quem ouve `OnAttack` hoje? |
-| C++ na Unreal e memória | Componentes com `UPROPERTY` | Lista de ouvintes | Por que o som deve guardar referência fraca de cada ouvinte? |
-| Dados fora do código | [TDGLocomotionConfig.h](../../Source/TerraDaGaroa/Character/TDGLocomotionConfig.h) | Perfil da criatura, tabela de ruído | Que valores o Luiz pode mudar sem você? |
+| Grafos e menor caminho | [TDGSoundPath.h](../../Source/TerraDaGaroa/Sound/TDGSoundPath.h) | Rota da criatura, que a Unreal calcula | Ache no papel o caminho do som de (12, 6) no escritório até (2, 4) na recepção. Resposta abaixo |
+| Probabilidade e semente | [TDGEnemyController.cpp](../../Source/TerraDaGaroa/Enemy/TDGEnemyController.cpp), `PickPoint` | T27 completo, com 20 sementes | Por que 5 pessoas mostram um problema, mas não provam uma preferência? |
+| Máquina de estados | [TDGEnemyRules.h](../../Source/TerraDaGaroa/Enemy/TDGEnemyRules.h) | Segunda criatura | Desenhe os cinco estados no papel, só lendo a função. Compare com o diagrama de [ARCHITECTURE](ARCHITECTURE.md#decisão) |
+| Nota (utility) | `TDGTargetRules::Score` e [TDGEvidence.h](../../Source/TerraDaGaroa/Enemy/TDGEvidence.h), `Note` | Ritmo, se entrar | Um ruído de força 6 a 10 m e outro de força 4 a 2 m: qual ela segue? Resposta abaixo |
+| Eventos | [TDGCombatComponent.h](../../Source/TerraDaGaroa/Combat/TDGCombatComponent.h#L98) | Clima | Quem ouve `OnNoise`? E por que a criatura não pode? |
+| C++ na Unreal e memória | [TDGSoundSubsystem.h](../../Source/TerraDaGaroa/Sound/TDGSoundSubsystem.h), lista de ouvintes | – | Por que ela guarda uma referência fraca de cada ouvinte? |
+| Dados fora do código | [TDGLocomotionConfig.h](../../Source/TerraDaGaroa/Character/TDGLocomotionConfig.h) | Horários do clima | Abra `DA_Creature` e `DA_Noise`. Que valores o Luiz pode mudar sem você? |
 | Medir | `-TDGBench` | Custo da IA | Quanto varia entre três rodadas iguais? |
-| Depurar comportamento | Registro em CSV | Painel "por quê" | Escolha uma partida sua e explique o fim só pelo CSV |
+| Depurar comportamento | Painel (`P`) e registro em CSV da mira | CSV da criatura | Depois de ser pego, explique o motivo só pelo painel |
 
 **Resposta do exercício de grafos.** Com tudo fechado, há dois caminhos:
 - pelo corredor: 12,7 m, mais 6 da porta do escritório, dá **18,7**;
@@ -116,22 +116,24 @@ Cada tema parte de algo que já existe no projeto.
 
 O som chega pelo corredor. Se as duas portas de serviço estiverem abertas, esse caminho cai para 12,2 e vence. A criatura passa a achar que o barulho veio **da área de serviço**. É assim que uma porta aberta engana.
 
-## Regras que valem escrever à mão
+**Resposta do exercício de nota.** O primeiro vale 6/8 ÷ (1 + 10/10) = 0,375. O segundo, 4/8 ÷ (1 + 2/10) = 0,417. Ela prefere o segundo. Mas, se já estiver a caminho do primeiro, não troca: 0,417 não passa de 0,375 × 1,3 = 0,488.
 
-São funções puras e pequenas. Eu entrego os testes falhando, você escreve até passarem, e eu reviso. Em 24/12/2026 você escolheu as duas primeiras.
+## Regras que valem reescrever à mão
 
-| Função | O que ensina | Tamanho aproximado |
+São funções puras e pequenas, já escritas e testadas. Em uma branch sua, apague o corpo de uma delas, escreva de novo sem olhar e rode o teste até passar. É o jeito mais rápido de conseguir explicá-la à banca.
+
+| Função | O que ensina | Teste |
 |---|---|---|
-| Margem | Traduzir a regra do papel para o código | 5 linhas |
-| Memória que enfraquece | Tempo e exponencial | 5 linhas |
-| Próximo estado | Máquina de estados | 30 linhas |
-| Menor caminho pelas aberturas | Dijkstra | 40 linhas |
+| `Margin`, em [TDGSoundRules.h](../../Source/TerraDaGaroa/Sound/TDGSoundRules.h) | Traduzir a regra do papel para o código | `Sound.MarginRule` |
+| `StrengthAt`, em [TDGEvidence.h](../../Source/TerraDaGaroa/Enemy/TDGEvidence.h) | Tempo e exponencial | `Enemy.MemoryFades` |
+| `NextState`, em [TDGEnemyRules.h](../../Source/TerraDaGaroa/Enemy/TDGEnemyRules.h) | Máquina de estados | `Enemy.StateRules` |
+| `Find`, em [TDGSoundPath.h](../../Source/TerraDaGaroa/Sound/TDGSoundPath.h) | Dijkstra | `Sound.CheapestPath` |
 
-As outras duas podem ser reescritas depois, porque os testes ficam prontos.
+Rode um teste só com `.\Scripts\Invoke-Tests.ps1 -Filter TerraDaGaroa.Sound.MarginRule`.
 
 ## Leituras
 
-- [Introdução a grafos e A*](https://www.redblobgames.com/pathfinding/a-star/introduction.html), Red Blob Games. Interativo, em inglês. Leia antes da tarefa 2 do M1.
+- [Introdução a grafos e A*](https://www.redblobgames.com/pathfinding/a-star/introduction.html), Red Blob Games. Interativo, em inglês. Leia antes de abrir `TDGSoundPath.h`.
 - [State](https://gameprogrammingpatterns.com/state.html) e [Observer](https://gameprogrammingpatterns.com/observer.html), Game Programming Patterns. Em inglês.
 - [Visual Logger](https://dev.epicgames.com/documentation/en-us/unreal-engine/visual-logger-in-unreal-engine) e [Unreal Insights](https://dev.epicgames.com/documentation/en-us/unreal-engine/unreal-insights-in-unreal-engine), documentação da Epic.
 - O capítulo de [Splinter Cell: Blacklist](http://www.gameaipro.com/GameAIPro2/GameAIPro2_Chapter28_Modeling_Perception_and_Awareness_in_Tom_Clancy's_Splinter_Cell_Blacklist.pdf). É a leitura mais próxima do que vamos fazer.

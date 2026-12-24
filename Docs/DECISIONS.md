@@ -27,6 +27,8 @@ Estados: `Aceita`, `Provisória`, `Aberta`, `Substituída`.
 | [D-019](#d-019-estados-da-criatura-em-c) | Estados da criatura em C++ | Provisória |
 | [D-020](#d-020-indício-sem-autor) | Indício sem autor | Provisória |
 | [D-021](#d-021-protótipo-da-criatura-antes-de-inventário-e-combate) | Protótipo da criatura antes de inventário e combate | Provisória |
+| [D-022](#d-022-navegação-e-portas-da-criatura) | Navegação e portas da criatura | Provisória |
+| [D-023](#d-023-correr-não-escapa-da-criatura) | Correr não escapa da criatura | Provisória |
 
 ---
 
@@ -244,7 +246,7 @@ O limite da [D-006](#d-006-renderer-forward-sem-lumen) é 8 ms. O quadro inteiro
 - **Decisão:** salas ligadas por aberturas. Cada ruído tem um alcance em metros, e a margem é o alcance vezes a audição, menos o caminho, as portas e o ruído de fundo. A chuva é um ruído que nasce na rua e entra pelas aberturas. A mesma conta define o volume que o jogador ouve.
 - **Justificativa:** dá para calcular de cabeça, funciona dentro e fora de casa sem exceção e diz por qual porta o som chegou.
 - **Consequências:** cada cenário precisa marcar salas e aberturas. Serve para interiores e ruas curtas, não para uma cidade aberta. Regras completas em [AI/SOUND](AI/SOUND.md).
-- **Estado:** provisória, em implementação no M1. Vira aceita se o protótipo do Ouvinte passar no teste com jogadores.
+- **Estado:** provisória. No código desde a entrega 1 do M1, sem a chuva. Vira aceita se o protótipo do Ouvinte passar no teste com jogadores.
 
 ## D-019: Estados da criatura em C++
 
@@ -254,7 +256,7 @@ O limite da [D-006](#d-006-renderer-forward-sem-lumen) é 8 ms. O quadro inteiro
 - **Decisão:** cinco estados explícitos em C++. Uma nota escolhe só qual indício seguir. A decisão fica no controller, separada de som, memória e corpo.
 - **Justificativa:** com cinco estados, as regras cabem em testes rápidos e aparecem no diff do Git. StateTree custaria dois plugins e um asset binário.
 - **Consequências:** o game designer ajusta números, mas não o fluxo. Trocar por StateTree se houver mais de 8 estados, se o designer precisar editar o fluxo ou se outra criatura pedir outra estrutura. Comparação em [AI/ARCHITECTURE](AI/ARCHITECTURE.md#comparação-dos-modelos).
-- **Estado:** provisória, em implementação no M1.
+- **Estado:** provisória. No código desde a entrega 1 do M1.
 
 ## D-020: Indício sem autor
 
@@ -264,7 +266,7 @@ O limite da [D-006](#d-006-renderer-forward-sem-lumen) é 8 ms. O quadro inteiro
 - **Decisão:** a criatura recebe só lugar aproximado, incerteza, hora, força e tipo. O autor não sai do sistema de som. `Enemy/` não inclui código do jogador, da câmera nem do protótipo, e um teste confere os `#include`.
 - **Justificativa:** o dado que não existe do lado dela não vaza.
 - **Consequências:** o ataque usa contato com o que estiver ao alcance, e não a posição do jogador. Depurar exige o painel que mostra a conta.
-- **Estado:** provisória, em implementação no M1.
+- **Estado:** provisória. No código desde a entrega 1 do M1. O teste também proíbe, em `Enemy/`, os nomes que dariam a posição exata de alguém.
 
 ## D-021: Protótipo da criatura antes de inventário e combate
 
@@ -275,3 +277,23 @@ O limite da [D-006](#d-006-renderer-forward-sem-lumen) é 8 ms. O quadro inteiro
 - **Justificativa:** ele não depende de nada bloqueado e responde cedo se a ideia central funciona. Também dá base para a [D-011](#d-011-mecânica-central).
 - **Consequências:** a porta e o objetivo do teste são provisórios e serão refeitos na Fase 2. Inventário, combate, escritório mental e sanidade precisam encolher para caber no prazo; o corte proposto está no [roadmap](ROADMAP.md#proposta-de-corte-para-o-prazo).
 - **Estado:** provisória. A ordem foi aprovada pelo responsável técnico; o corte espera a equipe.
+
+## D-022: Navegação e portas da criatura
+
+- **Data:** 24/12/2026
+- **Problema:** com os ajustes padrão da Unreal, nenhuma rota passa por uma porta de 0,90 m. Em um teste com três portas, foram 0 de 25 tentativas em cada uma.
+- **Alternativas:** portas mais largas, que mudariam a regra de escala da arte; ligação de navegação em cada porta, que a rota não é obrigada a usar quando a malha já atravessa o vão; tirar a colisão da criatura.
+- **Decisão:** malha de navegação com raio de 32 cm e célula de 5 cm, em `Config/DefaultEngine.ini`. A criatura tem 30 cm de raio. As portas não entram na malha: ela anda até esbarrar em uma, para, abre em cerca de 1 s e segue. Entram os módulos `AIModule` e `NavigationSystem`, que já vêm com a engine. Nenhum plugin.
+- **Justificativa:** com esse ajuste, passaram 25 de 25 em cada porta. Achar a porta encostando nela combina com uma criatura cega e usa menos peças.
+- **Consequências:** toda criatura que ande por portas precisa caber em 0,60 m de largura. A malha fica mais detalhada, e o custo em um cenário maior ainda não foi medido. Portas abertas por ela ficam abertas.
+- **Estado:** provisória, até o cenário definitivo do M3.
+
+## D-023: Correr não escapa da criatura
+
+- **Data:** 24/12/2026
+- **Problema:** a proposta dava 3,2 m/s à criatura e 3,6 m/s ao jogador correndo. No mapa de verdade, sair correndo até o documento e voltar ganhava mais que andar com cuidado, o contrário do que o jogo quer ensinar. E ela parava para avisar o golpe, então bastava continuar correndo: 7 de 8 golpes erraram na primeira partida interna.
+- **Alternativas:** aumentar só o barulho da corrida; cansaço; golpe sem aviso, que seria injusto; aumentar o alcance do braço, que pareceria trapaça.
+- **Decisão:** caçando, ela corre a 4,4 m/s, e o aviso de 0,6 s é dado correndo. O primeiro encontrão da partida continua dando 1,2 s de folga.
+- **Justificativa:** o que deve salvar é o silêncio, uma porta entre os dois ou a rua. No robô que nunca se esconde, correr ganha 18% das partidas, andar, 30%, e andar escutando, 50%.
+- **Consequências:** fugir em linha reta falha, e o jogador precisa perceber isso já no primeiro encontrão. Se os jogadores acharem injusto, o número a mexer é `HuntSpeed`, em `DA_Creature`. Os resultados estão em [AI/PROTOTYPE](AI/PROTOTYPE.md#jogador-robô-no-mapa-de-verdade).
+- **Estado:** provisória. Quem decide é o teste com pessoas.
