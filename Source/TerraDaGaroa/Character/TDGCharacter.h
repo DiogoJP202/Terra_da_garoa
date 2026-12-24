@@ -5,6 +5,7 @@
 #include "GameFramework/Character.h"
 #include "TDGCharacter.generated.h"
 
+class UTDGCombatComponent;
 class UTDGInteractionComponent;
 class UTDGLocomotionComponent;
 
@@ -22,6 +23,7 @@ public:
 
 	UTDGLocomotionComponent* GetLocomotion() const { return Locomotion; }
 	UTDGInteractionComponent* GetInteraction() const { return Interaction; }
+	UTDGCombatComponent* GetCombat() const { return Combat; }
 
 	virtual void PossessedBy(AController* NewController) override;
 	virtual void UnPossessed() override;
@@ -32,4 +34,7 @@ private:
 
 	UPROPERTY(VisibleAnywhere, Category = "TDG")
 	TObjectPtr<UTDGInteractionComponent> Interaction;
+
+	UPROPERTY(VisibleAnywhere, Category = "TDG")
+	TObjectPtr<UTDGCombatComponent> Combat;
 };
