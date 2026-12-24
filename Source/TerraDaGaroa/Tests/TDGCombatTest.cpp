@@ -1,5 +1,6 @@
 // Terra da Garoa
 
+#include "Camera/TDGFrame.h"
 #include "Combat/TDGAttackState.h"
 #include "Combat/TDGCombatComponent.h"
 #include "Combat/TDGWeaponConfig.h"
@@ -7,7 +8,6 @@
 #include "Engine/DamageEvents.h"
 #include "Engine/StaticMesh.h"
 #include "Misc/AutomationTest.h"
-#include "Prototype/TDGFrame.h"
 #include "Prototype/TDGPrototypeDoor.h"
 #include "Prototype/TDGPrototypeTarget.h"
 #include "Tests/TDGTestWorld.h"
@@ -194,7 +194,8 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGFrameTest, "TerraDaGaroa.Combat.TargetInFra
 
 bool FTDGFrameTest::RunTest(const FString& Parameters)
 {
-	const auto Project = [](const FVector& Point) { return TDGProjectToFrame(FVector::ZeroVector, FRotator::ZeroRotator, 90.f, 16.f / 9.f, Point); };
+	const FTDGFrameView View; // Na origem, olhando para +X, com 90° de campo.
+	const auto Project = [&View](const FVector& Point) { return View.Project(Point); };
 
 	TestTrue(TEXT("À frente está no centro do quadro"), Project(FVector(500, 0, 0)).bInside && Project(FVector(500, 0, 0)).Position.IsNearlyZero());
 	TestTrue(TEXT("Mais alto aparece mais acima"), Project(FVector(500, 0, 100)).Position.Y < 0.0);
@@ -204,6 +205,14 @@ bool FTDGFrameTest::RunTest(const FString& Parameters)
 	const FTDGFramePoint Behind = Project(FVector(-500, 100, 0));
 	TestFalse(TEXT("Atrás da câmera está fora"), Behind.bInside);
 	TestTrue(TEXT("E a seta não aponta para o lado trocado"), Behind.Position.X > 0.0);
+
+	FTDGFrameView Tilted;
+	Tilted.Location = FVector(100, -50, 300);
+	Tilted.Rotation = FRotator(-35, 120, 0);
+	Tilted.FieldOfView = 70.f;
+	const FVector2D Position(0.4, -0.7);
+	const FTDGFramePoint Back = Tilted.Project(Tilted.Location + Tilted.Deproject(Position) * 800.0);
+	TestTrue(TEXT("Da tela para o mundo e de volta dá a mesma posição"), Back.bInside && Back.Position.Equals(Position, 0.001));
 	return true;
 }
 

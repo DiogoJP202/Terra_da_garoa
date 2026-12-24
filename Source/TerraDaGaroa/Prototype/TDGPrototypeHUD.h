@@ -7,6 +7,7 @@
 
 class ATDGCharacter;
 class ATDGPrototypeController;
+class UTDGCombatComponent;
 
 /**
  * Texto provisório na tela. Usa AHUD em vez de widgets porque será descartado: a
@@ -24,8 +25,11 @@ private:
 	/** Situação da medição de playtest, em uma frase. */
 	static FString DescribeRun(const class UTDGPlaytestRecorder& Recorder);
 
-	/** Um marcador no alvo travado. */
+	/** Na mira pelo corpo, a linha do tiro. Na trava, um marcador no alvo. */
 	void DrawAim(const ATDGPrototypeController& Player, const ATDGCharacter& Body);
+
+	/** Da arma até onde o tiro bateria, com o cursor e uma marca no fim. */
+	void DrawAimLine(const ATDGPrototypeController& Player, const UTDGCombatComponent& Combat, bool bReady);
 
 	/** Cantos em volta do alvo, ou uma seta na borda se ele estiver fora do quadro. */
 	void DrawTargetMarker(const ATDGPrototypeController& Player, const AActor& Target, const FLinearColor& Color);

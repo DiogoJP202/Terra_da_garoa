@@ -13,6 +13,15 @@
 #include "Targeting/TDGTargetRules.h"
 #include "TerraDaGaroa.h"
 
+namespace
+{
+	/** Onde o ponto da mira começa. Perto, para aparecer no quadro com o corpo. */
+	constexpr double AimStartDistance = 300.0;
+
+	/** Mais perto que isto, um movimento mínimo do cursor viraria a mira inteira. */
+	constexpr double AimMinDistance = 60.0;
+}
+
 UTDGCombatComponent::UTDGCombatComponent()
 {
 	// O Tick só fica ligado com a arma erguida ou um golpe em andamento.
@@ -37,6 +46,41 @@ void UTDGCombatComponent::SetWeapons(const UTDGWeaponConfig* InRanged, const UTD
 	MeleeWeapon = InMelee;
 }
 
+void UTDGCombatComponent::SetAimMode(ETDGAimMode InAimMode)
+{
+	if (AimMode != InAimMode)
+	{
+		SetAiming(false);
+		AimMode = InAimMode;
+	}
+}
+
+void UTDGCombatComponent::SetAimPoint(const FVector& Point)
+{
+	const FVector Path = Point - GetWeaponLocation();
+	const double BodyYaw = GetOwner()->GetActorRotation().Yaw;
+	AimOffset = TDGAimRules::LimitAim(BodyYaw, Path, AimSideLimit, AimHeightLimit);
+
+	// Fora do limite, vale o ponto da borda mais próximo do pedido: o cursor desliza
+	// por ela em vez de saltar.
+	const FVector Side = FRotator(0.0, BodyYaw + AimOffset.Yaw, 0.0).Vector();
+	AimDistance = FMath::Clamp(FVector::DotProduct(Path, Side), AimMinDistance, RangedWeapon ? FMath::Max<double>(AimMinDistance, RangedWeapon->Range) : AimStartDistance);
+}
+
+FVector UTDGCombatComponent::GetAimPoint() const
+{
+	const FRotator Aim(AimOffset.Pitch, GetOwner()->GetActorRotation().Yaw + AimOffset.Yaw, 0.0);
+
+	// A distância é medida no chão. Com a mira inclinada, o caminho até o ponto é maior.
+	return GetWeaponLocation() + Aim.Vector() * (AimDistance / FMath::Cos(FMath::DegreesToRadians(AimOffset.Pitch)));
+}
+
+FTDGAttackResult UTDGCombatComponent::PreviewShot() const
+{
+	FHitResult Hit;
+	return RangedWeapon ? TraceAttack(*RangedWeapon, Hit) : FTDGAttackResult();
+}
+
 void UTDGCombatComponent::SetAiming(bool bInAiming)
 {
 	if (State.IsAiming() == bInAiming)
@@ -49,9 +93,16 @@ void UTDGCombatComponent::SetAiming(bool bInAiming)
 		State.Raise(RaiseTime);
 		SetComponentTickEnabled(true);
 
-		// Uma tecla que já vinha pressionada é de andar, não um pedido de troca.
-		LastMoveInput = Locomotion->GetMoveInput();
-		LockedTarget = FindTargetAhead();
+		// A mira começa reta, seja onde for que o cursor tenha parado da última vez.
+		AimOffset = FRotator::ZeroRotator;
+		AimDistance = AimStartDistance;
+
+		if (AimMode == ETDGAimMode::LockOn)
+		{
+			// Uma tecla que já vinha pressionada é de andar, não um pedido de troca.
+			LastMoveInput = Locomotion->GetMoveInput();
+			LockedTarget = FindTargetAhead();
+		}
 	}
 	else
 	{
@@ -81,9 +132,9 @@ void UTDGCombatComponent::TickComponent(float DeltaTime, ELevelTick TickType, FA
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 
-	if (State.IsAiming())
+	if (State.IsAiming() && AimMode == ETDGAimMode::LockOn)
 	{
-		UpdateAim();
+		UpdateLockOn();
 	}
 	if (State.Advance(DeltaTime))
 	{
@@ -95,9 +146,9 @@ void UTDGCombatComponent::TickComponent(float DeltaTime, ELevelTick TickType, FA
 	}
 }
 
-void UTDGCombatComponent::UpdateAim()
+void UTDGCombatComponent::UpdateLockOn()
 {
-	UpdateLock();
+	UpdateLockedTarget();
 
 	const AActor* Target = LockedTarget.Get();
 	if (!Target)
@@ -109,7 +160,7 @@ void UTDGCombatComponent::UpdateAim()
 	Locomotion->SetFacingYaw(static_cast<float>(ToTarget.Rotation().Yaw));
 }
 
-void UTDGCombatComponent::UpdateLock()
+void UTDGCombatComponent::UpdateLockedTarget()
 {
 	const ITDGCombatTarget* Current = Cast<ITDGCombatTarget>(LockedTarget.Get());
 	if (!Current || !Current->CanBeTargeted() || !HasLineOfFire(*LockedTarget))
@@ -207,33 +258,37 @@ bool UTDGCombatComponent::HasLineOfFire(const AActor& Target) const
 
 void UTDGCombatComponent::Strike()
 {
-	FTDGAttackResult Result;
-	Result.bAimed = ActiveWeapon == RangedWeapon;
-	Result.LockedTarget = LockedTarget;
-	Result.Start = GetWeaponLocation();
-
-	// O raio faz parte do alcance: a ponta da lâmina não passa dele.
-	const FVector Direction = GetAttackDirection();
-	const float Radius = ActiveWeapon->Radius;
-	Result.End = Result.Start + Direction * FMath::Max(1.f, ActiveWeapon->Range - Radius);
-
-	// Mesmo canal da interação: o que esconde um objeto também para um golpe.
-	const FCollisionQueryParams Query(SCENE_QUERY_STAT(TDGAttack), false, GetOwner());
 	FHitResult Hit;
-	const bool bHit = Radius > 0.f
-		? GetWorld()->SweepSingleByChannel(Hit, Result.Start, Result.End, FQuat::Identity, ECC_Visibility, FCollisionShape::MakeSphere(Radius), Query)
-		: GetWorld()->LineTraceSingleByChannel(Hit, Result.Start, Result.End, ECC_Visibility, Query);
-
-	if (AActor* HitActor = bHit ? Hit.GetActor() : nullptr)
+	const FTDGAttackResult Result = TraceAttack(*ActiveWeapon, Hit);
+	if (AActor* HitActor = Hit.GetActor())
 	{
-		// Antes do dano, porque ele pode derrubar o alvo.
-		const ITDGCombatTarget* Target = Cast<ITDGCombatTarget>(HitActor);
-		Result.bHitTarget = Target && Target->CanBeTargeted();
-		Result.End = Hit.ImpactPoint;
-
+		const FVector Direction = (Hit.TraceEnd - Hit.TraceStart).GetSafeNormal();
 		UGameplayStatics::ApplyPointDamage(HitActor, ActiveWeapon->Damage, Direction, Hit, GetOwner()->GetInstigatorController(), GetOwner(), nullptr);
 	}
 	OnAttack.Broadcast(Result);
+}
+
+FTDGAttackResult UTDGCombatComponent::TraceAttack(const UTDGWeaponConfig& Weapon, FHitResult& OutHit) const
+{
+	FTDGAttackResult Result;
+	Result.bAimed = &Weapon == RangedWeapon;
+	Result.Start = GetWeaponLocation();
+
+	// O raio faz parte do alcance: a ponta da lâmina não passa dele.
+	Result.End = Result.Start + GetAttackDirection(Weapon) * FMath::Max(1.f, Weapon.Range - Weapon.Radius);
+
+	// Mesmo canal da interação: o que esconde um objeto também para um golpe.
+	const FCollisionQueryParams Query(SCENE_QUERY_STAT(TDGAttack), false, GetOwner());
+	const bool bHit = Weapon.Radius > 0.f
+		? GetWorld()->SweepSingleByChannel(OutHit, Result.Start, Result.End, FQuat::Identity, ECC_Visibility, FCollisionShape::MakeSphere(Weapon.Radius), Query)
+		: GetWorld()->LineTraceSingleByChannel(OutHit, Result.Start, Result.End, ECC_Visibility, Query);
+	if (bHit)
+	{
+		const ITDGCombatTarget* Target = Cast<ITDGCombatTarget>(OutHit.GetActor());
+		Result.bHitTarget = Target && Target->CanBeTargeted();
+		Result.End = OutHit.ImpactPoint;
+	}
+	return Result;
 }
 
 FVector UTDGCombatComponent::GetWeaponLocation() const
@@ -243,13 +298,22 @@ FVector UTDGCombatComponent::GetWeaponLocation() const
 	return GetOwner()->GetActorLocation() + FVector(0.0, 0.0, WeaponHeight);
 }
 
-FVector UTDGCombatComponent::GetAttackDirection() const
+FVector UTDGCombatComponent::GetAttackDirection(const UTDGWeaponConfig& Weapon) const
 {
 	const FVector Forward = GetOwner()->GetActorForwardVector();
-	const AActor* Target = LockedTarget.Get();
-	if (ActiveWeapon != RangedWeapon || !Target)
+	if (&Weapon != RangedWeapon)
 	{
-		return Forward; // A facada, e o tiro sem alvo, saem para onde o corpo está virado.
+		return Forward; // A facada sai para onde o corpo está virado.
+	}
+	if (AimMode == ETDGAimMode::Body)
+	{
+		return (GetAimPoint() - GetWeaponLocation()).GetSafeNormal(UE_SMALL_NUMBER, Forward);
+	}
+
+	const AActor* Target = LockedTarget.Get();
+	if (!Target)
+	{
+		return Forward;
 	}
 	return (Target->GetTargetLocation(GetOwner()) - GetWeaponLocation()).GetSafeNormal(UE_SMALL_NUMBER, Forward);
 }

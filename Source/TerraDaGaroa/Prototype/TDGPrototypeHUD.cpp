@@ -2,16 +2,23 @@
 
 #include "Prototype/TDGPrototypeHUD.h"
 
-#include "Camera/PlayerCameraManager.h"
+#include "Camera/TDGFrame.h"
 #include "Character/TDGCharacter.h"
 #include "Combat/TDGCombatComponent.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Interaction/TDGInteractable.h"
 #include "Interaction/TDGInteractionComponent.h"
-#include "Prototype/TDGFrame.h"
 #include "Prototype/TDGPlaytestRecorder.h"
 #include "Prototype/TDGPrototypeController.h"
+
+namespace
+{
+	const FLinearColor ReadyColor(1.f, 0.9f, 0.3f);
+
+	/** Enquanto a arma sobe: o clique já conta, mas o tiro ainda não sai. */
+	const FLinearColor RaisingColor(0.6f, 0.6f, 0.6f);
+}
 
 void ATDGPrototypeHUD::DrawHUD()
 {
@@ -39,8 +46,9 @@ void ATDGPrototypeHUD::DrawHUD()
 
 	DrawTextLine(SetupName, 32.f, 28.f, 1.4f, FLinearColor::White);
 	DrawTextLine(FString::Printf(TEXT("%s   Shift corre   E interage   1/2 trocam a opção   R volta ao início"), MoveHelp), 32.f, 62.f, 1.f, FLinearColor(0.7f, 0.7f, 0.7f));
-	DrawTextLine(TEXT("Botão direito segurado mira   Botão esquerdo dispara, ou usa a faca sem mirar"), 32.f, 90.f, 1.f, FLinearColor(0.7f, 0.7f, 0.7f));
-	DrawTextLine(DescribeRun(*Player->GetRecorder()), 32.f, 118.f, 1.f, FLinearColor(1.f, 0.85f, 0.5f));
+	DrawTextLine(TEXT("Botão direito segurado mira: as teclas viram o corpo e o mouse ajusta   Botão esquerdo dispara, ou usa a faca sem mirar"), 32.f, 90.f, 1.f, FLinearColor(0.7f, 0.7f, 0.7f));
+	DrawTextLine(Player->IsLockOn() ? TEXT("Mira: trava automática   T volta à mira pelo corpo") : TEXT("Mira: pelo corpo   T troca pela trava automática"), 32.f, 118.f, 1.f, FLinearColor(0.7f, 0.7f, 0.7f));
+	DrawTextLine(DescribeRun(*Player->GetRecorder()), 32.f, 146.f, 1.f, FLinearColor(1.f, 0.85f, 0.5f));
 
 	const ATDGCharacter* Body = Player->GetPawn<ATDGCharacter>();
 	if (Body && Body->GetCombat()->IsAiming())
@@ -57,12 +65,74 @@ void ATDGPrototypeHUD::DrawHUD()
 
 void ATDGPrototypeHUD::DrawAim(const ATDGPrototypeController& Player, const ATDGCharacter& Body)
 {
-	// Cinza enquanto a arma sobe: o clique já conta, mas o tiro ainda não sai.
-	const FLinearColor Color = Body.GetCombat()->IsWeaponReady() ? FLinearColor(1.f, 0.9f, 0.3f) : FLinearColor(0.6f, 0.6f, 0.6f);
-
-	if (const AActor* Target = Body.GetCombat()->GetLockedTarget())
+	const UTDGCombatComponent& Combat = *Body.GetCombat();
+	if (Combat.GetAimMode() == ETDGAimMode::Body)
 	{
-		DrawTargetMarker(Player, *Target, Color);
+		DrawAimLine(Player, Combat, Combat.IsWeaponReady());
+	}
+	else if (const AActor* Target = Combat.GetLockedTarget())
+	{
+		DrawTargetMarker(Player, *Target, Combat.IsWeaponReady() ? ReadyColor : RaisingColor);
+	}
+}
+
+void ATDGPrototypeHUD::DrawAimLine(const ATDGPrototypeController& Player, const UTDGCombatComponent& Combat, bool bReady)
+{
+	const FTDGFrameView View = Player.GetFrameView();
+	const FVector2D Size(Canvas->SizeX, Canvas->SizeY);
+	const float Scale = Canvas->SizeY / 1080.f;
+	const auto ToScreen = [&Size](const FTDGFramePoint& Point) { return (Point.Position + FVector2D(1, 1)) * 0.5 * Size; };
+
+	const FTDGAttackResult Shot = Combat.PreviewShot();
+	const FLinearColor Color = !bReady ? RaisingColor : (Shot.bHitTarget ? ReadyColor : FLinearColor(0.75f, 0.85f, 0.9f));
+
+	// Começa à frente do corpo, para não cobri-lo.
+	const FVector Path = Shot.End - Shot.Start;
+	const FVector Start = Shot.Start + Path.GetSafeNormal() * FMath::Min(45.0, Path.Size());
+	const FTDGFramePoint From = View.Project(Start);
+	if (From.bInside)
+	{
+		// Um ponto fora do quadro não tem posição exata na tela. Procura o último da
+		// linha que ainda aparece, senão ela sairia torta.
+		double Visible = 1.0;
+		if (!View.Project(Shot.End).bInside)
+		{
+			double Hidden = 1.0;
+			Visible = 0.0;
+			for (int32 Step = 0; Step < 12; ++Step)
+			{
+				const double Middle = (Visible + Hidden) * 0.5;
+				if (View.Project(FMath::Lerp(Start, Shot.End, Middle)).bInside)
+				{
+					Visible = Middle;
+				}
+				else
+				{
+					Hidden = Middle;
+				}
+			}
+		}
+		const FVector2D A = ToScreen(From);
+		const FVector2D B = ToScreen(View.Project(FMath::Lerp(Start, Shot.End, Visible)));
+		DrawLine(A.X, A.Y, B.X, B.Y, Color, 2.5f * Scale);
+		if (Visible == 1.0)
+		{
+			const float Half = 5.f * Scale;
+			DrawRect(Color, B.X - Half, B.Y - Half, Half * 2.f, Half * 2.f);
+		}
+	}
+
+	const FTDGFramePoint Cursor = View.Project(Combat.GetAimPoint());
+	if (Cursor.bInside)
+	{
+		// Uma cruz vazada no meio, para não tapar o alvo.
+		const FVector2D At = ToScreen(Cursor);
+		for (const FVector2D& Side : { FVector2D(1, 0), FVector2D(-1, 0), FVector2D(0, 1), FVector2D(0, -1) })
+		{
+			const FVector2D Inner = At + Side * 8.0 * Scale;
+			const FVector2D Outer = At + Side * 20.0 * Scale;
+			DrawLine(Inner.X, Inner.Y, Outer.X, Outer.Y, Color, 3.f * Scale);
+		}
 	}
 }
 
@@ -72,8 +142,7 @@ void ATDGPrototypeHUD::DrawTargetMarker(const ATDGPrototypeController& Player, c
 	const FVector2D Size(Canvas->SizeX, Canvas->SizeY);
 	const FVector Location = Target.GetTargetLocation();
 
-	const APlayerCameraManager& Camera = *Player.PlayerCameraManager;
-	const FTDGFramePoint Point = TDGProjectToFrame(Camera.GetCameraLocation(), Camera.GetCameraRotation(), Camera.GetFOVAngle(), Size.X / Size.Y, Location);
+	const FTDGFramePoint Point = Player.GetFrameView().Project(Location);
 	const FVector2D Screen = (Point.Position + FVector2D(1, 1)) * 0.5 * Size;
 
 	if (!Point.bInside)

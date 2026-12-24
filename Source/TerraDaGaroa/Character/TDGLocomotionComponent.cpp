@@ -95,22 +95,22 @@ void UTDGLocomotionComponent::TickAimStance(float MoveYaw, float DeltaTime)
 {
 	if (FacingYaw.IsSet())
 	{
-		TurnTowards(FacingYaw.GetValue(), DeltaTime);
+		TurnTowards(FacingYaw.GetValue(), GetConfig().TurnRate, DeltaTime);
 	}
 	else if (Scheme == ETDGMovementScheme::Tank)
 	{
-		Character->AddActorWorldRotation(FRotator(0.0, MoveInput.X * GetConfig().TankTurnRate * DeltaTime, 0.0));
+		Character->AddActorWorldRotation(FRotator(0.0, MoveInput.X * GetConfig().AimTurnRate * DeltaTime, 0.0));
 	}
 	else if (!MoveInput.IsNearlyZero())
 	{
-		TurnTowards(TDGMovementRules::ToWorldDirection(MoveInput, MoveYaw).Rotation().Yaw, DeltaTime);
+		TurnTowards(TDGMovementRules::ToWorldDirection(MoveInput, MoveYaw).Rotation().Yaw, GetConfig().AimTurnRate, DeltaTime);
 	}
 }
 
-void UTDGLocomotionComponent::TurnTowards(float Yaw, float DeltaTime)
+void UTDGLocomotionComponent::TurnTowards(float Yaw, float DegreesPerSecond, float DeltaTime)
 {
 	const FRotator Current(0.0, Character->GetActorRotation().Yaw, 0.0);
-	Character->SetActorRotation(FMath::RInterpConstantTo(Current, FRotator(0.0, Yaw, 0.0), DeltaTime, GetConfig().TurnRate));
+	Character->SetActorRotation(FMath::RInterpConstantTo(Current, FRotator(0.0, Yaw, 0.0), DeltaTime, DegreesPerSecond));
 }
 
 const UTDGLocomotionConfig& UTDGLocomotionComponent::GetConfig() const

@@ -1,5 +1,8 @@
 // Terra da Garoa
 
+#include "Camera/CameraActor.h"
+#include "Camera/PlayerCameraManager.h"
+#include "Camera/TDGFrame.h"
 #include "Character/TDGLocomotionComponent.h"
 #include "Combat/TDGAimRules.h"
 #include "Combat/TDGCombatComponent.h"
@@ -21,15 +24,166 @@ namespace TDGAimTest
 		return World.GetTestWorld()->SpawnActor<ATDGPrototypeTarget>(FVector(X, Y, 87), FRotator::ZeroRotator);
 	}
 
-	/** Personagem armado, já na opção pedida. */
-	ATDGCharacter* SpawnShooter(FTDGTestWorld& World, ETDGPrototypeSetup Setup)
+	/** Personagem armado, já na opção e na mira pedidas. */
+	ATDGCharacter* SpawnShooter(FTDGTestWorld& World, ETDGPrototypeSetup Setup, bool bLockOn = false)
 	{
 		ATDGCharacter* Character = World.SpawnPlayer<ATDGPrototypeController>();
 		Character->GetCombat()->SetWeapons(NewObject<UTDGWeaponConfig>(), NewObject<UTDGWeaponConfig>());
-		CastChecked<ATDGPrototypeController>(Character->GetController())->SetSetup(Setup);
+		ATDGPrototypeController* Player = CastChecked<ATDGPrototypeController>(Character->GetController());
+		Player->SetSetup(Setup);
+		Player->SetLockOn(bLockOn);
 		World.Advance(0.2f);
 		return Character;
 	}
+
+	/** Câmera fixa olhando para um ponto, como as das zonas. */
+	void LookFrom(FTDGTestWorld& World, ATDGPlayerController& Player, const FVector& Location, const FVector& Focus)
+	{
+		// Sem um jogador local, a Unreal espera a câmera vir da rede e não a atualiza.
+		Player.PlayerCameraManager->bUseClientSideCameraUpdates = false;
+		Player.SetViewTarget(World.GetTestWorld()->SpawnActor<ACameraActor>(Location, (Focus - Location).Rotation()));
+		World.Advance(0.05f);
+	}
+
+	/** Leva o cursor até onde um ponto do mundo aparece na tela. */
+	void PointAt(FTDGTestWorld& World, ATDGPlayerController& Player, const UTDGCombatComponent& Combat, const FVector& Point)
+	{
+		const FTDGFrameView View = Player.GetFrameView();
+		Player.MoveAimCursor(View.Project(Point).Position - View.Project(Combat.GetAimPoint()).Position);
+		World.Advance(0.05f);
+	}
+
+	/** Para onde sairia um disparo, em graus à direita da frente do corpo. */
+	float ShotSide(const ATDGCharacter& Character)
+	{
+		const FTDGAttackResult Shot = Character.GetCombat()->PreviewShot();
+		return static_cast<float>(FMath::FindDeltaAngleDegrees(Character.GetActorRotation().Yaw, (Shot.End - Shot.Start).Rotation().Yaw));
+	}
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGAimLimitTest, "TerraDaGaroa.Aim.CursorOnlyAdjusts", TDGTestFlags)
+
+bool FTDGAimLimitTest::RunTest(const FString& Parameters)
+{
+	// O corpo olha para 170°, para a conta passar pela virada de 180°.
+	const auto Limit = [](double Side, double Height)
+	{
+		return TDGAimRules::LimitAim(170.0, FRotator(Height, 170.0 + Side, 0.0).Vector() * 500.0, 15.f, 20.f);
+	};
+	TestTrue(TEXT("Dentro do limite, a mira vai até o cursor"), Limit(12.0, 5.0).Equals(FRotator(5.0, 12.0, 0.0), 0.01));
+	TestTrue(TEXT("Fora dele, para na borda"), Limit(40.0, 0.0).Equals(FRotator(0.0, 15.0, 0.0), 0.01));
+	TestTrue(TEXT("Dos dois lados"), Limit(-40.0, 0.0).Equals(FRotator(0.0, -15.0, 0.0), 0.01));
+	TestTrue(TEXT("E na altura"), Limit(0.0, -60.0).Equals(FRotator(-20.0, 0.0, 0.0), 0.01));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGAimCursorTest, "TerraDaGaroa.Aim.CursorFollowsScreenAndBody", TDGTestFlags)
+
+bool FTDGAimCursorTest::RunTest(const FString& Parameters)
+{
+	TDGExpectMissingInputAssets(*this);
+
+	// Com a câmera de frente, a direita da tela é a esquerda do personagem.
+	struct FCase { FVector Camera; float ViewYaw; float RightOfScreen; const TCHAR* Name; };
+	const FCase Cases[] = {
+		{ FVector(-500, 0, 420), 0.f, 1.f, TEXT("câmera atrás") },
+		{ FVector(900, 0, 420), 180.f, -1.f, TEXT("câmera de frente") },
+	};
+	for (const ETDGPrototypeSetup Setup : { ETDGPrototypeSetup::A, ETDGPrototypeSetup::B })
+	{
+		for (const FCase& Case : Cases)
+		{
+			const FString Name = StaticEnum<ETDGPrototypeSetup>()->GetNameStringByValue(static_cast<int64>(Setup)) + TEXT(", ") + Case.Name;
+			FTDGTestWorld World;
+			const ATDGCharacter* Character = TDGAimTest::SpawnShooter(World, Setup);
+			ATDGPlayerController* Player = CastChecked<ATDGPlayerController>(Character->GetController());
+			TDGAimTest::LookFrom(World, *Player, Case.Camera, FVector(200, 0, 130));
+
+			Player->SetAiming(true);
+			World.Advance(0.4f);
+			TestTrue(Name + TEXT(": a mira começa reta"), FMath::Abs(TDGAimTest::ShotSide(*Character)) < 0.1f);
+
+			Player->MoveAimCursor(FVector2D(0.04, 0.0));
+			World.Advance(0.05f);
+			const float Side = TDGAimTest::ShotSide(*Character) * Case.RightOfScreen;
+			TestTrue(FString::Printf(TEXT("%s: cursor para a direita leva a mira para a direita da tela (%.1f°)"), *Name, Side), Side > 1.f && Side < 14.f);
+
+			Player->MoveAimCursor(FVector2D(1.0, 0.0));
+			World.Advance(0.05f);
+			TestTrue(Name + TEXT(": o cursor não passa do limite"), FMath::IsNearlyEqual(TDGAimTest::ShotSide(*Character) * Case.RightOfScreen, 15.f, 0.1f));
+
+			// Vira o corpo pelas teclas, sem tocar no mouse.
+			Character->GetLocomotion()->SetMoveInput(TDGAimTest::Right, Case.ViewYaw);
+			World.Advance(0.2f);
+			Character->GetLocomotion()->SetMoveInput(FVector2D::ZeroVector, Case.ViewYaw);
+			World.Advance(0.05f);
+			TestTrue(Name + TEXT(": as teclas viram o corpo"), FMath::Abs(Character->GetActorRotation().Yaw) > 15.0);
+			TestTrue(Name + TEXT(": e o ajuste acompanha"), FMath::IsNearlyEqual(TDGAimTest::ShotSide(*Character) * Case.RightOfScreen, 15.f, 0.5f));
+
+			Player->SetAiming(false);
+			Player->SetAiming(true);
+			TestTrue(Name + TEXT(": erguer de novo centraliza a mira"), FMath::Abs(TDGAimTest::ShotSide(*Character)) < 0.1f);
+			World.ForwardErrorMessages(this);
+		}
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGAimHeightTest, "TerraDaGaroa.Aim.HeightOnlyOverTargets", TDGTestFlags)
+
+bool FTDGAimHeightTest::RunTest(const FString& Parameters)
+{
+	TDGExpectMissingInputAssets(*this);
+	FTDGTestWorld World;
+	const ATDGPrototypeTarget* Target = TDGAimTest::SpawnTarget(World, 400, 0);
+	const ATDGCharacter* Character = TDGAimTest::SpawnShooter(World, ETDGPrototypeSetup::A);
+	const UTDGCombatComponent* Combat = Character->GetCombat();
+	ATDGPlayerController* Player = CastChecked<ATDGPlayerController>(Character->GetController());
+	TDGAimTest::LookFrom(World, *Player, FVector(-300, 350, 380), FVector(300, 0, 100));
+	Player->SetAiming(true);
+	World.Advance(0.4f);
+
+	const FVector Center = Target->GetActorLocation();
+	TDGAimTest::PointAt(World, *Player, *Combat, Center + FVector(0, 0, 75));
+	const FTDGAttackResult High = Combat->PreviewShot();
+	TestTrue(FString::Printf(TEXT("Cursor no alto do alvo leva o tiro para lá (%.0f cm acima do centro)"), High.End.Z - Center.Z), High.bHitTarget && High.End.Z > Center.Z + 60.0);
+
+	TDGAimTest::PointAt(World, *Player, *Combat, Center - FVector(0, 0, 40));
+	const FTDGAttackResult Low = Combat->PreviewShot();
+	TestTrue(TEXT("Cursor embaixo, para baixo"), Low.bHitTarget && Low.End.Z < Center.Z);
+
+	// O chão ao lado do alvo, bem abaixo da altura da arma.
+	TDGAimTest::PointAt(World, *Player, *Combat, FVector(400, 100, 5));
+	const FTDGAttackResult Aside = Combat->PreviewShot();
+	TestFalse(TEXT("Ao lado dele, não acerta"), Aside.bHitTarget);
+	TestTrue(TEXT("E o tiro sai reto, em vez de ir ao chão"), FMath::IsNearlyEqual(Aside.Start.Z, Aside.End.Z, 0.1));
+
+	World.ForwardErrorMessages(this);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGAimTurnTest, "TerraDaGaroa.Aim.KeysTurnFinely", TDGTestFlags)
+
+bool FTDGAimTurnTest::RunTest(const FString& Parameters)
+{
+	TDGExpectMissingInputAssets(*this);
+	for (const ETDGPrototypeSetup Setup : { ETDGPrototypeSetup::A, ETDGPrototypeSetup::B })
+	{
+		const FString Name = StaticEnum<ETDGPrototypeSetup>()->GetNameStringByValue(static_cast<int64>(Setup));
+		FTDGTestWorld World;
+		const ATDGCharacter* Character = TDGAimTest::SpawnShooter(World, Setup);
+		Character->GetCombat()->SetAiming(true);
+		World.Advance(0.3f);
+
+		Character->GetLocomotion()->SetMoveInput(TDGAimTest::Right, 0.f);
+		World.Advance(0.1f);
+		Character->GetLocomotion()->SetMoveInput(FVector2D::ZeroVector, 0.f);
+		World.Advance(0.3f);
+		const double Yaw = Character->GetActorRotation().Yaw;
+		TestTrue(FString::Printf(TEXT("%s: um toque curto vira poucos graus e para (%.1f°)"), *Name, Yaw), Yaw > 6.0 && Yaw < 16.0);
+		World.ForwardErrorMessages(this);
+	}
+	return true;
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGAimRulesTest, "TerraDaGaroa.Aim.SideRules", TDGTestFlags)
@@ -58,7 +212,7 @@ bool FTDGAimLockTest::RunTest(const FString& Parameters)
 {
 	TDGExpectMissingInputAssets(*this);
 	FTDGTestWorld World;
-	const ATDGCharacter* Character = TDGAimTest::SpawnShooter(World, ETDGPrototypeSetup::A);
+	const ATDGCharacter* Character = TDGAimTest::SpawnShooter(World, ETDGPrototypeSetup::A, true);
 	UTDGCombatComponent* Combat = Character->GetCombat();
 
 	const auto LockNow = [&World, Combat]()
@@ -116,7 +270,7 @@ bool FTDGAimSwitchTest::RunTest(const FString& Parameters)
 		const AActor* Sides[] = { TDGAimTest::SpawnTarget(World, 500, -300), TDGAimTest::SpawnTarget(World, 500, 300) };
 		const AActor* Expected = Sides[Case.ExpectedSide > 0.0 ? 1 : 0];
 
-		const ATDGCharacter* Character = TDGAimTest::SpawnShooter(World, Case.Setup);
+		const ATDGCharacter* Character = TDGAimTest::SpawnShooter(World, Case.Setup, true);
 		UTDGCombatComponent* Combat = Character->GetCombat();
 		UTDGLocomotionComponent* Locomotion = Character->GetLocomotion();
 
@@ -164,22 +318,22 @@ bool FTDGAimStanceTest::RunTest(const FString& Parameters)
 		World.ForwardErrorMessages(this);
 	}
 
-	// Sem alvo, o direcional vira o corpo: no tanque pelo corpo, no relativo pela tela.
+	// O direcional vira o corpo: no tanque pelo corpo, no relativo pela tela.
 	for (const ETDGPrototypeSetup Setup : { ETDGPrototypeSetup::A, ETDGPrototypeSetup::B })
 	{
 		FTDGTestWorld World;
 		const ATDGCharacter* Character = TDGAimTest::SpawnShooter(World, Setup);
 		Character->GetCombat()->SetAiming(true);
 		Character->GetLocomotion()->SetMoveInput(TDGAimTest::Right, 180.f);
-		World.Advance(0.4f);
+		World.Advance(1.f);
 		const double Yaw = Character->GetActorRotation().Yaw;
 		if (Setup == ETDGPrototypeSetup::A)
 		{
-			TestTrue(TEXT("A: sem alvo, D gira o corpo para a direita dele"), Yaw > 20.0 && Yaw < 90.0);
+			TestTrue(TEXT("A: D gira o corpo para a direita dele"), Yaw > 90.0 && Yaw < 130.0);
 		}
 		else
 		{
-			TestTrue(TEXT("B: sem alvo, D vira o corpo para a direita da tela"), TDGAngleBetween(Yaw, -90.f) < 1.f);
+			TestTrue(TEXT("B: D vira o corpo para a direita da tela"), TDGAngleBetween(Yaw, -90.f) < 1.f);
 		}
 		World.ForwardErrorMessages(this);
 	}
@@ -193,29 +347,33 @@ bool FTDGSameCombatTest::RunTest(const FString& Parameters)
 	TDGExpectMissingInputAssets(*this);
 	for (const ETDGPrototypeSetup Setup : { ETDGPrototypeSetup::A, ETDGPrototypeSetup::B })
 	{
-		const FString Name = StaticEnum<ETDGPrototypeSetup>()->GetNameStringByValue(static_cast<int64>(Setup));
-		FTDGTestWorld World;
-		ATDGPrototypeTarget* Target = TDGAimTest::SpawnTarget(World, 700, 150);
-		float Damage = 0.f;
-		int32 Shots = 0;
-
-		const ATDGCharacter* Character = TDGAimTest::SpawnShooter(World, Setup);
-		ATDGPrototypeController* Player = CastChecked<ATDGPrototypeController>(Character->GetController());
-		Character->GetCombat()->OnAttack.AddLambda([&](const FTDGAttackResult& Result)
+		for (const bool bLockOn : { false, true })
 		{
-			++Shots;
-			Damage += Result.bHitTarget ? 1.f : 0.f;
-		});
+			const FString Name = StaticEnum<ETDGPrototypeSetup>()->GetNameStringByValue(static_cast<int64>(Setup)) + (bLockOn ? TEXT(", trava") : TEXT(", corpo"));
+			FTDGTestWorld World;
+			const ATDGPrototypeTarget* Target = TDGAimTest::SpawnTarget(World, 700, 150);
+			int32 Shots = 0;
+			int32 Hits = 0;
 
-		Player->SetAiming(true);
-		World.Advance(0.5f);
-		Character->GetCombat()->Attack();
-		World.Advance(0.2f);
+			const ATDGCharacter* Character = TDGAimTest::SpawnShooter(World, Setup, bLockOn);
+			UTDGCombatComponent* Combat = Character->GetCombat();
+			Combat->OnAttack.AddLambda([&](const FTDGAttackResult& Result)
+			{
+				++Shots;
+				Hits += Result.bHitTarget ? 1 : 0;
+			});
 
-		TestEqual(Name + TEXT(": um disparo"), Shots, 1);
-		TestEqual(Name + TEXT(": acertou"), Damage, 1.f);
-		TestFalse(Name + TEXT(": o mesmo alvo cai com o mesmo dano"), Target->CanBeTargeted());
-		World.ForwardErrorMessages(this);
+			Combat->SetAiming(true);
+			Combat->SetAimPoint(Target->GetActorLocation()); // A trava não usa.
+			World.Advance(0.5f);
+			Combat->Attack();
+			World.Advance(0.2f);
+
+			TestEqual(Name + TEXT(": um disparo"), Shots, 1);
+			TestEqual(Name + TEXT(": acertou"), Hits, 1);
+			TestFalse(Name + TEXT(": o mesmo alvo cai com o mesmo dano"), Target->CanBeTargeted());
+			World.ForwardErrorMessages(this);
+		}
 	}
 	return true;
 }

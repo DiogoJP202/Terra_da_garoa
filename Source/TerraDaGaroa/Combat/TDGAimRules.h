@@ -4,9 +4,20 @@
 
 #include "CoreMinimal.h"
 
-/** Regras da troca de alvo, sem ator nem mundo. A escolha do primeiro alvo está em TDGTargetRules. */
+/** Regras da mira, sem ator nem mundo. A escolha do primeiro alvo da trava está em TDGTargetRules. */
 namespace TDGAimRules
 {
+	/**
+	 * Quanto a mira se afasta da frente do corpo para apontar na direção Path, sem
+	 * passar dos limites. É o que faz o corpo mandar e o cursor só ajustar.
+	 */
+	inline FRotator LimitAim(double BodyYaw, const FVector& Path, float SideLimit, float HeightLimit)
+	{
+		const FRotator Wanted = Path.Rotation();
+		const double Side = FMath::FindDeltaAngleDegrees(BodyYaw, Wanted.Yaw);
+		return FRotator(FMath::Clamp(Wanted.Pitch, -HeightLimit, HeightLimit), FMath::Clamp(Side, -SideLimit, SideLimit), 0.0);
+	}
+
 	/** Valor devolvido quando o candidato não está do lado pedido. */
 	constexpr float NotOnSide = -1.f;
 

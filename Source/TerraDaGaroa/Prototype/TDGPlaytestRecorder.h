@@ -33,7 +33,7 @@ struct FTDGRunCounters
 	int32 StabHits = 0;
 	int32 TargetsDown = 0;
 
-	/** Disparos em um alvo travado que a câmera não mostrava. */
+	/** Disparos que bateram em um ponto que a câmera não mostrava. */
 	int32 ShotsOffFrame = 0;
 
 	/** Vezes em que o alvo que avança encostou no jogador. */
@@ -95,9 +95,6 @@ private:
 
 	/** Começa a contar, se o percurso ainda não começou. */
 	void StartRun();
-
-	/** O alvo aparece no quadro atual. Não considera se há algo na frente. */
-	bool IsInFrame(const AActor& Target) const;
 
 	void Finish(ETDGRunState FinalState);
 	void WriteRow() const;

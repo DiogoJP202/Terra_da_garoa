@@ -9,14 +9,21 @@
 class UTDGLocomotionComponent;
 class UTDGWeaponConfig;
 
+/** Quem decide para onde a arma erguida aponta. */
+UENUM()
+enum class ETDGAimMode : uint8
+{
+	/** A frente do corpo, com um ajuste pequeno do cursor. */
+	Body,
+	/** O alvo mais próximo à frente, escolhido sozinho. */
+	LockOn
+};
+
 /** O que aconteceu em um golpe. Serve para efeitos, interface e registro. */
 struct FTDGAttackResult
 {
 	/** Verdadeiro para disparo com a arma erguida, falso para facada. */
 	bool bAimed = false;
-
-	/** Em quem a mira estava travada. Nulo sem trava. */
-	TWeakObjectPtr<AActor> LockedTarget;
 
 	FVector Start = FVector::ZeroVector;
 
@@ -34,8 +41,8 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FTDGOnAimChanged, bool /*bAiming*/);
  * Ataque do personagem: ergue a arma, dispara e golpeia com a faca.
  *
  * Um só sistema para qualquer câmera e controle (D-009). Não sabe qual câmera está
- * ativa e não lê teclas: recebe comandos e trava no alvo à frente do corpo. Para virar
- * o corpo, pede ao UTDGLocomotionComponent.
+ * ativa e não lê teclas: recebe comandos e um ponto do mundo para onde o jogador quer
+ * apontar. Quem vira o corpo é o UTDGLocomotionComponent.
  */
 UCLASS(ClassGroup = (TDG), meta = (BlueprintSpawnableComponent))
 class UTDGCombatComponent : public UActorComponent
@@ -51,7 +58,26 @@ public:
 	/** A arma terminou de subir. */
 	bool IsWeaponReady() const { return State.IsReady(); }
 
-	/** Alvo travado, ou nulo. */
+	/** Trocar de modo com a arma erguida a abaixa. */
+	void SetAimMode(ETDGAimMode InAimMode);
+	ETDGAimMode GetAimMode() const { return AimMode; }
+
+	/**
+	 * Na mira pelo corpo, aproxima a mira deste ponto do mundo até onde os limites
+	 * permitem. O ajuste acompanha o corpo quando ele vira.
+	 */
+	void SetAimPoint(const FVector& Point);
+
+	/** O ponto pedido, já dentro dos limites. */
+	FVector GetAimPoint() const;
+
+	/** O que um disparo atingiria agora. Serve para desenhar a linha de mira. */
+	FTDGAttackResult PreviewShot() const;
+
+	/** De onde os golpes saem: o eixo do corpo, na altura do peito. */
+	FVector GetWeaponLocation() const;
+
+	/** Alvo travado, ou nulo. Sempre nulo na mira pelo corpo. */
 	AActor* GetLockedTarget() const { return LockedTarget.Get(); }
 
 	/** Dispara com a arma erguida. Com ela baixa, golpeia com a faca. */
@@ -69,9 +95,11 @@ protected:
 	virtual void BeginPlay() override;
 
 private:
-	/** Mantém a trava em dia, troca de alvo quando o jogador pede e vira o corpo. */
-	void UpdateAim();
-	void UpdateLock();
+	/** Mantém a trava em dia e vira o corpo para o alvo. */
+	void UpdateLockOn();
+
+	/** Solta quem caiu ou se escondeu e troca de alvo quando o jogador pede. */
+	void UpdateLockedTarget();
 
 	/** O alvo mais próximo à frente do corpo, ou nulo. */
 	AActor* FindTargetAhead() const;
@@ -84,13 +112,13 @@ private:
 
 	bool HasLineOfFire(const AActor& Target) const;
 
-	/** Resolve o golpe: percorre o caminho, para no primeiro obstáculo e aplica o dano. */
+	/** Aplica o golpe da arma ativa. */
 	void Strike();
 
-	/** De onde os golpes saem: o eixo do corpo, na altura do peito. */
-	FVector GetWeaponLocation() const;
+	/** Percorre o caminho do golpe e para no primeiro obstáculo. Não causa dano. */
+	FTDGAttackResult TraceAttack(const UTDGWeaponConfig& Weapon, FHitResult& OutHit) const;
 
-	FVector GetAttackDirection() const;
+	FVector GetAttackDirection(const UTDGWeaponConfig& Weapon) const;
 
 	UPROPERTY(EditAnywhere, Category = "TDG")
 	TObjectPtr<const UTDGWeaponConfig> RangedWeapon;
@@ -98,11 +126,19 @@ private:
 	UPROPERTY(EditAnywhere, Category = "TDG")
 	TObjectPtr<const UTDGWeaponConfig> MeleeWeapon;
 
-	/** Meia abertura do cone em que a mira trava ao erguer a arma. */
+	/** Mira pelo corpo: quanto o cursor desvia a mira para cada lado. Acima disto é preciso virar o corpo. */
+	UPROPERTY(EditAnywhere, Category = "TDG", meta = (ClampMin = "0", ClampMax = "90", Units = "deg"))
+	float AimSideLimit = 15.f;
+
+	/** Mira pelo corpo: quanto o cursor desvia a mira para cima e para baixo. */
+	UPROPERTY(EditAnywhere, Category = "TDG", meta = (ClampMin = "0", ClampMax = "80", Units = "deg"))
+	float AimHeightLimit = 20.f;
+
+	/** Trava: meia abertura do cone em que ela procura ao erguer a arma. */
 	UPROPERTY(EditAnywhere, Category = "TDG", meta = (ClampMin = "0", ClampMax = "180", Units = "deg"))
 	float LockAngle = 60.f;
 
-	/** Tempo até poder disparar depois de trocar de alvo. Dá tempo de o corpo virar. */
+	/** Trava: tempo até poder disparar depois de trocar de alvo. Dá tempo de o corpo virar. */
 	UPROPERTY(EditAnywhere, Category = "TDG", meta = (ClampMin = "0", Units = "s"))
 	float SwitchTime = 0.2f;
 
@@ -118,6 +154,12 @@ private:
 	TObjectPtr<UTDGLocomotionComponent> Locomotion;
 
 	FTDGAttackState State;
+	ETDGAimMode AimMode = ETDGAimMode::Body;
+
+	/** Desvio da mira em relação à frente do corpo, e a que distância está o ponto pedido. */
+	FRotator AimOffset = FRotator::ZeroRotator;
+	double AimDistance = 0.0;
+
 	TWeakObjectPtr<AActor> LockedTarget;
 
 	/** Input do quadro anterior, para reconhecer uma tecla nova. */

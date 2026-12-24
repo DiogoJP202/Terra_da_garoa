@@ -70,7 +70,7 @@ private:
 	/** Só vira o corpo. MoveYaw é a direção de referência do input. */
 	void TickAimStance(float MoveYaw, float DeltaTime);
 
-	void TurnTowards(float Yaw, float DeltaTime);
+	void TurnTowards(float Yaw, float DegreesPerSecond, float DeltaTime);
 
 	/** Vazio usa os valores padrão da classe, para o personagem nunca ficar parado por falta de asset. */
 	UPROPERTY(EditAnywhere, Category = "TDG")

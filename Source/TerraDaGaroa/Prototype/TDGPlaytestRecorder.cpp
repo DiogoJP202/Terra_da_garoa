@@ -2,8 +2,8 @@
 
 #include "Prototype/TDGPlaytestRecorder.h"
 
-#include "Camera/PlayerCameraManager.h"
 #include "Camera/TDGCameraDirectorComponent.h"
+#include "Camera/TDGFrame.h"
 #include "Character/TDGCharacter.h"
 #include "Combat/TDGCombatComponent.h"
 #include "Engine/World.h"
@@ -12,7 +12,6 @@
 #include "HAL/FileManager.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
-#include "Prototype/TDGFrame.h"
 #include "Prototype/TDGPrototypeController.h"
 #include "Prototype/TDGPrototypeSwitch.h"
 #include "Prototype/TDGPrototypeTarget.h"
@@ -215,10 +214,7 @@ void UTDGPlaytestRecorder::HandleAttack(const FTDGAttackResult& Result)
 
 	++Counters.Shots;
 	Counters.ShotHits += Result.bHitTarget ? 1 : 0;
-	if (const AActor* Target = Result.LockedTarget.Get())
-	{
-		Counters.ShotsOffFrame += IsInFrame(*Target) ? 0 : 1;
-	}
+	Counters.ShotsOffFrame += CastChecked<ATDGPlayerController>(GetOwner())->GetFrameView().Project(Result.End).bInside ? 0 : 1;
 	if (Result.bHitTarget && AimStart >= 0.0)
 	{
 		// Só o primeiro acerto de cada vez que a arma sobe. Os seguintes medem cadência.
@@ -237,21 +233,6 @@ void UTDGPlaytestRecorder::HandleTargetDown()
 void UTDGPlaytestRecorder::HandleTargetTouch()
 {
 	Counters.Touches += State == ETDGRunState::Running ? 1 : 0;
-}
-
-bool UTDGPlaytestRecorder::IsInFrame(const AActor& Target) const
-{
-	const APlayerController* Player = CastChecked<APlayerController>(GetOwner());
-	const APlayerCameraManager* Camera = Player->PlayerCameraManager;
-	if (!Camera)
-	{
-		return true;
-	}
-	int32 Width = 0;
-	int32 Height = 0;
-	Player->GetViewportSize(Width, Height);
-	const float AspectRatio = Width > 0 && Height > 0 ? static_cast<float>(Width) / Height : 16.f / 9.f;
-	return TDGProjectToFrame(Camera->GetCameraLocation(), Camera->GetCameraRotation(), Camera->GetFOVAngle(), AspectRatio, Target.GetTargetLocation()).bInside;
 }
 
 void UTDGPlaytestRecorder::WriteRow() const

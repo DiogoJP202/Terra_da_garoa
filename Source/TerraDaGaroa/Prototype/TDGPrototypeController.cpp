@@ -4,6 +4,7 @@
 
 #include "Character/TDGCharacter.h"
 #include "Character/TDGLocomotionComponent.h"
+#include "Combat/TDGCombatComponent.h"
 #include "EngineUtils.h"
 #include "EnhancedInputComponent.h"
 #include "GameFramework/PawnMovementComponent.h"
@@ -22,6 +23,7 @@ void ATDGPrototypeController::SetupInputComponent()
 	UEnhancedInputComponent* Input = CastChecked<UEnhancedInputComponent>(InputComponent);
 	Input->BindAction(SetupAAction, ETriggerEvent::Started, this, &ATDGPrototypeController::SetSetup, ETDGPrototypeSetup::A);
 	Input->BindAction(SetupBAction, ETriggerEvent::Started, this, &ATDGPrototypeController::SetSetup, ETDGPrototypeSetup::B);
+	Input->BindAction(ToggleLockAction, ETriggerEvent::Started, this, &ATDGPrototypeController::ToggleLockOn);
 	Input->BindAction(RestartAction, ETriggerEvent::Started, this, &ATDGPrototypeController::RestartRun);
 }
 
@@ -35,6 +37,17 @@ void ATDGPrototypeController::OnPossess(APawn* InPawn)
 void ATDGPrototypeController::SetSetup(ETDGPrototypeSetup InSetup)
 {
 	Setup = InSetup;
+	ChangeSetup();
+}
+
+void ATDGPrototypeController::SetLockOn(bool bInLockOn)
+{
+	bLockOn = bInLockOn;
+	ChangeSetup();
+}
+
+void ATDGPrototypeController::ChangeSetup()
+{
 	ApplySetup();
 
 	// Antes do primeiro passo basta trocar a opção que será medida. Depois dele, o
@@ -75,6 +88,7 @@ void ATDGPrototypeController::ApplySetup()
 	// Toda a diferença entre as opções está aqui. Nenhuma tem código próprio.
 	if (const ATDGCharacter* Body = GetPawn<ATDGCharacter>())
 	{
+		Body->GetCombat()->SetAimMode(bLockOn ? ETDGAimMode::LockOn : ETDGAimMode::Body);
 		Body->GetLocomotion()->SetScheme(Setup == ETDGPrototypeSetup::A ? ETDGMovementScheme::Tank : ETDGMovementScheme::CameraRelative);
 	}
 }

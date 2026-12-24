@@ -3,6 +3,7 @@
 #include "Camera/CameraActor.h"
 #include "Camera/TDGCameraDirectorComponent.h"
 #include "Camera/TDGCameraZone.h"
+#include "Camera/TDGFrame.h"
 #include "Combat/TDGCombatComponent.h"
 #include "Components/LocalLightComponent.h"
 #include "Engine/Level.h"
@@ -24,11 +25,15 @@ namespace TDGPrototypeMapTest
 {
 	const TCHAR* const MapPackage = TEXT("/Game/TDG/Prototypes/Camera/L_Prototype_Camera");
 
-	/** Um percurso do início ao interruptor, derrubando os cinco alvos, jogado por teclas simuladas. */
+	/** Um percurso do início ao interruptor, derrubando os cinco alvos, jogado por teclas e mouse simulados. */
 	struct FRun
 	{
 		ETDGPrototypeSetup Setup = ETDGPrototypeSetup::A;
 		FKey SetupKey;
+		bool bLockOn = false;
+
+		/** Maior desvio entre a mira e a frente do corpo, em graus. Prova que o mouse simulado teve efeito. */
+		double MouseAdjust = 0.0;
 		bool bStarted = false;
 		int32 Waypoint = 0;
 		float Elapsed = 0.f;
@@ -153,6 +158,54 @@ namespace TDGPrototypeMapTest
 		}
 	}
 
+	FString Describe(const FRun& Run)
+	{
+		return StaticEnum<ETDGPrototypeSetup>()->GetNameStringByValue(static_cast<int64>(Run.Setup)) + (Run.bLockOn ? TEXT("_trava") : TEXT("_corpo"));
+	}
+
+	/** Move o mouse como uma pessoa que corrige aos poucos o que ainda falta para o ponto. */
+	void NudgeMouse(APlayerController& Player, const FVector2D& Missing)
+	{
+		constexpr float CountsPerHalfFrame = 300.f;
+		Player.InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::MouseX, IE_Axis, static_cast<float>(Missing.X) * CountsPerHalfFrame, 1));
+		Player.InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::MouseY, IE_Axis, static_cast<float>(-Missing.Y) * CountsPerHalfFrame, 1));
+	}
+
+	/** Mira pelo corpo: teclas até o alvo ficar ao alcance do cursor, mouse para o resto. Verdadeiro com a linha no alvo. */
+	bool SteerAim(ATDGPrototypeController& Player, const ATDGCharacter& Body, FRun& Run, const AActor& Target)
+	{
+		const UTDGCombatComponent& Combat = *Body.GetCombat();
+		const FTDGFrameView View = Player.GetFrameView();
+		const FTDGFramePoint Cursor = View.Project(Combat.GetAimPoint());
+		const FTDGFramePoint Goal = View.Project(FVector(Target.GetActorLocation().X, Target.GetActorLocation().Y, Combat.GetWeaponLocation().Z));
+		const bool bCanUseMouse = Cursor.bInside && Goal.bInside;
+
+		const float TargetYaw = (Target.GetActorLocation() - Body.GetActorLocation()).Rotation().Yaw;
+		const float Error = FMath::FindDeltaAngleDegrees(static_cast<float>(Body.GetActorRotation().Yaw), TargetYaw);
+		if (FMath::Abs(Error) > (bCanUseMouse ? 8.f : 2.f))
+		{
+			if (Run.Setup == ETDGPrototypeSetup::A)
+			{
+				HoldOnly(Player, Run, { Error > 0.f ? EKeys::D : EKeys::A });
+			}
+			else
+			{
+				// Aperta a direção logo depois do alvo e solta quando a mira passa por ele.
+				const float Beyond = TargetYaw + (Error > 0.f ? 22.f : -22.f);
+				HoldOnly(Player, Run, ChooseKeys(Run.Setup, Beyond, Body.GetActorRotation().Yaw, Player.GetCameraDirector()->GetViewYaw()));
+			}
+			return false;
+		}
+		HoldOnly(Player, Run, {});
+		if (bCanUseMouse)
+		{
+			NudgeMouse(Player, Goal.Position - Cursor.Position);
+			const double AimYaw = (Combat.GetAimPoint() - Combat.GetWeaponLocation()).Rotation().Yaw;
+			Run.MouseAdjust = FMath::Max(Run.MouseAdjust, FMath::Abs(FMath::FindDeltaAngleDegrees(Body.GetActorRotation().Yaw, AimYaw)));
+		}
+		return Combat.PreviewShot().bHitTarget;
+	}
+
 	/** Um quadro de ataque ao alvo. Verdadeiro quando ele cai. */
 	bool AttackTarget(ATDGPrototypeController& Player, const ATDGCharacter& Body, FRun& Run, const FPoint& Point, bool bTakeShots)
 	{
@@ -176,21 +229,26 @@ namespace TDGPrototypeMapTest
 			HoldOnly(Player, Run, Keys);
 			return false;
 		}
-		HoldOnly(Player, Run, {});
 
 		if (Point.bKnife)
 		{
+			HoldOnly(Player, Run, {});
 			Tap(Player, Run, EKeys::LeftMouseButton);
 			return false;
 		}
 
+		if (!Run.bAimHeld)
+		{
+			HoldOnly(Player, Run, {});
+		}
 		HoldAim(Player, Run, true);
-		if (!Body.GetCombat()->IsWeaponReady())
+		const bool bOnTarget = Run.bLockOn || SteerAim(Player, Body, Run, *Target);
+		if (!Body.GetCombat()->IsWeaponReady() || !bOnTarget)
 		{
 			Run.SinceReady = 0.f;
 			return false;
 		}
-		if (!Body.GetCombat()->GetLockedTarget())
+		if (Run.bLockOn && !Body.GetCombat()->GetLockedTarget())
 		{
 			// O alvo travado caiu e outro continua de pé: baixa a arma e ergue de novo.
 			HoldAim(Player, Run, false);
@@ -206,7 +264,7 @@ namespace TDGPrototypeMapTest
 			Run.ShotOf = Point.Target;
 			Run.SinceReady = 0.f;
 			FScreenshotRequest::RequestScreenshot(FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("Shots") /
-				FString::Printf(TEXT("mira_%s_%s.png"), *StaticEnum<ETDGPrototypeSetup>()->GetNameStringByValue(static_cast<int64>(Run.Setup)), Point.Target)), true, false);
+				FString::Printf(TEXT("mira_%s_%s.png"), *Describe(Run), Point.Target)), true, false);
 			return false;
 		}
 		Tap(Player, Run, EKeys::LeftMouseButton);
@@ -302,7 +360,7 @@ bool FTDGPlayRouteCommand::Update()
 		return true;
 	}
 	FRun& Run = Runs[0];
-	const FString Name = StaticEnum<ETDGPrototypeSetup>()->GetNameStringByValue(static_cast<int64>(Run.Setup));
+	const FString Name = Describe(Run);
 
 	UWorld* World = AutomationCommon::GetAnyGameWorld();
 	ATDGPrototypeController* Player = World ? Cast<ATDGPrototypeController>(World->GetFirstPlayerController()) : nullptr;
@@ -341,6 +399,12 @@ bool FTDGPlayRouteCommand::Update()
 		// como outro toque.
 		SendKey(*Player, Run.TappedKey, IE_Released);
 		Run.TappedKey = FKey();
+		return false;
+	}
+
+	if (Player->IsLockOn() != Run.bLockOn)
+	{
+		Tap(*Player, Run, EKeys::T);
 		return false;
 	}
 
@@ -412,8 +476,9 @@ bool FTDGPlayRouteCommand::Update()
 	Test->TestTrue(Name + TEXT(": e o disparo no alvo que a câmera não mostrava"), Counters.ShotsOffFrame >= 1);
 	Test->AddInfo(FString::Printf(TEXT("%s: %d disparos, %d acertos, %d facadas, %d fora do quadro, %d toques, %.0f ms até o acerto"), *Name, Counters.Shots, Counters.ShotHits,
 		Counters.Stabs, Counters.ShotsOffFrame, Counters.Touches, Counters.AimsWithHit > 0 ? Counters.AimToHitSeconds * 1000.0 / Counters.AimsWithHit : 0.0));
-	Test->TestTrue(Name + TEXT(": a opção certa foi jogada até o fim"), Player->GetSetup() == Run.Setup);
-	Test->AddInfo(FString::Printf(TEXT("%s: percurso concluído em %.1f s"), *Name, Player->GetRecorder()->GetElapsedSeconds()));
+	Test->TestTrue(Name + TEXT(": a opção certa foi jogada até o fim"), Player->GetSetup() == Run.Setup && Player->IsLockOn() == Run.bLockOn);
+	Test->TestTrue(Name + TEXT(": o mouse ajustou a mira, e só na mira pelo corpo"), (Run.MouseAdjust > 2.0) == !Run.bLockOn);
+	Test->AddInfo(FString::Printf(TEXT("%s: percurso concluído em %.1f s, ajuste do mouse de até %.1f°"), *Name, Player->GetRecorder()->GetElapsedSeconds(), Run.MouseAdjust));
 	Runs.RemoveAt(0);
 	return false;
 }
@@ -423,11 +488,16 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGRouteTest, "TerraDaGaroa.Prototype.SameRout
 bool FTDGRouteTest::RunTest(const FString& Parameters)
 {
 	TArray<TDGPrototypeMapTest::FRun> Runs;
-	Runs.AddDefaulted(2);
-	Runs[0].Setup = ETDGPrototypeSetup::A;
-	Runs[0].SetupKey = EKeys::One;
-	Runs[1].Setup = ETDGPrototypeSetup::B;
-	Runs[1].SetupKey = EKeys::Two;
+	for (const bool bLockOn : { false, true })
+	{
+		for (const ETDGPrototypeSetup Setup : { ETDGPrototypeSetup::A, ETDGPrototypeSetup::B })
+		{
+			TDGPrototypeMapTest::FRun& Run = Runs.AddDefaulted_GetRef();
+			Run.Setup = Setup;
+			Run.SetupKey = Setup == ETDGPrototypeSetup::A ? EKeys::One : EKeys::Two;
+			Run.bLockOn = bLockOn;
+		}
+	}
 
 	AutomationOpenMap(TDGPrototypeMapTest::MapPackage);
 	ADD_LATENT_AUTOMATION_COMMAND(FTDGPlayRouteCommand(this, Runs));
