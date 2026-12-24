@@ -1,6 +1,6 @@
 # Sistemas de gameplay
 
-Atualize a coluna de estado no mesmo commit que mudar o sistema. Os sistemas da Fase 1 são protótipo: passam nos testes, mas ainda não foram avaliados por jogadores.
+Atualize a coluna de estado no mesmo commit que mudar o sistema. Os sistemas das fases 1 e 2b são protótipo: passam nos testes, mas ainda não foram avaliados por jogadores.
 
 Estados: `Implementado e validado`, `Implementado e não validado`, `Planejado`, `Bloqueado`, `Aguardando decisão`.
 
@@ -11,7 +11,7 @@ Estados: `Implementado e validado`, `Implementado e não validado`, `Planejado`,
 | Câmera de terceira pessoa | Implementado, aguardando playtest | 1 | Movimentação |
 | Interação de teste | Implementado, aguardando playtest | 1 | Movimentação |
 | Interação unificada | Bloqueado | 2 | Especificação de um puzzle |
-| Mira e ataque de teste | Planejado | 2b | Câmera |
+| Mira e ataque de teste | Implementado, aguardando playtest | 2b | Câmera |
 | Inventário e recursos | Aguardando decisão | 4 | Mecânica central, regras de cura e recarga |
 | Persistência (save) | Planejado | 4 | IDs estáveis nos objetos |
 | Combate | Aguardando decisão | 5 | Perspectiva definitiva |
@@ -51,6 +51,35 @@ Estados: `Implementado e validado`, `Implementado e não validado`, `Planejado`,
 - [ ] Segurando o direcional durante um corte, o personagem não inverte a direção.
 - [ ] A mesma porta funciona nas três opções sem código específico de câmera.
 - [ ] Testes automatizados cobrem a escolha de zona e a conversão de direção.
+- [ ] Observações de playtest registradas em [DECISIONS.md](DECISIONS.md).
+
+## Fase 2b: mira e ataque de teste
+
+**Mapa:** o mesmo da Fase 1, com quatro alvos parados e um que avança. Os parados caem com um acerto; o que avança, com três.
+
+**Regras de mira**
+
+- Segurar a mira ergue a arma e prende os pés, nas três opções. O disparo só sai com a arma no alto.
+- Com câmera fixa, a arma trava no alvo mais próximo à frente do corpo. Alvo atrás do corpo, atrás de parede ou já caído não conta.
+- `A` e `D` passam para outro alvo daquele lado: o lado do corpo na opção A, o lado da tela na opção B. Sem alvo, o direcional vira o corpo.
+- Em terceira pessoa, a arma segue o centro da tela e a câmera se aproxima.
+- Se o alvo travado estiver fora do quadro, uma seta na borda aponta para ele.
+
+**Regras de ataque**
+
+- O golpe sai do corpo. Parede e porta fechada bloqueiam, mesmo que a câmera enxergue o alvo.
+- Sem mirar, o ataque é um golpe de faca para a frente do corpo.
+- Dano, alcance, raio e tempos ficam em `DA_Pistol` e `DA_Knife`.
+
+**Regras do alvo que avança**
+
+- Espera o jogador entrar na Sala 2, anda em linha reta, para em obstáculos e recua ao encostar. Não causa dano e não desvia: percepção e navegação são da Fase 6.
+
+**Critérios de aceite**
+
+- [ ] O mesmo alvo recebe o mesmo dano em A, B e C, sem código de combate por câmera.
+- [ ] A troca de alvo vai para o lado pedido, inclusive com a câmera de frente para o personagem.
+- [ ] Os cinco alvos podem ser derrubados nas três opções.
 - [ ] Observações de playtest registradas em [DECISIONS.md](DECISIONS.md).
 
 ## Fases seguintes

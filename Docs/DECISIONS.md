@@ -20,6 +20,7 @@ Estados: `Aceita`, `Provisória`, `Aberta`, `Substituída`.
 | [D-012](#d-012-sem-gameplay-ability-system-e-sem-gameplay-cameras) | Sem GAS e sem Gameplay Cameras | Aceita |
 | [D-013](#d-013-zona-de-câmera-com-duas-caixas) | Zona de câmera com duas caixas | Aceita |
 | [D-014](#d-014-resolução-nativa-em-telas-com-escala) | Resolução nativa em telas com escala | Aceita |
+| [D-015](#d-015-regras-do-teste-de-mira) | Regras do teste de mira | Provisória |
 
 ---
 
@@ -165,3 +166,17 @@ O quadro inteiro, com CPU, ficou entre 5,4 e 6,4 ms a 640x360 no pacote. Medir p
 - **Decisão:** `bAllowHighDPIInGameMode=True`.
 - **Justificativa:** sem isso a medição usava outra resolução sem avisar, e o alinhamento de pixels do estilo PSX ficaria errado.
 - **Consequências:** textos de interface precisam escalar com a altura da tela.
+
+## D-015: Regras do teste de mira
+
+- **Data:** 23/12/2026
+- **Problema:** comparar as três opções de câmera também em combate ([D-010](#d-010-perspectiva-e-esquema-de-controle)), sem que a diferença venha de outra coisa além da câmera e do controle.
+- **Alternativas para a mira com câmera fixa:** cursor do mouse, mais preciso, mas incapaz de acertar o que a câmera não mostra; ou as duas formas no mesmo teste, que levariam o playtest de três para cinco combinações.
+- **Decisão:**
+  - Em A e B, a arma trava sozinha no alvo mais próximo à frente do corpo. Em C, segue o centro da tela.
+  - Mirar prende os pés nas três opções.
+  - O tiro sai do corpo, e não da câmera. Tiro e faca são o mesmo ataque com números diferentes.
+  - Um dos alvos avança até o jogador, sem causar dano.
+- **Justificativa:** se só a opção C andasse mirando, o teste compararia duas regras de combate. O alvo que avança mostra se dá para mirar e fugir em cada câmera, o que um alvo parado não mostra.
+- **Consequências:** a trava acerta quase sempre, então a taxa de acerto não compara C com as outras duas. Ver [TESTING.md](TESTING.md#playtests).
+- **Estado:** provisória. Vale para o teste. As regras do combate definitivo saem do portão G1.

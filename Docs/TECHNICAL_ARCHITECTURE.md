@@ -2,7 +2,7 @@
 
 ## Estado atual
 
-**Implementado na Fase 1:** movimento, câmera por zonas, câmera de terceira pessoa e interação de teste, no mapa `L_Prototype_Camera`. Aguarda playtest: a perspectiva definitiva continua aberta ([D-010](DECISIONS.md)).
+**Implementado na Fase 1:** movimento, câmera por zonas, câmera de terceira pessoa e interação de teste, no mapa `L_Prototype_Camera`. **Na Fase 2b:** mira, disparo e faca de teste. As duas aguardam playtest: a perspectiva definitiva continua aberta ([D-010](DECISIONS.md)).
 
 Para entender o código, comece pelo [guia de leitura](CODE_GUIDE.md).
 
@@ -34,6 +34,10 @@ flowchart LR
   Dir -- OnCameraCut --> PC
   Dir --> VT[View Target]
   Dir --> Follow[ATDGFollowCamera]
+  PC -- mirar, atacar, ponto sob a mira --> Combat[UTDGCombatComponent]
+  Combat -- parar e virar o corpo --> Loco
+  Combat -- dano --> Target[Alvo: ITDGCombatTarget]
+  Combat -. OnAttack .-> HUD
   PC -- interagir --> Int[UTDGInteractionComponent]
   Int -- ITDGInteractable --> Obj[Porta ou objeto]
   HUD[ATDGPrototypeHUD] -. lê o alvo .-> Int
@@ -46,14 +50,17 @@ flowchart LR
 | `UTDGCameraDirectorComponent` | Controller | Escolhe a câmera ativa; emite `OnCameraCut` | Ler input |
 | `ATDGCameraZone` | Mapa | Volume com câmera associada e prioridade | Decidir a troca sozinho |
 | `ATDGFollowCamera` | Criada pelo diretor | Terceira pessoa com colisão de câmera | Ficar presa ao personagem |
+| `UTDGCombatComponent` | Personagem | Estados da arma, escolha de alvo, golpe e dano; avisa por `OnAttack` | Saber qual câmera está ativa |
+| `UTDGWeaponConfig` | Data Asset | Números de um ataque: dano, alcance, raio e tempos | Ter lógica |
+| `ITDGCombatTarget` | Alvos | Ainda pode ser alvo? | Receber dano: isso é `TakeDamage`, da Unreal |
 | `UTDGInteractionComponent` | Personagem | Seleciona o alvo por distância e direção do personagem | Usar o centro da tela |
 | `ITDGInteractable` | Objetos | Pode interagir? Qual texto? Execute | Conhecer o jogador concreto |
 
 O GameMode apenas define classes padrão. Regras de porta, dano ou pista nunca ficam nele.
 
-**Regras sem mundo.** `TDGMovementRules.h`, `TDGZoneSelector.h` e `TDGTargetRules.h` recebem valores e devolvem valores. Os componentes só fazem a ligação com a Unreal. Isso permite testar a regra sem abrir mapa.
+**Regras sem mundo.** `TDGMovementRules.h`, `TDGZoneSelector.h`, `TDGTargetRules.h`, `TDGAttackState.h` e `TDGAimRules.h` recebem valores e devolvem valores. Os componentes só fazem a ligação com a Unreal. Isso permite testar a regra sem abrir mapa.
 
-**Dependência proibida.** Nada fora de `Prototype/` inclui arquivos de `Prototype/`. Essa pasta será apagada.
+**Dependência proibida.** Nada fora de `Prototype/` inclui arquivos de `Prototype/`. Essa pasta será apagada. Do mesmo modo, `Combat/` não inclui nada de `Camera/` nem de `Player/` ([D-009](DECISIONS.md)).
 
 ### Por que a câmera fica no controller
 
@@ -62,6 +69,14 @@ A visão pertence ao jogador, não ao corpo. Se o personagem fosse dono da câme
 ### Por que a interação parte do personagem
 
 Com câmera fixa, o centro da tela não indica para onde o personagem olha. Selecionar por distância e direção do corpo funciona igual em A, B e C, e a mesma porta serve às três.
+
+### Como um só combate serve a três câmeras
+
+O combate não pergunta qual é a câmera. O controller, que sabe, escolhe uma de duas formas de mirar: *travar num alvo* (A e B) ou *seguir um ponto* (C). Dali em diante é tudo igual: o corpo para, vira, e o golpe sai dele.
+
+Em C há dois traçados. O primeiro parte da câmera e acha o ponto sob a mira. O segundo parte do corpo e vai até esse ponto. Sem o segundo, o tiro atravessaria a quina que a câmera enxerga por cima do ombro.
+
+A ordem em cada quadro é controller, combate, locomotion e CharacterMovement. Assim o corpo vira para o alvo no mesmo quadro em que ele foi escolhido.
 
 ## Fluxo de uma troca de câmera
 
@@ -97,8 +112,10 @@ Source/TerraDaGaroa/
 ├── Player/                    # controller e input
 ├── Character/                 # personagem e movimento
 ├── Camera/                    # zonas, diretor e terceira pessoa
-├── Interaction/               # contrato e seleção de alvo
-├── Prototype/                 # descartável: porta, HUD, playtest, medição
+├── Combat/                    # arma, estados, mira e contrato de alvo
+├── Interaction/               # contrato e seleção do objeto
+├── Targeting/                 # pontuação de alvo, usada por interação e combate
+├── Prototype/                 # descartável: porta, alvos, HUD, playtest, medição
 └── Tests/                     # testes de automação
 ```
 

@@ -17,9 +17,11 @@ O tempo do jogo avança em passos fixos de 1/60 s. O resultado não depende da v
 | `TerraDaGaroa.Locomotion.*` | Direção errada, trava do corte que não solta, tanque influenciado pela câmera |
 | `TerraDaGaroa.Camera.*` | Câmera piscando na fronteira, personagem invertendo no corte, troca de modo que perde a câmera |
 | `TerraDaGaroa.Interaction.*` | Seleção de alvo errada, interação através da parede, porta que só funciona em uma opção |
+| `TerraDaGaroa.Combat.*` | Golpe que atravessa parede ou passa do alcance, disparo antes da hora, alvo que avança sem parar ou não volta ao lugar |
+| `TerraDaGaroa.Aim.*` | Trava no alvo errado, troca para o lado errado, personagem que anda mirando, dano diferente entre opções |
 | `TerraDaGaroa.Playtest.*` | Dados de playtest incompletos ou contados em dobro |
-| `TerraDaGaroa.Prototype.MapSetup` | Zona sem câmera, porta na fronteira entre zonas e luz que perderia a sombra por excesso de vizinhas |
-| `TerraDaGaroa.Prototype.SameRouteInEverySetup` | Percurso que trava em A, B ou C. Joga o mapa inteiro com teclas simuladas |
+| `TerraDaGaroa.Prototype.MapSetup` | Alvo faltando, zona sem câmera, porta na fronteira entre zonas e luz que perderia a sombra por excesso de vizinhas |
+| `TerraDaGaroa.Prototype.SameRouteInEverySetup` | Percurso ou alvo impossível em A, B ou C. Joga o mapa inteiro e derruba os cinco alvos com teclas simuladas |
 
 ### Como escrever
 
@@ -47,15 +49,15 @@ Registre aqui o que o teste automatizado não cobre: passos, resultado esperado 
 
 ## Playtests
 
-**Protocolo da Fase 1**
+**Protocolo de movimento e mira (fases 1 e 2b)**
 
 Teclado e mouse. Convide pessoas de fora do desenvolvimento. Não explique nada além das teclas, que aparecem na tela.
 
 1. Abra o jogo de novo para cada participante. Cada abertura vira uma `sessao` nos dados.
 2. Escolha a primeira opção com `1`, `2` ou `3`, seguindo a tabela abaixo.
-3. A pessoa vai da primeira sala até o interruptor da última. O tempo conta sozinho.
+3. Diga apenas: "derrube os alvos que encontrar e use o interruptor da última sala". O tempo conta sozinho.
 4. Aperte `R` para voltar ao início, troque a opção e repita até completar as três.
-5. Faça as três perguntas: onde você se perdeu? Quando o personagem não fez o que você queria? Qual versão causou mais tensão e qual causou mais irritação?
+5. Faça as quatro perguntas: onde você se perdeu? Quando o personagem não fez o que você queria? Em que momento você não entendeu em quem estava mirando? Qual versão causou mais tensão e qual causou mais irritação?
 
 | Participante | Ordem |
 |---|---|
@@ -68,9 +70,23 @@ Teclado e mouse. Convide pessoas de fora do desenvolvimento. Não explique nada 
 
 A ordem muda porque quem repete o percurso já conhece o caminho, e a última opção sempre pareceria melhor.
 
-**Dados:** `Saved/Playtests/playtest.csv`, dentro da pasta do jogo. Cada linha é um percurso, sem nada que identifique a pessoa. `inversoes_apos_corte` é o sinal mais direto de desorientação. Ignore linhas com `concluido` igual a 0.
+**Antes do primeiro participante,** combine com a equipe o que pesa mais na escolha: tensão, conforto ou precisão. Decidir isso depois de ver os números abre espaço para escolher o critério que favorece a opção preferida.
 
-**Antes de convidar alguém,** jogue você mesmo as três opções e ajuste os valores em `DA_Locomotion`. Um controle ruim por falta de ajuste não diz nada sobre a perspectiva.
+**Dados:** `Saved/Playtests/playtest_mira.csv`, dentro da pasta do jogo. Cada linha é um percurso, sem nada que identifique a pessoa. Ignore linhas com `concluido` igual a 0. As partidas da Fase 1 ficaram em `playtest.csv`, com menos colunas.
+
+| Coluna | O que revela |
+|---|---|
+| `inversoes_apos_corte` | O sinal mais direto de desorientação |
+| `disparos`, `acertos` | Desperdício de tiros |
+| `facadas`, `facadas_certas` | Noção de distância em cada câmera |
+| `alvos_derrubados` | Se a pessoa percebeu os cinco alvos |
+| `tempo_ate_acerto_ms` | Média entre erguer a arma e o primeiro acerto. Vazio se não houve acerto |
+| `disparos_fora_do_quadro` | Tiros em alvo travado que a câmera não mostrava. Sempre 0 em C, que não trava |
+| `toques_do_alvo` | Vezes em que o alvo que avança alcançou a pessoa |
+
+**Cuidado ao comparar:** em A e B a arma trava sozinha, e quase todo tiro acerta. Em C, depende da pontaria. Por isso `acertos` não compara C com as outras duas. Para isso, use o tempo até o acerto, os toques e o que a pessoa relata. E `disparos_fora_do_quadro` só olha os limites da tela: um alvo atrás de um pilar conta como visível.
+
+**Antes de convidar alguém,** jogue você mesmo as três opções e ajuste os valores em `DA_Locomotion`, `DA_Pistol` e `DA_Knife`. Um controle ruim por falta de ajuste não diz nada sobre a perspectiva.
 
 **Relatório curto:** build testada, participantes sem dados pessoais, observações, decisão (manter, revisar ou descartar).
 
@@ -86,7 +102,7 @@ Os arquivos vão para `Saved/Benchmarks/nome/`. Meça na tomada, sem outros prog
 
 ## Imagens de cada câmera
 
-O teste do percurso também fotografa cada enquadramento com o personagem dentro. Use depois de mexer em câmera, luz ou obstáculo. Na linha de comando do `UnrealEditor.exe`, com o editor fechado:
+O teste do percurso também fotografa cada enquadramento com o personagem dentro e a mira em cada alvo (`mira_*.png`). Use depois de mexer em câmera, luz, obstáculo ou interface. Na linha de comando do `UnrealEditor.exe`, com o editor fechado:
 
 ```text
 TerraDaGaroa.uproject -game -fullscreen -ResX=1920 -ResY=1080 -TDGShots -ExecCmds="Automation RunTests TerraDaGaroa.Prototype.SameRouteInEverySetup;Quit"

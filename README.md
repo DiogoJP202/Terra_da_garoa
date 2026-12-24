@@ -2,7 +2,7 @@
 
 Survival horror autoral com estética PSX, desenvolvido como TCC de um curso de desenvolvimento de jogos. Nome provisório.
 
-**Fase atual:** pré-produção. Existe um protótipo jogável de câmera e movimentação, em geometria simples, à espera de playtest. A perspectiva do jogo ainda não foi escolhida.
+**Fase atual:** pré-produção. Existe um protótipo jogável de câmera, movimentação e mira, em geometria simples, à espera de playtest. A perspectiva do jogo ainda não foi escolhida.
 
 ## Objetivos
 
@@ -65,13 +65,15 @@ Se a Unreal estiver em um local não detectado, defina a variável de ambiente `
 
 ## Jogar o protótipo
 
-Abra o projeto e aperte Play, ou execute um pacote gerado. O percurso vai da primeira sala até o interruptor da última.
+Abra o projeto e aperte Play, ou execute um pacote gerado. O objetivo é derrubar os alvos que encontrar e usar o interruptor da última sala.
 
 | Tecla | Ação |
 |---|---|
 | `WASD` | Andar |
 | `Shift` | Correr |
 | `E` | Interagir |
+| Botão direito, segurado | Mirar. O personagem para de andar |
+| Botão esquerdo | Disparar ao mirar; golpe de faca sem mirar |
 | Mouse | Girar a câmera, só na opção C |
 | `1` `2` `3` | Trocar entre A (câmera fixa e tanque), B (câmera fixa e movimento pela tela) e C (terceira pessoa) |
 | `R` | Voltar ao início e medir de novo |

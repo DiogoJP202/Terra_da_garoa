@@ -4,7 +4,20 @@ Formato inspirado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/)
 
 ## [Não lançado]
 
-Nada ainda.
+Teste de mira da Fase 2b. Está implementado e aguarda playtest: a perspectiva continua em aberto.
+
+### Adicionado
+
+- Mira, disparo e golpe de faca, com as mesmas regras nas três opções de câmera.
+- Trava automática com câmera fixa e mira no centro da tela em terceira pessoa.
+- Quatro alvos parados e um que avança, no mapa `L_Prototype_Camera`. `R` recoloca todos.
+- Marcador do alvo na tela, com seta na borda quando ele está fora do quadro.
+- Dados de mira no registro de playtest, agora em `playtest_mira.csv`.
+
+### Alterado
+
+- O tempo do percurso conta a partir da primeira ação, e não só do primeiro passo.
+- A pontuação de alvo saiu de `Interaction/` para `Targeting/`, porque o combate também a usa.
 
 ## v0.2.0 (23/12/2026)
 

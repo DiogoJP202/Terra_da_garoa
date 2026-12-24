@@ -1,6 +1,6 @@
 # Guia de leitura do código
 
-Para quem vai manter o projeto. Leia nesta ordem: cada passo usa apenas o que veio antes. Os commits da Fase 1 trazem as mesmas peças na ordem em que foram construídas: movimento, zonas, terceira pessoa, interação e playtest.
+Para quem vai manter o projeto. Leia nesta ordem: cada passo usa apenas o que veio antes. Os commits da Fase 1 trazem as mesmas peças na ordem em que foram construídas: movimento, zonas, terceira pessoa, interação e playtest. Os da Fase 2b seguem com arma, mira, alvos e registro.
 
 ## O quadro em uma linha
 
@@ -36,6 +36,8 @@ São funções e structs que recebem valores e devolvem valores. Dá para entend
 | `Character/TDGMovementRules.h` | Que direção no mundo corresponde a esta tecla? O que acontece com ela em um corte? |
 | `Camera/TDGZoneSelector.h` | Em qual câmera o jogador deve estar? |
 | `Targeting/TDGTargetRules.h` | Quão bom é este objeto como alvo? |
+| `Combat/TDGAttackState.h` | A arma já subiu? Este clique vira um golpe agora, depois ou nunca? |
+| `Combat/TDGAimRules.h` | Qual alvo está do lado que o jogador pediu? |
 
 Leia cada uma junto com o teste correspondente em `Tests/`. Os testes descrevem o comportamento em frases.
 
@@ -66,7 +68,21 @@ Leia cada uma junto com o teste correspondente em `Tests/`. Os testes descrevem 
 
 `Interaction/TDGInteractable.h` é o contrato e `TDGInteractionComponent.cpp` escolhe o alvo. Procure por "câmera" nesses arquivos: aparece só em comentários. É isso que faz a mesma porta servir às três opções.
 
-## 6. Protótipo (descartável)
+## 6. Combate
+
+`Combat/TDGCombatComponent.cpp`. Leia nesta ordem:
+
+1. `SetAiming`: ergue a arma, prende os pés e, no modo de trava, escolhe o alvo.
+2. `TickComponent`: avança o relógio de `FTDGAttackState` e mantém o corpo virado para o alvo.
+3. O golpe: um traçado a partir do corpo, dano no que ele encontrar e o aviso `OnAttack`.
+
+Tiro e faca passam pelo mesmo caminho. O que muda é o Data Asset: a faca tem alcance curto, raio e um atraso antes do golpe.
+
+Quem liga isso à câmera é o controller, em `PlayerTick`: só na terceira pessoa ele informa o ponto sob a mira. Procure por "Camera/" nos includes de `Combat/`: não há nenhum.
+
+**Experimente:** troque `Range` de `DA_Knife` para 300 e jogue. Depois veja qual frase do teste `KnifeReach` descreve o que mudou.
+
+## 7. Protótipo (descartável)
 
 Tudo em `Prototype/` será apagado ou refeito. Nada fora dessa pasta pode incluir arquivos dela. A opção A, B ou C inteira cabe em `ATDGPrototypeController::ApplySetup`, porque é só a combinação de duas escolhas.
 
@@ -78,6 +94,9 @@ Tudo em `Prototype/` será apagado ou refeito. Nada fora dessa pasta pode inclui
 | Mudar uma tecla | Asset `IMC_Prototype` |
 | Criar uma zona de câmera | Arraste `TDGCameraZone` para o mapa, ajuste `Extent` e escolha a `Camera` |
 | Criar um objeto interativo | Classe que implemente `ITDGInteractable`. Use `TDGPrototypeSwitch` como exemplo |
+| Mudar dano, alcance ou cadência | Assets `DA_Pistol` e `DA_Knife`, sem recompilar |
+| Mudar o ângulo da trava ou o tempo de erguer a arma | Componente `Combat` em `BP_PrototypeCharacter` |
+| Mudar um alvo | Atores da pasta `Alvos` no mapa: `Max Health` e `Approach Speed` |
 | Mudar alcance ou ângulo da interação | Componente `Interaction` em `BP_PrototypeCharacter` |
 
 ## O que estudar em cada passo
@@ -89,3 +108,4 @@ Tudo em `Prototype/` será apagado ou refeito. Nada fora dessa pasta pode inclui
 | 3 | Eventos de overlap, View Target, tempo de vida de atores e `TWeakObjectPtr` |
 | 4 | Input Action, Mapping Context, Triggers e Modifiers |
 | 5 | Interfaces em C++ na Unreal, canais de colisão e line trace |
+| 6 | Máquina de estados, sweep com raio, `TakeDamage` e delegates com vários ouvintes |

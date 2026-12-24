@@ -59,9 +59,10 @@ flowchart LR
 
 - **Objetivo:** dar base para escolher a perspectiva.
 - **Depende de:** Fase 1.
-- **Entregáveis:** alvo parado, um disparo e um golpe de faca nas câmeras candidatas.
+- **Entregáveis:** alvos parados, um alvo que avança, um disparo e um golpe de faca nas câmeras candidatas. O alvo que avança não estava na proposta inicial e entrou para testar mira sob pressão ([D-015](DECISIONS.md)).
 - **Aceite:** playtest com pessoas de fora do desenvolvimento, registrado.
-- **Não implementar:** recarga, inimigos, animação final.
+- **Não implementar:** munição, recarga, dano ao jogador, inimigos com IA, animação final.
+- **Situação:** implementada, aguardando playtest.
 
 > **Portão G1: perspectiva definitiva (D-010).** Sem ela o combate não começa.
 
