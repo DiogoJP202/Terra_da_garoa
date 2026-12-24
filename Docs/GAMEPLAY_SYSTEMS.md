@@ -63,7 +63,7 @@ Estados: `Implementado e validado`, `Implementado e não validado`, `Planejado`,
 - As teclas viram o corpo, devagar: em A, `A` e `D` pelo corpo; em B, `WASD` pela tela.
 - O mouse desvia a mira em volta da frente do corpo, até 15° para os lados e 20° na altura. Além disso é preciso virar o corpo.
 - A altura só vale com o cursor sobre um alvo. Fora dele o tiro sai reto.
-- Uma linha vai da arma até onde o tiro bateria, e fica amarela sobre um alvo.
+- Um laser vermelho vai da arma até onde o tiro bateria. O cursor existe, mas não aparece na tela.
 - Um alvo que a câmera não mostra pode ser atingido virando o corpo para ele.
 
 **Trava automática (tecla `T`, só para comparação)**

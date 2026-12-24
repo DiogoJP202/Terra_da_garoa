@@ -103,8 +103,8 @@ void ATDGPlayerController::UpdateAimCursor()
 		return;
 	}
 
-	// O cursor não guarda posição própria: ele é o ponto da mira visto pela câmera.
-	// Por isso acompanha o corpo quando as teclas o viram.
+	// O cursor não é desenhado nem guarda posição própria: ele é um ponto do laser visto
+	// pela câmera. Por isso acompanha o corpo quando as teclas o viram.
 	const FTDGFrameView View = GetFrameView();
 	const FVector Weapon = Combat->GetWeaponLocation();
 	const FVector Path = Combat->GetAimPoint() - Weapon;

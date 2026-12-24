@@ -193,6 +193,7 @@ O quadro inteiro, com CPU, ficou entre 5,4 e 6,4 ms a 640x360 no pacote. Medir p
   - As teclas viram o corpo, e o mouse desvia a mira até 15° para os lados e 20° na altura. É igual em A e B.
   - A altura só vale com o cursor sobre um alvo. Fora dele o tiro sai reto.
   - O cursor acompanha o corpo quando as teclas o viram, e volta à frente cada vez que a arma sobe.
+  - Na tela aparece só o laser vermelho, da arma até onde o tiro vai bater. O cursor não é desenhado, por pedido de Diogo depois de jogar.
   - Mirando, o corpo vira a 110°/s nos dois controles.
   - Um golpe na cabeça causa o dobro do dano. Os alvos parados têm vida 2, e o que avança, 4.
   - A faca tem dois golpes, que saem ao soltar o botão: toque, rápido; segurar 0,5 s, forte e com empurrão.

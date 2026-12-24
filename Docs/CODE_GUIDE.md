@@ -75,7 +75,7 @@ Leia cada uma junto com o teste correspondente em `Tests/`. Os testes descrevem 
 2. `SetAimPoint`: recebe o ponto do mundo sob o cursor e guarda só o **desvio** em relação à frente do corpo, já limitado por `TDGAimRules::LimitAim`. Por guardar o desvio, e não o ponto, a mira acompanha o corpo quando as teclas o viram.
 3. `Attack` e `ReleaseAttack`: o tiro sai ao apertar; a facada, ao soltar, porque só então dá para saber se foi um toque ou uma carga.
 4. `TickComponent`: avança o relógio de `FTDGAttackState`, conta a carga e, na trava, mantém o corpo virado para o alvo.
-5. `Strike` e `TraceAttack`: um traçado a partir do corpo, dano no que ele encontrar e o aviso `OnAttack`. A linha de mira usa o mesmo `TraceAttack`, então nunca mostra uma coisa e faz outra.
+5. `Strike` e `TraceAttack`: um traçado a partir do corpo, dano no que ele encontrar e o aviso `OnAttack`. O laser usa o mesmo `TraceAttack`, então nunca mostra uma coisa e faz outra.
 
 Tiro e facadas passam pelo mesmo caminho. O que muda é o Data Asset: as facadas têm alcance curto, raio e um atraso antes do golpe, e a forte tem carga e empurrão.
 

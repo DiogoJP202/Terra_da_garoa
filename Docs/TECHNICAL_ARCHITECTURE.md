@@ -75,7 +75,7 @@ A base da mira é a frente do **corpo**. O cursor só a desvia, e quem entende d
 2. Entrega esse ponto do mundo ao combate, por `SetAimPoint`.
 3. O combate o limita ao cone em volta da frente do corpo e guarda o desvio.
 
-O cursor não tem posição própria. Ele é o ponto da mira visto pela câmera, então acompanha o corpo quando as teclas o viram e nunca fica esquecido atrás do personagem.
+O cursor não aparece na tela nem tem posição própria. Ele é um ponto do laser visto pela câmera, então acompanha o corpo quando as teclas o viram e nunca fica esquecido atrás do personagem.
 
 Na trava automática a câmera nem entra na conta. Quando o jogador pede outro alvo, o lado pedido vem do locomotion como uma direção no mundo: ele já converteu o direcional, pelo corpo em A ou pela tela em B. O golpe sai do corpo e para no primeiro obstáculo.
 

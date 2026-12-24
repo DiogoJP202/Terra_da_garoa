@@ -76,7 +76,7 @@ void ATDGPrototypeHUD::DrawAim(const ATDGPrototypeController& Player, const ATDG
 	const UTDGCombatComponent& Combat = *Body.GetCombat();
 	if (Combat.GetAimMode() == ETDGAimMode::Body)
 	{
-		DrawAimLine(Player, Combat, Combat.IsWeaponReady());
+		DrawLaser(Player, Combat, Combat.IsWeaponReady());
 	}
 	else if (const AActor* Target = Combat.GetLockedTarget())
 	{
@@ -98,7 +98,7 @@ void ATDGPrototypeHUD::DrawCharge(const ATDGPrototypeController& Player, const A
 	DrawRect(Charge < 1.f ? RaisingColor : ReadyColor, X, Y, Size.X * Charge, Size.Y);
 }
 
-void ATDGPrototypeHUD::DrawAimLine(const ATDGPrototypeController& Player, const UTDGCombatComponent& Combat, bool bReady)
+void ATDGPrototypeHUD::DrawLaser(const ATDGPrototypeController& Player, const UTDGCombatComponent& Combat, bool bReady)
 {
 	const FTDGFrameView View = Player.GetFrameView();
 	const FVector2D Size(Canvas->SizeX, Canvas->SizeY);
@@ -106,7 +106,7 @@ void ATDGPrototypeHUD::DrawAimLine(const ATDGPrototypeController& Player, const 
 	const auto ToScreen = [&Size](const FTDGFramePoint& Point) { return (Point.Position + FVector2D(1, 1)) * 0.5 * Size; };
 
 	const FTDGAttackResult Shot = Combat.PreviewShot();
-	const FLinearColor Color = !bReady ? RaisingColor : (Shot.bHitTarget ? ReadyColor : FLinearColor(0.75f, 0.85f, 0.9f));
+	const FLinearColor Color = bReady ? FLinearColor(1.f, 0.02f, 0.02f) : FLinearColor(0.3f, 0.f, 0.f); // Apagado enquanto a arma sobe.
 
 	// Começa à frente do corpo, para não cobri-lo.
 	const FVector Path = Shot.End - Shot.Start;
@@ -136,31 +136,12 @@ void ATDGPrototypeHUD::DrawAimLine(const ATDGPrototypeController& Player, const 
 		}
 		const FVector2D A = ToScreen(From);
 		const FVector2D B = ToScreen(View.Project(FMath::Lerp(Start, Shot.End, Visible)));
-		DrawLine(A.X, A.Y, B.X, B.Y, Color, 2.5f * Scale);
+		DrawLine(A.X, A.Y, B.X, B.Y, Color, 3.f * Scale);
 		if (Visible == 1.0)
 		{
 			const float Half = 5.f * Scale;
 			DrawRect(Color, B.X - Half, B.Y - Half, Half * 2.f, Half * 2.f);
 		}
-	}
-
-	const FTDGFramePoint Cursor = View.Project(Combat.GetAimPoint());
-	if (Cursor.bInside)
-	{
-		// Uma cruz vazada no meio, para não tapar o alvo. O contorno escuro a separa de
-		// um fundo claro, como a cabeça dele.
-		const FVector2D At = ToScreen(Cursor);
-		const auto DrawCross = [&](const FLinearColor& CrossColor, double Border)
-		{
-			for (const FVector2D& Side : { FVector2D(1, 0), FVector2D(-1, 0), FVector2D(0, 1), FVector2D(0, -1) })
-			{
-				const FVector2D Inner = At + Side * (9.0 - Border) * Scale;
-				const FVector2D Outer = At + Side * (24.0 + Border) * Scale;
-				DrawLine(Inner.X, Inner.Y, Outer.X, Outer.Y, CrossColor, (4.0 + Border * 2.0) * Scale);
-			}
-		};
-		DrawCross(FLinearColor(0.f, 0.f, 0.f, 0.85f), 2.5);
-		DrawCross(Color, 0.0);
 	}
 }
 
