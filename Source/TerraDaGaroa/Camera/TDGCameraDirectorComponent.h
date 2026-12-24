@@ -47,6 +47,15 @@ public:
 	/** Direção horizontal da visão atual. É a referência do movimento relativo à câmera. */
 	float GetViewYaw() const;
 
+	/** Aproxima a câmera de terceira pessoa. As fixas não mudam ao mirar. */
+	void SetAiming(bool bAiming);
+
+	/**
+	 * O ponto do mundo sob o centro da tela. Só faz sentido em terceira pessoa: em uma
+	 * câmera fixa, o centro da tela não é para onde o jogador aponta.
+	 */
+	FVector GetAimPoint() const;
+
 	FTDGOnCameraCut OnCameraCut;
 
 protected:

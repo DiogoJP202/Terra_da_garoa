@@ -58,6 +58,7 @@ void ATDGPrototypeController::RestartRun()
 	}
 
 	Recorder->Interrupt();
+	SetAiming(false);
 	Body->GetMovementComponent()->StopMovementImmediately();
 	Body->SetActorTransform(StartTransform, false, nullptr, ETeleportType::TeleportPhysics);
 	SetControlRotation(FRotator(GetControlRotation().Pitch, StartTransform.Rotator().Yaw, 0.0));
@@ -66,6 +67,8 @@ void ATDGPrototypeController::RestartRun()
 
 void ATDGPrototypeController::ApplySetup()
 {
+	SetAiming(false); // Cada opção mira de um jeito.
+
 	// As três opções são combinações de duas escolhas independentes. Nenhuma tem
 	// código próprio de movimento ou de câmera.
 	GetCameraDirector()->SetMode(Setup == ETDGPrototypeSetup::C ? ETDGCameraMode::ThirdPerson : ETDGCameraMode::FixedZones);

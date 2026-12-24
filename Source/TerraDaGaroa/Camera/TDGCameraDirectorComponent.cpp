@@ -3,12 +3,19 @@
 #include "Camera/TDGCameraDirectorComponent.h"
 
 #include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Camera/TDGCameraZone.h"
 #include "Camera/TDGFollowCamera.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+
+namespace
+{
+	/** Além disto tudo é "longe". O alcance de verdade é o da arma. */
+	constexpr double MaxAimDistance = 5000.0;
+}
 
 UTDGCameraDirectorComponent::UTDGCameraDirectorComponent()
 {
@@ -172,6 +179,35 @@ float UTDGCameraDirectorComponent::GetViewYaw() const
 		return ActiveZone->GetCamera()->GetActorRotation().Yaw;
 	}
 	return GetPlayer()->GetControlRotation().Yaw;
+}
+
+void UTDGCameraDirectorComponent::SetAiming(bool bAiming)
+{
+	if (FollowCamera)
+	{
+		FollowCamera->SetAiming(bAiming && Mode == ETDGCameraMode::ThirdPerson);
+	}
+}
+
+FVector UTDGCameraDirectorComponent::GetAimPoint() const
+{
+	const APawn* Pawn = GetPlayer()->GetPawn();
+	if (!FollowCamera || !Pawn)
+	{
+		return FVector::ZeroVector;
+	}
+
+	const FVector Origin = FollowCamera->GetCamera()->GetComponentLocation();
+	const FVector Forward = FollowCamera->GetCamera()->GetForwardVector();
+
+	// Começa na altura do corpo. O que está entre a câmera e o personagem aparece na
+	// tela, mas ninguém quer mirar para trás.
+	const double Skip = FMath::Max(0.0, FVector::DotProduct(Pawn->GetActorLocation() - Origin, Forward));
+	const FVector End = Origin + Forward * MaxAimDistance;
+
+	const FCollisionQueryParams Query(SCENE_QUERY_STAT(TDGAimPoint), false, Pawn);
+	FHitResult Hit;
+	return GetWorld()->LineTraceSingleByChannel(Hit, Origin + Forward * Skip, End, ECC_Visibility, Query) ? Hit.ImpactPoint : End;
 }
 
 APlayerController* UTDGCameraDirectorComponent::GetPlayer() const

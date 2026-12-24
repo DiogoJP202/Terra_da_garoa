@@ -16,7 +16,7 @@ ATDGFollowCamera::ATDGFollowCamera()
 
 	Arm = CreateDefaultSubobject<USpringArmComponent>(TEXT("Arm"));
 	SetRootComponent(Arm);
-	Arm->TargetArmLength = 240.f;
+	Arm->TargetArmLength = NormalArmLength;
 	Arm->SocketOffset = FVector(0.0, 45.0, 10.0);
 
 	// Presa ao corpo só na posição. Se herdasse a rotação, a câmera giraria junto
@@ -28,12 +28,15 @@ ATDGFollowCamera::ATDGFollowCamera()
 
 	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
 	Camera->SetupAttachment(Arm, USpringArmComponent::SocketName);
-	Camera->SetFieldOfView(80.f);
+	Camera->SetFieldOfView(NormalFieldOfView);
 }
 
 void ATDGFollowCamera::Follow(APawn* Target)
 {
 	SetActorTickEnabled(Target != nullptr);
+	bAiming = false;
+	Arm->TargetArmLength = NormalArmLength;
+	Camera->SetFieldOfView(NormalFieldOfView);
 	if (Target)
 	{
 		AttachToActor(Target, FAttachmentTransformRules::KeepRelativeTransform);
@@ -49,6 +52,9 @@ void ATDGFollowCamera::Follow(APawn* Target)
 void ATDGFollowCamera::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+
+	Arm->TargetArmLength = FMath::FInterpTo(Arm->TargetArmLength, bAiming ? AimArmLength : NormalArmLength, DeltaSeconds, ZoomSpeed);
+	Camera->SetFieldOfView(FMath::FInterpTo(Camera->FieldOfView, bAiming ? AimFieldOfView : NormalFieldOfView, DeltaSeconds, ZoomSpeed));
 
 	// O USpringArmComponent só faria isto sozinho se o dono dele fosse um Pawn.
 	if (const APlayerController* Player = GetOwner<APlayerController>())

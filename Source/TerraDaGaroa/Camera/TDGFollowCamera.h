@@ -24,6 +24,11 @@ public:
 	/** Passa a seguir o corpo. Nulo desliga a câmera. */
 	void Follow(APawn* Target);
 
+	/** Aproxima a câmera enquanto o jogador mira. */
+	void SetAiming(bool bInAiming) { bAiming = bInAiming; }
+
+	const UCameraComponent* GetCamera() const { return Camera; }
+
 	float GetMinPitch() const { return MinPitch; }
 	float GetMaxPitch() const { return MaxPitch; }
 	float GetInitialPitch() const { return InitialPitch; }
@@ -49,4 +54,22 @@ private:
 
 	UPROPERTY(EditDefaultsOnly, Category = "TDG", meta = (Units = "deg"))
 	float InitialPitch = -12.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "TDG|Distância", meta = (Units = "cm"))
+	float NormalArmLength = 240.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "TDG|Distância", meta = (Units = "cm"))
+	float AimArmLength = 130.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "TDG|Distância", meta = (Units = "deg"))
+	float NormalFieldOfView = 80.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "TDG|Distância", meta = (Units = "deg"))
+	float AimFieldOfView = 60.f;
+
+	/** Maior é mais rápido. */
+	UPROPERTY(EditDefaultsOnly, Category = "TDG|Distância", meta = (ClampMin = "0"))
+	float ZoomSpeed = 12.f;
+
+	bool bAiming = false;
 };

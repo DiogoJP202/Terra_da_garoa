@@ -44,6 +44,20 @@ public:
 	/** Avisa que a câmera cortou, para o personagem não inverter a direção. */
 	void HandleCameraCut(float PreviousYaw);
 
+	/** Postura de mira: os pés ficam parados e o input só vira o corpo. */
+	void SetAimStance(bool bInAimStance);
+
+	/** Na postura de mira, vira o corpo para este ângulo em vez de seguir o input. Vazio devolve o controle ao input. */
+	void SetFacingYaw(const TOptional<float>& InFacingYaw) { FacingYaw = InFacingYaw; }
+
+	const FVector2D& GetMoveInput() const { return MoveInput; }
+
+	/**
+	 * Para que lado do mundo o input aponta agora. No tanque só há esquerda e direita
+	 * do corpo; no relativo, é o lado da tela. Zero se não houver input.
+	 */
+	FVector GetWantedDirection() const;
+
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
 protected:
@@ -52,6 +66,11 @@ protected:
 private:
 	const UTDGLocomotionConfig& GetConfig() const;
 	void ApplyConfig();
+
+	/** Só vira o corpo. MoveYaw é a direção de referência do input. */
+	void TickAimStance(float MoveYaw, float DeltaTime);
+
+	void TurnTowards(float Yaw, float DeltaTime);
 
 	/** Vazio usa os valores padrão da classe, para o personagem nunca ficar parado por falta de asset. */
 	UPROPERTY(EditAnywhere, Category = "TDG")
@@ -67,4 +86,6 @@ private:
 	FVector2D MoveInput = FVector2D::ZeroVector;
 	float ViewYaw = 0.f;
 	bool bRunning = false;
+	bool bAimStance = false;
+	TOptional<float> FacingYaw;
 };

@@ -48,15 +48,36 @@ void UTDGLocomotionComponent::HandleCameraCut(float PreviousYaw)
 	}
 }
 
+void UTDGLocomotionComponent::SetAimStance(bool bInAimStance)
+{
+	bAimStance = bInAimStance;
+	FacingYaw.Reset();
+}
+
+FVector UTDGLocomotionComponent::GetWantedDirection() const
+{
+	return Scheme == ETDGMovementScheme::Tank
+		? GetOwner()->GetActorRightVector() * MoveInput.X
+		: TDGMovementRules::ToWorldDirection(MoveInput, ViewYaw);
+}
+
 void UTDGLocomotionComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 
 	const UTDGLocomotionConfig& Settings = GetConfig();
 	const bool bTank = Scheme == ETDGMovementScheme::Tank;
-	const bool bTankBackward = bTank && MoveInput.Y < 0.0;
+
+	// Resolvido também na postura de mira, para a trava do corte soltar quando deve.
+	const float MoveYaw = bTank ? 0.f : CutLatch.Resolve(MoveInput, ViewYaw, Settings.CutReleaseAngle);
+	if (bAimStance)
+	{
+		TickAimStance(MoveYaw, DeltaTime);
+		return;
+	}
 
 	// Correr de costas não existe: para trás vale sempre a velocidade de caminhada.
+	const bool bTankBackward = bTank && MoveInput.Y < 0.0;
 	Character->GetCharacterMovement()->MaxWalkSpeed = bRunning && !bTankBackward ? Settings.RunSpeed : Settings.WalkSpeed;
 
 	if (bTank)
@@ -66,9 +87,30 @@ void UTDGLocomotionComponent::TickComponent(float DeltaTime, ELevelTick TickType
 	}
 	else
 	{
-		const float Yaw = CutLatch.Resolve(MoveInput, ViewYaw, Settings.CutReleaseAngle);
-		Character->AddMovementInput(TDGMovementRules::ToWorldDirection(MoveInput, Yaw));
+		Character->AddMovementInput(TDGMovementRules::ToWorldDirection(MoveInput, MoveYaw));
 	}
+}
+
+void UTDGLocomotionComponent::TickAimStance(float MoveYaw, float DeltaTime)
+{
+	if (FacingYaw.IsSet())
+	{
+		TurnTowards(FacingYaw.GetValue(), DeltaTime);
+	}
+	else if (Scheme == ETDGMovementScheme::Tank)
+	{
+		Character->AddActorWorldRotation(FRotator(0.0, MoveInput.X * GetConfig().TankTurnRate * DeltaTime, 0.0));
+	}
+	else if (!MoveInput.IsNearlyZero())
+	{
+		TurnTowards(TDGMovementRules::ToWorldDirection(MoveInput, MoveYaw).Rotation().Yaw, DeltaTime);
+	}
+}
+
+void UTDGLocomotionComponent::TurnTowards(float Yaw, float DeltaTime)
+{
+	const FRotator Current(0.0, Character->GetActorRotation().Yaw, 0.0);
+	Character->SetActorRotation(FMath::RInterpConstantTo(Current, FRotator(0.0, Yaw, 0.0), DeltaTime, GetConfig().TurnRate));
 }
 
 const UTDGLocomotionConfig& UTDGLocomotionComponent::GetConfig() const
