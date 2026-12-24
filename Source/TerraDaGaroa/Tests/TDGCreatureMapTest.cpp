@@ -13,6 +13,7 @@
 #include "Sound/TDGPortalComponent.h"
 #include "Sound/TDGRoomVolume.h"
 #include "Sound/TDGSoundSubsystem.h"
+#include "Tests/TDGCreatureStage.h"
 #include "Tests/TDGKeyboardPlayer.h"
 #include "UnrealClient.h"
 
@@ -20,20 +21,6 @@
 
 namespace TDGCreatureMapTest
 {
-	const TCHAR* const MapPackage = TEXT("/Game/TDG/Prototypes/Creature/L_Prototype_Creature");
-
-	ATDGPrototypeOpening* FindOpening(const UWorld& World, const FString& Label)
-	{
-		for (TActorIterator<ATDGPrototypeOpening> It(&World); It; ++It)
-		{
-			if (It->GetActorNameOrLabel() == Label)
-			{
-				return *It;
-			}
-		}
-		return nullptr;
-	}
-
 	struct FStop
 	{
 		FVector2D Location;
@@ -153,7 +140,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGCreatureMapTest, "TerraDaGaroa.Creature.Map
 
 bool FTDGCreatureMapTest::RunTest(const FString& Parameters)
 {
-	AutomationOpenMap(TDGCreatureMapTest::MapPackage);
+	TDGOpenCreatureMap();
 	ADD_LATENT_AUTOMATION_COMMAND(FTDGCheckCreatureMapCommand(this));
 	return true;
 }
@@ -172,6 +159,14 @@ bool FTDGWalkCreatureMapCommand::Update()
 	{
 		Test->AddError(TEXT("O mapa abriu sem o controller ou o personagem."));
 		return true;
+	}
+	if (Walk.Elapsed == 0.f)
+	{
+		// Aqui só o cenário está em teste. Com ela solta, o percurso acabaria antes.
+		for (TActorIterator<ATDGEnemy> It(World); It; ++It)
+		{
+			It->Destroy();
+		}
 	}
 	const float Delta = World->GetDeltaSeconds();
 	Walk.Elapsed += Delta;
@@ -223,7 +218,7 @@ bool FTDGWalkCreatureMapCommand::Update()
 		Walk.Step = EStep::Use;
 	}
 
-	ATDGPrototypeOpening* Opening = Point.Opening ? FindOpening(*World, Point.Opening) : nullptr;
+	ATDGPrototypeOpening* Opening = Point.Opening ? TDGFindOpening(*World, Point.Opening) : nullptr;
 	const AActor* Target = Opening;
 	if (Point.bDocument)
 	{
@@ -275,7 +270,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGCreatureMapRouteTest, "TerraDaGaroa.Creatur
 
 bool FTDGCreatureMapRouteTest::RunTest(const FString& Parameters)
 {
-	AutomationOpenMap(TDGCreatureMapTest::MapPackage);
+	TDGOpenCreatureMap();
 	ADD_LATENT_AUTOMATION_COMMAND(FTDGWalkCreatureMapCommand(this, TDGCreatureMapTest::FWalk()));
 	return true;
 }

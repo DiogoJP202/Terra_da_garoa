@@ -1,0 +1,447 @@
+// Terra da Garoa
+
+#include "Components/StaticMeshComponent.h"
+#include "Enemy/TDGEnemyProfile.h"
+#include "Misc/AutomationTest.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Paths.h"
+#include "Prototype/TDGPrototypeTV.h"
+#include "Tests/TDGCreatureStage.h"
+#include "UnrealClient.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+namespace TDGCreatureTest
+{
+	// Pontos livres da planta, em cm.
+	const FVector2D Reception(300, 300);
+	const FVector2D Corridor(1000, 150);
+	const FVector2D Office(1050, 650);
+	const FVector2D Service(350, 800);
+	const FVector2D Street(100, -500);
+
+	/** Atrás da porta do escritório. Do corredor, uma batida aqui chega com uns 7 m de margem: ela investiga, mas não corre. */
+	const FVector2D Behind(1300, 480);
+
+	FString Describe(ETDGEnemyState State)
+	{
+		return UEnum::GetDisplayValueAsText(State).ToString();
+	}
+
+	/** Anota cada lugar aonde ela resolve ir. */
+	struct FTrail
+	{
+		TArray<FVector> Places;
+
+		void Watch(const ATDGEnemyController& Mind)
+		{
+			const TOptional<FVector>& Place = Mind.GetDestination();
+			const bool bSearching = Mind.GetState() == ETDGEnemyState::Investigate || Mind.GetState() == ETDGEnemyState::Hunt;
+			if (bSearching && Place && (Places.IsEmpty() || !Places.Last().Equals(*Place, 1.0)))
+			{
+				Places.Add(*Place);
+			}
+		}
+	};
+
+	/** T06: procura em poucos pontos, todos no cômodo de onde veio o ruído, e desiste. */
+	struct FSearchScene : public FTDGCreatureScene
+	{
+		struct FCase
+		{
+			const TCHAR* What;
+			FVector2D Noise;
+			ETDGNoiseKind Kind;
+		};
+		const TArray<FCase> Cases = {
+			{ TEXT("Do escritório, atrás da porta"), Behind, ETDGNoiseKind::DoorSlam },
+			{ TEXT("Do próprio corredor"), FVector2D(1450, 180), ETDGNoiseKind::RunStep },
+			{ TEXT("Da rua, pela janela"), FVector2D(1300, -200), ETDGNoiseKind::DoorSlam },
+		};
+		int32 Case = -1;
+		bool bLeftPatrol = false;
+		FTrail Trail;
+
+		virtual void Start(FAutomationTestBase& Test) override
+		{
+			Stage.MovePlayer(Street);
+		}
+
+		virtual bool Tick(FAutomationTestBase& Test) override
+		{
+			if (Case < 0 || (bLeftPatrol && Stage.Mind->GetState() == ETDGEnemyState::Patrol))
+			{
+				if (Case >= 0)
+				{
+					Check(Test, Cases[Case]);
+				}
+				if (++Case == Cases.Num())
+				{
+					return true;
+				}
+				Elapsed = 0.01f;
+				bLeftPatrol = false;
+				Trail.Places.Reset();
+				Stage.CloseDoors();
+				Stage.Respawn(Corridor, Case + 1);
+				Stage.MakeNoise(Cases[Case].Kind, Cases[Case].Noise);
+			}
+			bLeftPatrol |= Stage.Mind->GetState() == ETDGEnemyState::Investigate;
+			Trail.Watch(*Stage.Mind);
+			if (Elapsed > 40.f)
+			{
+				Test.AddError(FString::Printf(TEXT("T06: %s: 40 s depois, ela ainda está em %s."), Cases[Case].What, *Describe(Stage.Mind->GetState())));
+				return true;
+			}
+			return false;
+		}
+
+		void Check(FAutomationTestBase& Test, const FCase& Played)
+		{
+			const ATDGRoomVolume* NoiseRoom = Stage.GetRoom(FVector(Played.Noise, 90.0));
+			int32 Inside = 0;
+			int32 Doorsteps = 0;
+			for (const FVector& Place : Trail.Places)
+			{
+				(Stage.GetRoom(Place) == NoiseRoom ? Inside : Doorsteps)++;
+			}
+			const bool bCanEnter = !NoiseRoom->IsOutdoors();
+			Test.TestEqual(FString::Printf(TEXT("T06: %s: pontos procurados no cômodo"), Played.What), Inside, bCanEnter ? GetDefault<UTDGEnemyProfile>()->SearchPoints : 0);
+			Test.TestEqual(FString::Printf(TEXT("T06: %s: paradas antes da abertura"), Played.What), Doorsteps, NoiseRoom == Stage.GetRoom(FVector(Corridor, 90.0)) ? 0 : 1);
+		}
+	};
+
+	/** T07: a mesma semente e o mesmo ruído, com o jogador em lugares diferentes. Ela não pode notar. */
+	struct FNoCheatingScene : public FTDGCreatureScene
+	{
+		int32 Run = -1;
+		int32 Moves = 0;
+		TArray<FVector> First;
+		TArray<ETDGEnemyState> FirstStates;
+		TArray<ETDGEnemyState> States;
+		FTrail Trail;
+
+		virtual bool Tick(FAutomationTestBase& Test) override
+		{
+			constexpr float Seconds = 25.f;
+			if (Run < 0 || Elapsed > Seconds)
+			{
+				if (Run == 0)
+				{
+					First = Trail.Places;
+					FirstStates = States;
+					Test.TestTrue(FString::Printf(TEXT("T07: ela saiu para procurar (%d lugares)"), First.Num()), First.Num() >= 4);
+				}
+				else if (Run == 1)
+				{
+					Test.TestEqual(TEXT("T07: o jogador mudou de lugar quatro vezes, em silêncio"), Moves, 4);
+					Test.TestEqual(TEXT("T07: ela foi ao mesmo número de lugares"), Trail.Places.Num(), First.Num());
+					for (int32 Index = 0; Index < FMath::Min(First.Num(), Trail.Places.Num()); ++Index)
+					{
+						Test.TestTrue(FString::Printf(TEXT("T07: o %dº lugar é o mesmo"), Index + 1), First[Index].Equals(Trail.Places[Index], 1.0));
+					}
+					Test.TestTrue(TEXT("T07: e passou pelos mesmos estados"), States == FirstStates);
+					return true;
+				}
+				++Run;
+				Elapsed = 0.01f;
+				Trail.Places.Reset();
+				States.Reset();
+				Stage.CloseDoors();
+				Stage.MovePlayer(Street);
+				Stage.Respawn(Corridor, 7);
+				Stage.MakeNoise(ETDGNoiseKind::DoorSlam, Behind);
+			}
+			if (States.IsEmpty() || States.Last() != Stage.Mind->GetState())
+			{
+				States.Add(Stage.Mind->GetState());
+			}
+			Trail.Watch(*Stage.Mind);
+
+			// Longe dos braços dela, mas dentro do prédio e até no cômodo em que ela procura.
+			const TArray<TPair<float, FVector2D>> Hideouts = { { 1.f, Reception }, { 4.f, FVector2D(150, 800) }, { 9.f, FVector2D(1520, 720) }, { 16.f, FVector2D(700, 150) } };
+			if (Run == 1 && Hideouts.IsValidIndex(Moves) && Elapsed > Hideouts[Moves].Key)
+			{
+				Stage.MovePlayer(Hideouts[Moves].Value);
+				++Moves;
+			}
+			return false;
+		}
+	};
+
+	/** T09: uma TV ligada a chama uma vez. Ela não procura quem ligou, porque não sabe quem foi. */
+	struct FDistractionScene : public FTDGCreatureScene
+	{
+		int32 Turn = 0;
+		bool bArrived = false;
+		bool bTargetedTV = false;
+		int32 LaterVisits = 0;
+		ATDGPrototypeTV* TV = nullptr;
+
+		virtual void Start(FAutomationTestBase& Test) override
+		{
+			Stage.MovePlayer(Street);
+			Stage.Respawn(FVector2D(800, 150), 3);
+			TV = *TActorIterator<ATDGPrototypeTV>(Stage.World);
+			TV->Interact(nullptr);
+			Stage.Mind->OnStateChanged.AddLambda([&Test](ETDGEnemyState, ETDGEnemyState Next)
+			{
+				Test.TestFalse(TEXT("T09: ela nunca ataca"), Next == ETDGEnemyState::Attack);
+			});
+		}
+
+		virtual bool Tick(FAutomationTestBase& Test) override
+		{
+			const TOptional<FTDGEvidence>& Target = Stage.Mind->GetTarget();
+			const bool bNear = FVector::Dist2D(Stage.Creature->GetActorLocation(), TV->GetActorLocation()) < 200.0;
+			if (Turn < 2)
+			{
+				bTargetedTV |= Target && Target->Heard.Kind == ETDGNoiseKind::TV;
+				bArrived |= bNear && bTargetedTV;
+				if (bArrived && Stage.Mind->GetState() == ETDGEnemyState::Patrol)
+				{
+					Test.TestTrue(TEXT("T09: ela reconheceu a TV e foi até lá"), bTargetedTV);
+					if (++Turn == 2)
+					{
+						// Agora fica ligada, e ela não pode voltar por causa dela.
+						Elapsed = 0.01f;
+						return false;
+					}
+					TV->Interact(nullptr);
+					TV->Interact(nullptr); // Desligada e ligada de novo, chama outra vez.
+					bArrived = false;
+					bTargetedTV = false;
+					Elapsed = 0.01f;
+				}
+				else if (Elapsed > 60.f)
+				{
+					Test.AddError(FString::Printf(TEXT("T09: na %dª vez, um minuto não bastou para ela ir à TV e voltar à ronda. Estado: %s."), Turn + 1, *Describe(Stage.Mind->GetState())));
+					return true;
+				}
+				return false;
+			}
+
+			LaterVisits += Target && Target->Heard.bContinuous ? 1 : 0;
+			if (Elapsed < 45.f)
+			{
+				return false;
+			}
+			Test.TestEqual(TEXT("T09: a TV que ela já viu não a chama de novo"), LaterVisits, 0);
+			return true;
+		}
+	};
+
+	/** T17: chega a cada cômodo vizinho com as portas fechadas. Com o vão bloqueado, desiste. */
+	struct FDoorsScene : public FTDGCreatureScene
+	{
+		const TArray<TPair<FVector2D, FVector2D>> Trips = {
+			{ Reception, Corridor }, { Corridor, Reception }, { Corridor, Office }, { Office, Corridor },
+			{ Office, Service }, { Service, Office }, { Service, Reception }, { Reception, Service },
+		};
+		int32 Trip = -1;
+		float Slowest = 0.f;
+		const UTDGPortalComponent* GaveUpAt = nullptr;
+		bool bGaveUp = false;
+
+		virtual void Start(FAutomationTestBase& Test) override
+		{
+			Stage.MovePlayer(Street);
+		}
+
+		virtual bool Tick(FAutomationTestBase& Test) override
+		{
+			if (Trip == Trips.Num())
+			{
+				return TickBlocked(Test);
+			}
+			const bool bArrived = Trip >= 0 && Stage.GetRoom(Stage.Creature->GetActorLocation()) == Stage.GetRoom(FVector(Trips[Trip].Value, 90.0));
+			if (Trip >= 0 && !bArrived && Elapsed < 15.f)
+			{
+				return false;
+			}
+			if (Trip >= 0)
+			{
+				Slowest = FMath::Max(Slowest, Elapsed);
+				Test.TestTrue(FString::Printf(TEXT("T17: da %s à %s em até 15 s"), *Stage.GetRoom(FVector(Trips[Trip].Key, 90.0))->GetDisplayName().ToString(), *Stage.GetRoom(FVector(Trips[Trip].Value, 90.0))->GetDisplayName().ToString()), bArrived);
+			}
+			Elapsed = 0.01f;
+			Stage.CloseDoors();
+			if (++Trip == Trips.Num())
+			{
+				Test.AddInfo(FString::Printf(TEXT("T17: a travessia mais lenta levou %.1f s."), Slowest));
+				StartBlocked(Test);
+				return false;
+			}
+			Stage.Respawn(Trips[Trip].Key, Trip + 1);
+			Stage.MakeNoise(ETDGNoiseKind::DoorSlam, Trips[Trip].Value);
+			return false;
+		}
+
+		void StartBlocked(FAutomationTestBase& Test)
+		{
+			Test.AddExpectedMessage(TEXT("não conseguiu passar"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 0);
+			AActor* Block = Stage.World->SpawnActor<AActor>();
+			UBoxComponent* Box = NewObject<UBoxComponent>(Block);
+			Box->SetBoxExtent(FVector(45, 10, 105));
+			Box->SetCollisionProfileName(TEXT("BlockAll"));
+			Box->SetCanEverAffectNavigation(false);
+			Block->SetRootComponent(Box);
+			Box->RegisterComponent();
+			Block->SetActorLocation(FVector(1100, 315, 105));
+
+			Stage.Respawn(Corridor, 1);
+			Stage.Mind->OnGaveUp.AddLambda([this](const UTDGPortalComponent* Door) { bGaveUp = true; GaveUpAt = Door; });
+			Stage.MakeNoise(ETDGNoiseKind::DoorSlam, Office);
+		}
+
+		bool TickBlocked(FAutomationTestBase& Test)
+		{
+			if (bGaveUp && Stage.Mind->GetState() == ETDGEnemyState::Patrol)
+			{
+				Test.TestTrue(TEXT("T17: o registro diz em qual porta"), GaveUpAt == TDGFindOpening(*Stage.World, TEXT("Porta_Escritorio"))->GetPortal());
+				Test.AddInfo(FString::Printf(TEXT("T17: desistiu e voltou à ronda em %.1f s."), Elapsed));
+				return true;
+			}
+			if (Elapsed > 30.f)
+			{
+				Test.AddError(FString::Printf(TEXT("T17: com o vão bloqueado, ela não voltou à ronda em 30 s. Estado: %s."), *Describe(Stage.Mind->GetState())));
+				return true;
+			}
+			return false;
+		}
+	};
+
+	/** T27 curto: três minutos de ruídos e portas ao acaso. Ela não pode ficar parada sem motivo. */
+	struct FNeverStuckScene : public FTDGCreatureScene
+	{
+		FRandomStream Random;
+		float NextNoise = 0.f;
+		float NextDoor = 0.f;
+		float StillSince = 0.f;
+		FVector StillAt = FVector::ZeroVector;
+		float LongestStill = 0.f;
+		TSet<const ATDGRoomVolume*> Visited;
+		int32 GaveUp = 0;
+
+		explicit FNeverStuckScene(int32 Seed = 1) : Random(Seed) {}
+
+		virtual void Start(FAutomationTestBase& Test) override
+		{
+			Stage.MovePlayer(Street);
+			Stage.Respawn(Service, Random.GetInitialSeed());
+			Stage.Mind->OnGaveUp.AddLambda([this](const UTDGPortalComponent*) { ++GaveUp; });
+		}
+
+		virtual bool Tick(FAutomationTestBase& Test) override
+		{
+			if (Elapsed > NextNoise)
+			{
+				NextNoise = Elapsed + Random.FRandRange(2.f, 9.f);
+				const ETDGNoiseKind Kinds[] = { ETDGNoiseKind::Step, ETDGNoiseKind::RunStep, ETDGNoiseKind::Door, ETDGNoiseKind::DoorSlam };
+				Stage.MakeNoise(Kinds[Random.RandHelper(4)], FVector2D(Random.FRandRange(20.f, 1580.f), Random.FRandRange(-300.f, 980.f)));
+			}
+			if (Elapsed > NextDoor)
+			{
+				NextDoor = Elapsed + Random.FRandRange(3.f, 10.f);
+				TArray<ATDGPrototypeOpening*> Openings;
+				for (TActorIterator<ATDGPrototypeOpening> It(Stage.World); It; ++It)
+				{
+					Openings.Add(*It);
+				}
+				ATDGPrototypeOpening* Opening = Openings[Random.RandHelper(Openings.Num())];
+				if (Opening->CanInteract())
+				{
+					Opening->Interact(nullptr);
+				}
+			}
+
+			const FVector Location = Stage.Creature->GetActorLocation();
+			Visited.Add(Stage.GetRoom(Location));
+			const ETDGEnemyState State = Stage.Mind->GetState();
+			if (State == ETDGEnemyState::Listen || State == ETDGEnemyState::Attack || FVector::Dist2D(Location, StillAt) > 50.0)
+			{
+				StillAt = Location;
+				StillSince = Elapsed;
+			}
+			LongestStill = FMath::Max(LongestStill, Elapsed - StillSince);
+			if (LongestStill > 10.f)
+			{
+				Test.AddError(FString::Printf(TEXT("T27: aos %.0f s, ela está parada há 10 s em X=%.0f Y=%.0f, em %s."), Elapsed, Location.X, Location.Y, *Describe(State)));
+				return true;
+			}
+			if (Elapsed < 180.f)
+			{
+				return false;
+			}
+			Test.TestEqual(TEXT("T27: não desistiu de nenhum caminho livre"), GaveUp, 0);
+			Test.TestEqual(TEXT("T27: passou pelos quatro cômodos"), Visited.Num(), 4);
+			Test.AddInfo(FString::Printf(TEXT("T27: maior tempo sem sair do lugar, fora da escuta: %.1f s."), LongestStill));
+			return true;
+		}
+	};
+
+	/** Cada estado precisa de uma silhueta própria. Com -TDGShots, salva uma imagem de cada uma. */
+	struct FPosesScene : public FTDGCreatureScene
+	{
+		int32 Pose = -1;
+		TArray<FString> Seen;
+
+		virtual void Start(FAutomationTestBase& Test) override
+		{
+			Stage.MovePlayer(FVector2D(480, 120));
+			Stage.Respawn(FVector2D(330, 260), 1);
+			Stage.Mind->UnPossess();
+			Stage.Creature->SetActorRotation(FRotator(0, -95, 0)); // De três quartos para a câmera.
+		}
+
+		virtual bool Tick(FAutomationTestBase& Test) override
+		{
+			if (Elapsed < 0.5f)
+			{
+				return false;
+			}
+			Elapsed = 0.01f;
+			const UEnum* States = StaticEnum<ETDGEnemyState>();
+			if (++Pose == States->NumEnums() - 1)
+			{
+				return true;
+			}
+			Stage.Creature->ShowState(static_cast<ETDGEnemyState>(Pose));
+
+			FString Silhouette;
+			for (const UActorComponent* Component : Stage.Creature->GetComponents())
+			{
+				if (const UStaticMeshComponent* Part = Cast<UStaticMeshComponent>(Component))
+				{
+					Silhouette += Part->GetComponentTransform().ToString();
+				}
+			}
+			Test.TestFalse(FString::Printf(TEXT("%s tem uma pose só sua"), *Describe(static_cast<ETDGEnemyState>(Pose))), Seen.Contains(Silhouette));
+			Seen.Add(Silhouette);
+			if (FParse::Param(FCommandLine::Get(), TEXT("TDGShots")))
+			{
+				FScreenshotRequest::RequestScreenshot(FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("Shots") / FString::Printf(TEXT("pose_%d.png"), Pose)), false, false);
+			}
+			return false;
+		}
+	};
+}
+
+#define TDG_CREATURE_SCENE(Class, Path, Scene) \
+	IMPLEMENT_SIMPLE_AUTOMATION_TEST(Class, Path, TDGTestFlags) \
+	bool Class::RunTest(const FString& Parameters) \
+	{ \
+		TDGPlayScene<TDGCreatureTest::Scene>(*this); \
+		return true; \
+	}
+
+TDG_CREATURE_SCENE(FTDGCreatureSearchTest, "TerraDaGaroa.Creature.SearchesFewPlaces", FSearchScene)
+TDG_CREATURE_SCENE(FTDGCreatureNoCheatingTest, "TerraDaGaroa.Creature.DoesNotCheat", FNoCheatingScene)
+TDG_CREATURE_SCENE(FTDGCreatureDistractionTest, "TerraDaGaroa.Creature.FollowsDistraction", FDistractionScene)
+TDG_CREATURE_SCENE(FTDGCreatureDoorsTest, "TerraDaGaroa.Creature.OpensDoors", FDoorsScene)
+TDG_CREATURE_SCENE(FTDGCreaturePosesTest, "TerraDaGaroa.Creature.PosesAreDistinct", FPosesScene)
+TDG_CREATURE_SCENE(FTDGCreatureNeverStuckTest, "TerraDaGaroa.Creature.NeverStuck", FNeverStuckScene)
+
+#undef TDG_CREATURE_SCENE
+
+#endif // WITH_DEV_AUTOMATION_TESTS

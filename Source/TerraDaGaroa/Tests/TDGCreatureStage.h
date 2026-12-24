@@ -1,0 +1,142 @@
+// Terra da Garoa
+
+#pragma once
+
+#include "Tests/TDGTestWorld.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+#include "Enemy/TDGEnemy.h"
+#include "Enemy/TDGEnemyController.h"
+#include "EngineUtils.h"
+#include "Prototype/TDGPrototypeOpening.h"
+#include "Sound/TDGPortalComponent.h"
+#include "Sound/TDGRoomVolume.h"
+#include "Sound/TDGSoundSubsystem.h"
+
+inline const TCHAR* const TDGCreatureMapPackage = TEXT("/Game/TDG/Prototypes/Creature/L_Prototype_Creature");
+
+/** Porta ou janela pelo nome no mapa. */
+inline ATDGPrototypeOpening* TDGFindOpening(const UWorld& World, const FString& Label)
+{
+	for (TActorIterator<ATDGPrototypeOpening> It(&World); It; ++It)
+	{
+		if (It->GetActorNameOrLabel() == Label)
+		{
+			return *It;
+		}
+	}
+	return nullptr;
+}
+
+/** O mapa da criatura aberto, com o que os testes usam à mão. */
+struct FTDGCreatureStage
+{
+	UWorld* World = nullptr;
+	UTDGSoundSubsystem* Sound = nullptr;
+	ATDGPlayerController* Player = nullptr;
+	ATDGEnemy* Creature = nullptr;
+	ATDGEnemyController* Mind = nullptr;
+
+	/** Falso se o mapa não abriu como devia. */
+	bool Find()
+	{
+		World = AutomationCommon::GetAnyGameWorld();
+		if (!World)
+		{
+			return false;
+		}
+		Sound = World->GetSubsystem<UTDGSoundSubsystem>();
+		Player = Cast<ATDGPlayerController>(World->GetFirstPlayerController());
+		for (TActorIterator<ATDGEnemy> It(World); It; ++It)
+		{
+			Creature = *It;
+		}
+		Mind = Creature ? Cast<ATDGEnemyController>(Creature->GetController()) : nullptr;
+		return Sound && Player && Player->GetPawn() && Mind;
+	}
+
+	/** Uma criatura nova, sem memória, neste ponto do chão. O sorteio dela e o do som recomeçam. */
+	void Respawn(const FVector2D& Place, int32 Seed)
+	{
+		UClass* Class = Creature->GetClass();
+		Creature->Destroy();
+		Creature = World->SpawnActor<ATDGEnemy>(Class, FVector(Place, 90.0), FRotator::ZeroRotator);
+		Mind = CastChecked<ATDGEnemyController>(Creature->GetController());
+		Mind->SetSeed(Seed);
+		Sound->SetSeed(Seed);
+	}
+
+	/** Põe o jogador neste ponto do chão, sem fazer ruído. */
+	void MovePlayer(const FVector2D& Place)
+	{
+		Player->GetPawn()->SetActorLocation(FVector(Place, 90.0), false, nullptr, ETeleportType::TeleportPhysics);
+	}
+
+	void MakeNoise(ETDGNoiseKind Kind, const FVector2D& Place)
+	{
+		Sound->MakeNoise(Kind, FVector(Place, 90.0), nullptr);
+	}
+
+	/** Fecha tudo na hora. */
+	void CloseDoors()
+	{
+		for (TActorIterator<ATDGPrototypeOpening> It(World); It; ++It)
+		{
+			if (It->GetPortal()->IsOpen() && It->CanInteract())
+			{
+				It->Interact(nullptr);
+				It->Tick(10.f);
+			}
+		}
+	}
+
+	const ATDGRoomVolume* GetRoom(const FVector& Place) const
+	{
+		return Sound->GetRoomAt(Place);
+	}
+};
+
+/** Um teste que acontece quadro a quadro no mapa aberto. Devolva verdadeiro para terminar. */
+struct FTDGCreatureScene
+{
+	virtual ~FTDGCreatureScene() = default;
+	virtual void Start(FAutomationTestBase& Test) {}
+	virtual bool Tick(FAutomationTestBase& Test) = 0;
+
+	FTDGCreatureStage Stage;
+	float Elapsed = 0.f;
+};
+
+DEFINE_LATENT_AUTOMATION_COMMAND_TWO_PARAMETER(FTDGPlaySceneCommand, FAutomationTestBase*, Test, TSharedRef<FTDGCreatureScene>, Scene);
+
+inline bool FTDGPlaySceneCommand::Update()
+{
+	if (Scene->Elapsed == 0.f)
+	{
+		if (!Scene->Stage.Find())
+		{
+			Test->AddError(TEXT("O mapa abriu sem o jogador ou sem a criatura."));
+			return true;
+		}
+		Scene->Start(*Test);
+	}
+	Scene->Elapsed += Scene->Stage.World->GetDeltaSeconds();
+	return Scene->Tick(*Test);
+}
+
+/** Abre o mapa do zero. Sem isto, a Unreal reaproveitaria o que o teste anterior deixou, com portas abertas e tudo. */
+inline void TDGOpenCreatureMap()
+{
+	AutomationOpenMap(TDGCreatureMapPackage, true);
+}
+
+/** Abre o mapa da criatura e roda uma cena nele. */
+template <typename TScene>
+void TDGPlayScene(FAutomationTestBase& Test)
+{
+	TDGOpenCreatureMap();
+	ADD_LATENT_AUTOMATION_COMMAND(FTDGPlaySceneCommand(&Test, MakeShared<TScene>()));
+}
+
+#endif // WITH_DEV_AUTOMATION_TESTS

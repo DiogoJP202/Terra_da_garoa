@@ -19,6 +19,11 @@ namespace TDGDependencyTest
 		{ TEXT("Enemy"), { TEXT("Sound") } }
 	};
 
+	/** O que a pasta pode incluir ainda oferece nomes que ela não pode usar: o lugar exato de um ruído é um deles. */
+	const TMap<FString, TArray<FString>> MayNotUse = {
+		{ TEXT("Enemy"), { TEXT("OnNoise"), TEXT("OnJudged"), TEXT("GetSources"), TEXT("GetFirstPlayer"), TEXT("GetPlayerPawn"), TEXT("GetPlayerController") } }
+	};
+
 	/** Protótipo e testes podem usar tudo. */
 	bool IsFree(const FString& Folder)
 	{
@@ -83,6 +88,10 @@ bool FTDGDependencyTest::RunTest(const FString& Parameters)
 			for (const FString& Other : FindForbidden(Folder, Code, Folders))
 			{
 				AddError(FString::Printf(TEXT("T32: %s inclui a pasta %s, e não pode."), *FPaths::GetCleanFilename(File), *Other));
+			}
+			for (const FString& Name : MayNotUse.FindRef(Folder))
+			{
+				TestFalse(FString::Printf(TEXT("T32: %s usa %s, que entrega mais do que ela pode saber"), *FPaths::GetCleanFilename(File), *Name), Code.Contains(Name, ESearchCase::CaseSensitive));
 			}
 		}
 	}

@@ -81,6 +81,9 @@ struct FTDGHeardNoise
 
 	int32 OriginId = 0;
 
+	/** Continua soando, como uma TV ligada. Dá para perceber sem saber onde ela está. */
+	bool bContinuous = false;
+
 	/** Explica a decisão no painel. */
 	FTDGSoundSum Sum;
 };

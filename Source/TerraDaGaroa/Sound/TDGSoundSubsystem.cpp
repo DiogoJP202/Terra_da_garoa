@@ -112,6 +112,7 @@ void UTDGSoundSubsystem::Judge(ITDGNoiseListener& Listener, const FTDGNoise& Noi
 	FTDGHeardNoise Heard;
 	Heard.Kind = Margin >= TDGSoundRules::MarginToRecognize ? Noise.Kind : ETDGNoiseKind::Unknown;
 	Heard.OriginId = Noise.OriginId;
+	Heard.bContinuous = Sources.ContainsByPredicate([&Noise](const FTDGNoise& Source) { return Source.OriginId == Noise.OriginId; });
 	Heard.Sum = Sum;
 	if (const UTDGPortalComponent* Via = Sum.Via.Get())
 	{
