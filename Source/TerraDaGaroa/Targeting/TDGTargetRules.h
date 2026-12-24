@@ -4,12 +4,14 @@
 
 #include "CoreMinimal.h"
 
-namespace TDGInteractionRules
+namespace TDGTargetRules
 {
 	/** Valor devolvido quando o alvo está fora do alcance ou do ângulo. */
 	constexpr float NotSelectable = -1.f;
 
 	/**
+	 * Usada para escolher com o que interagir e em quem mirar.
+	 *
 	 * Pontua um alvo por distância e por quanto o corpo está virado para ele. Ganha
 	 * o maior valor. Só considera o plano do chão: um objeto no alto da parede não
 	 * deve perder pontos por isso.

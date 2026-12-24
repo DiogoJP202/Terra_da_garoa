@@ -51,7 +51,7 @@ flowchart LR
 
 O GameMode apenas define classes padrão. Regras de porta, dano ou pista nunca ficam nele.
 
-**Regras sem mundo.** `TDGMovementRules.h`, `TDGZoneSelector.h` e `TDGInteractionRules.h` recebem valores e devolvem valores. Os componentes só fazem a ligação com a Unreal. Isso permite testar a regra sem abrir mapa.
+**Regras sem mundo.** `TDGMovementRules.h`, `TDGZoneSelector.h` e `TDGTargetRules.h` recebem valores e devolvem valores. Os componentes só fazem a ligação com a Unreal. Isso permite testar a regra sem abrir mapa.
 
 **Dependência proibida.** Nada fora de `Prototype/` inclui arquivos de `Prototype/`. Essa pasta será apagada.
 

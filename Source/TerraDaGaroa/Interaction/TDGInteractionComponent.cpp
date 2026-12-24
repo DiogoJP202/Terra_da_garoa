@@ -4,7 +4,7 @@
 
 #include "Engine/World.h"
 #include "Interaction/TDGInteractable.h"
-#include "Interaction/TDGInteractionRules.h"
+#include "Targeting/TDGTargetRules.h"
 #include "TimerManager.h"
 
 UTDGInteractionComponent::UTDGInteractionComponent()
@@ -102,7 +102,7 @@ void UTDGInteractionComponent::UpdateFocus()
 	const FVector Forward = GetOwner()->GetActorForwardVector();
 
 	AActor* Best = nullptr;
-	float BestScore = TDGInteractionRules::NotSelectable;
+	float BestScore = TDGTargetRules::NotSelectable;
 	for (const TWeakObjectPtr<AActor>& Candidate : Candidates)
 	{
 		AActor* Actor = Candidate.Get();
@@ -113,7 +113,7 @@ void UTDGInteractionComponent::UpdateFocus()
 		}
 
 		const FVector Location = Interactable->GetInteractionLocation();
-		const float Score = TDGInteractionRules::Score(Origin, Forward, Location, MaxDistance, MaxAngle);
+		const float Score = TDGTargetRules::Score(Origin, Forward, Location, MaxDistance, MaxAngle);
 
 		// O traçado é a parte cara, então só acontece para quem já venceria.
 		if (Score > BestScore && IsReachable(*Actor, Location))

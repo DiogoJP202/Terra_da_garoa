@@ -35,7 +35,7 @@ São funções e structs que recebem valores e devolvem valores. Dá para entend
 |---|---|
 | `Character/TDGMovementRules.h` | Que direção no mundo corresponde a esta tecla? O que acontece com ela em um corte? |
 | `Camera/TDGZoneSelector.h` | Em qual câmera o jogador deve estar? |
-| `Interaction/TDGInteractionRules.h` | Quão bom é este objeto como alvo? |
+| `Targeting/TDGTargetRules.h` | Quão bom é este objeto como alvo? |
 
 Leia cada uma junto com o teste correspondente em `Tests/`. Os testes descrevem o comportamento em frases.
 
