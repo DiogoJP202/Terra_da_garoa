@@ -7,14 +7,19 @@
     Saved/Automation/.
 .PARAMETER Filter
     Prefixo do nome dos testes. Padrão: todos os testes do projeto.
+.PARAMETER ExtraArguments
+    Opções a mais para o editor, para os testes que aceitam ajustes.
 .EXAMPLE
     .\Scripts\Invoke-Tests.ps1
 .EXAMPLE
     .\Scripts\Invoke-Tests.ps1 -Filter TerraDaGaroa.Smoke
+.EXAMPLE
+    .\Scripts\Invoke-Tests.ps1 -Filter TDGLong.Creature.WinRate -ExtraArguments '-TDGGait=1 -TDGCount=20'
 #>
 [CmdletBinding()]
 param(
     [string]$Filter = 'TerraDaGaroa',
+    [string]$ExtraArguments,
     [int]$TimeoutSeconds = 600,
     [string]$EngineRoot
 )
@@ -35,7 +40,7 @@ $arguments = "`"$($project.UProject)`" -ExecCmds=`"Automation RunTests $Filter;Q
     '-unattended -nopause -nosplash -nosound -nullrhi ' +
     # Passo fixo de 1/60 s: o resultado não depende da velocidade do computador, e um
     # percurso de 60 s no jogo termina em poucos segundos.
-    '-UseFixedTimeStep -FPS=60'
+    "-UseFixedTimeStep -FPS=60 $ExtraArguments"
 
 Write-Host "Executando testes '$Filter'..."
 $process = Start-Process -FilePath (Join-Path $engine.Root 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe') -ArgumentList $arguments -PassThru -WindowStyle Hidden

@@ -177,6 +177,7 @@ namespace TDGCreatureTest
 		int32 Turn = 0;
 		bool bArrived = false;
 		bool bTargetedTV = false;
+		bool bLocatedTV = false;
 		int32 LaterVisits = 0;
 		ATDGPrototypeTV* TV = nullptr;
 
@@ -199,10 +200,12 @@ namespace TDGCreatureTest
 			if (Turn < 2)
 			{
 				bTargetedTV |= Target && Target->Heard.Kind == ETDGNoiseKind::TV;
+				bLocatedTV |= Target && FVector::Dist2D(Target->Heard.Place, TV->GetActorLocation()) < 150.0;
 				bArrived |= bNear && bTargetedTV;
 				if (bArrived && Stage.Mind->GetState() == ETDGEnemyState::Patrol)
 				{
 					Test.TestTrue(TEXT("T09: ela reconheceu a TV e foi até lá"), bTargetedTV);
+					Test.TestTrue(TEXT("T09: já dentro do cômodo, ouviu de onde vinha, em vez de procurar ao acaso"), bLocatedTV);
 					if (++Turn == 2)
 					{
 						// Agora fica ligada, e ela não pode voltar por causa dela.
@@ -213,6 +216,7 @@ namespace TDGCreatureTest
 					TV->Interact(nullptr); // Desligada e ligada de novo, chama outra vez.
 					bArrived = false;
 					bTargetedTV = false;
+					bLocatedTV = false;
 					Elapsed = 0.01f;
 				}
 				else if (Elapsed > 60.f)
@@ -269,8 +273,9 @@ namespace TDGCreatureTest
 				return false;
 
 			case 1:
-				Stage.MakeNoise(ETDGNoiseKind::SoftStep, Behind);
-				Test.TestTrue(TEXT("Um passo leve não a desvia"), Target && Target->Heard.Kind == ETDGNoiseKind::DoorSlam);
+				Stage.MakeNoise(ETDGNoiseKind::Step, Behind);
+				Test.TestTrue(TEXT("Ela ouve um passo atrás dela"), Stage.Mind->GetMemory().GetAll().Num() == 2);
+				Test.TestTrue(TEXT("mas, fraco assim, ele não a desvia"), Target && Target->Heard.Kind == ETDGNoiseKind::DoorSlam);
 				Stage.MakeNoise(ETDGNoiseKind::RunStep, Behind);
 				Test.TestTrue(TEXT("Alguém correndo desvia, mesmo mais baixo que a porta"), Target && Target->Heard.Kind == ETDGNoiseKind::RunStep);
 				StepEnd = Elapsed + 5.f;
@@ -292,8 +297,131 @@ namespace TDGCreatureTest
 				Test.TestTrue(TEXT("Sem ouvir mais nada, ela procura onde encostou"), Stage.Mind->GetState() == ETDGEnemyState::Investigate && Target && Target->bTouch);
 				Stage.MakeNoise(ETDGNoiseKind::RunStep, FVector2D(Stage.Creature->GetActorLocation()) + FVector2D(250, 0));
 				Test.TestTrue(TEXT("mas quem corre ao lado a faz voltar a caçar"), Stage.Mind->GetState() == ETDGEnemyState::Hunt && Target && !Target->bTouch);
+				Test.TestEqual(TEXT("e, tão perto do último grito, ela não grita de novo"), *Alerts, 2);
 				return true;
 			}
+		}
+	};
+
+	/** Quem sai do alcance durante o aviso escapa do golpe, mas não do ouvido dela. */
+	struct FMissedStrikeScene : public FTDGCreatureScene
+	{
+		TSharedRef<int32> Caught = MakeShared<int32>(0);
+		int32 Step = 0;
+		float StepEnd = 0.3f;
+
+		virtual void Start(FAutomationTestBase& Test) override
+		{
+			Stage.Respawn(FVector2D(800, 150), 1);
+			Stage.Mind->OnCaught.AddLambda([Caught = Caught](APawn&) { ++*Caught; });
+			Stage.MovePlayer(FVector2D(866, 150));
+		}
+
+		virtual bool Tick(FAutomationTestBase& Test) override
+		{
+			if (Elapsed < StepEnd)
+			{
+				return false;
+			}
+			const TOptional<FTDGEvidence>& Target = Stage.Mind->GetTarget();
+			switch (Step++)
+			{
+			case 0:
+				Test.TestTrue(TEXT("O primeiro encontrão a faz caçar"), Stage.Mind->GetState() == ETDGEnemyState::Hunt && Target && Target->bTouch);
+				Stage.MovePlayer(Street);
+				StepEnd = Elapsed + GetDefault<UTDGEnemyProfile>()->GraceSeconds + 0.1f;
+				return false;
+
+			case 1:
+				Stage.MovePlayer(FVector2D(Stage.Creature->GetActorLocation() + Stage.Creature->GetActorForwardVector() * 70.0));
+				StepEnd = Elapsed + 0.2f;
+				return false;
+
+			case 2:
+				Test.TestTrue(TEXT("O segundo a faz atacar"), Stage.Mind->GetState() == ETDGEnemyState::Attack);
+				Stage.MovePlayer(Street);
+				StepEnd = Elapsed + 0.2f;
+				return false;
+
+			case 3:
+				Stage.MakeNoise(ETDGNoiseKind::RunStep, FVector2D(Stage.Creature->GetActorLocation()) + FVector2D(500, 0));
+				Test.TestTrue(TEXT("Ainda no aviso, ela já segue quem saiu correndo"), Stage.Mind->GetState() == ETDGEnemyState::Attack && Target && Target->Heard.Kind == ETDGNoiseKind::RunStep);
+				StepEnd = Elapsed + GetDefault<UTDGEnemyProfile>()->WarningSeconds - 0.1f;
+				return false;
+
+			default:
+				Test.TestTrue(TEXT("O golpe erra, e ela corre atrás do ruído"), Stage.Mind->GetState() == ETDGEnemyState::Hunt && Target && !Target->bTouch);
+				Test.TestEqual(TEXT("Ninguém foi pego"), *Caught, 0);
+				return true;
+			}
+		}
+	};
+
+	/** A caminho de um lugar, um ruído parecido não a faz mudar de ideia. Um bem melhor, sim. */
+	struct FSteadyScene : public FTDGCreatureScene
+	{
+		virtual void Start(FAutomationTestBase& Test) override
+		{
+			Stage.MovePlayer(Street);
+			Stage.Respawn(FVector2D(1000, 150), 1);
+		}
+
+		virtual bool Tick(FAutomationTestBase& Test) override
+		{
+			if (Elapsed < 0.3f)
+			{
+				return false;
+			}
+			const auto Expect = [&](const TCHAR* What, double X)
+			{
+				const TOptional<FTDGEvidence>& Target = Stage.Mind->GetTarget();
+				Test.TestTrue(What, Target && FMath::Abs(Target->Heard.Place.X - X) < 150.0);
+			};
+			Stage.MakeNoise(ETDGNoiseKind::RunStep, FVector2D(1550, 150));
+			Test.TestTrue(TEXT("Alguém corre longe, e ela vai conferir"), Stage.Mind->GetState() == ETDGEnemyState::Investigate);
+			Expect(TEXT("no lugar de onde veio"), 1550);
+
+			Stage.MakeNoise(ETDGNoiseKind::TV, FVector2D(650, 150));
+			Expect(TEXT("Um ruído que vale até 30% mais não a tira do caminho"), 1550);
+
+			Stage.MakeNoise(ETDGNoiseKind::RunStep, FVector2D(700, 150));
+			Expect(TEXT("Um que vale bem mais, tira"), 700);
+			return true;
+		}
+	};
+
+	/** A ronda passa pelos cômodos vizinhos e nunca sai para a rua. */
+	struct FPatrolScene : public FTDGCreatureScene
+	{
+		int32 Seed = 0;
+		TSet<const ATDGRoomVolume*> Chosen;
+
+		virtual void Start(FAutomationTestBase& Test) override
+		{
+			Stage.MovePlayer(Street);
+		}
+
+		virtual bool Tick(FAutomationTestBase& Test) override
+		{
+			if (Seed > 0 && Elapsed < 0.3f)
+			{
+				return false;
+			}
+			if (Seed > 0)
+			{
+				const TOptional<FVector>& Place = Stage.Mind->GetDestination();
+				Test.TestTrue(TEXT("Na ronda, ela sempre tem aonde ir"), Place.IsSet());
+				Chosen.Add(Place ? Stage.GetRoom(*Place) : nullptr);
+			}
+			if (Seed == 20)
+			{
+				Test.TestFalse(TEXT("A rua não faz parte da ronda"), Chosen.Contains(Stage.GetRoom(FVector(Street, 90.0))));
+				Test.TestEqual(TEXT("Da recepção, ela pode ficar ali ou ir a dois cômodos vizinhos"), Chosen.Num(), 3);
+				return true;
+			}
+			Elapsed = 0.01f;
+			Stage.Respawn(Reception, ++Seed);
+			return false;
 		}
 	};
 
@@ -362,6 +490,49 @@ namespace TDGCreatureTest
 				return true;
 			}
 			return State == ETDGEnemyState::Patrol;
+		}
+	};
+
+	/** A rua é segura: encostada na porta aberta, ela não pega quem já saiu. */
+	struct FSafeStreetScene : public FTDGCreatureScene
+	{
+		const FVector2D BesideDoor = FVector2D(300, 40);
+		TSharedRef<int32> Touches = MakeShared<int32>(0);
+		bool bInside = false;
+
+		virtual void Start(FAutomationTestBase& Test) override
+		{
+			ATDGPrototypeOpening* Door = TDGFindOpening(*Stage.World, TEXT("Porta_Rua"));
+			Door->Interact(nullptr);
+			Door->Tick(10.f);
+			Begin(-65.0);
+		}
+
+		void Begin(double PlayerOffset)
+		{
+			Elapsed = 0.01f;
+			*Touches = 0;
+			Stage.Respawn(BesideDoor, 1);
+			Stage.Mind->OnTouched.AddLambda([Touches = Touches](bool) { ++*Touches; });
+			Stage.MovePlayer(BesideDoor + FVector2D(0, PlayerOffset));
+		}
+
+		virtual bool Tick(FAutomationTestBase& Test) override
+		{
+			Stage.Creature->SetActorLocation(FVector(BesideDoor, Stage.Creature->GetActorLocation().Z)); // Sem isto, a ronda a levaria embora.
+			if (Elapsed < 1.f)
+			{
+				return false;
+			}
+			if (bInside)
+			{
+				Test.TestEqual(TEXT("Do lado de dentro, à mesma distância, ela encosta"), *Touches, 1);
+				return true;
+			}
+			Test.TestEqual(TEXT("Quem já está na rua não é tocado, nem ao alcance do braço"), *Touches, 0);
+			bInside = true;
+			Begin(65.0);
+			return false;
 		}
 	};
 
@@ -646,7 +817,11 @@ TDG_CREATURE_SCENE(FTDGCreatureSearchTest, "TerraDaGaroa.Creature.SearchesFewPla
 TDG_CREATURE_SCENE(FTDGCreatureNoCheatingTest, "TerraDaGaroa.Creature.DoesNotCheat", FNoCheatingScene)
 TDG_CREATURE_SCENE(FTDGCreatureDistractionTest, "TerraDaGaroa.Creature.FollowsDistraction", FDistractionScene)
 TDG_CREATURE_SCENE(FTDGCreatureChaseTest, "TerraDaGaroa.Creature.ChasesTheLatest", FChaseScene)
+TDG_CREATURE_SCENE(FTDGCreatureMissedStrikeTest, "TerraDaGaroa.Creature.MissedStrikeFollows", FMissedStrikeScene)
+TDG_CREATURE_SCENE(FTDGCreatureSteadyTest, "TerraDaGaroa.Creature.KeepsHerMind", FSteadyScene)
+TDG_CREATURE_SCENE(FTDGCreaturePatrolTest, "TerraDaGaroa.Creature.PatrolsInside", FPatrolScene)
 TDG_CREATURE_SCENE(FTDGCreatureStreetTest, "TerraDaGaroa.Creature.ListensToTheStreet", FStreetScene)
+TDG_CREATURE_SCENE(FTDGCreatureSafeStreetTest, "TerraDaGaroa.Creature.StreetIsSafe", FSafeStreetScene)
 TDG_CREATURE_SCENE(FTDGCreatureSecondTouchTest, "TerraDaGaroa.Creature.SecondTouchCatches", FSecondTouchScene)
 TDG_CREATURE_SCENE(FTDGCreatureDoorsTest, "TerraDaGaroa.Creature.OpensDoors", FDoorsScene)
 TDG_CREATURE_SCENE(FTDGCreaturePosesTest, "TerraDaGaroa.Creature.PosesAreDistinct", FPosesScene)

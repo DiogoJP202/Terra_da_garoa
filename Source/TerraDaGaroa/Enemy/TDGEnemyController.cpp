@@ -357,12 +357,7 @@ void ATDGEnemyController::Strike()
 		return;
 	}
 
-	// Errou: corre até o que ouviu enquanto avisava. Sem nada novo, até onde encostou.
-	if (const TOptional<FTDGEvidence> Newer = Memory.FindBest(Body->GetActorLocation(), GetTime(), Target->Time))
-	{
-		Target = Newer;
-		Searched = 0;
-	}
+	// Errou. Corre até o que ouviu enquanto avisava ou, sem nada novo, até onde encostou.
 	FTDGEnemySituation Now;
 	Now.bDone = true;
 	Decide(Now);
@@ -612,12 +607,10 @@ void ATDGEnemyController::GiveUp()
 
 	if (Target)
 	{
-		Memory.Settle(*Target, GetTime());
+		CloseSearch();
 		Target.Reset();
 	}
-	ListenedAt.Reset();
 	PatrolPlace.Reset();
-	bSearching = false;
 	OnGaveUp.Broadcast(Nearest);
 	Enter(ETDGEnemyState::Listen);
 }

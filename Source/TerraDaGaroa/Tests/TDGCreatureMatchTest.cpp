@@ -294,8 +294,9 @@ namespace TDGCreatureMatchTest
 			}
 			if (bWasCaught)
 			{
-				Test.TestTrue(TEXT("A partida nova começa em até 3 s"), Match.GetGameTimeSinceCreation() - Match.GetSeconds() < 3.f);
-				return false;
+				const bool bLate = Match.GetGameTimeSinceCreation() - Match.GetSeconds() > 3.f;
+				Test.TestFalse(TEXT("A partida nova começa em até 3 s"), bLate);
+				return bLate;
 			}
 
 			// Pega o documento, abre a porta e vai atrás dela, colado.
@@ -318,6 +319,41 @@ namespace TDGCreatureMatchTest
 			else if (Match.GetSeconds() > 20.f)
 			{
 				Test.AddError(TEXT("Colado nela por 20 s, e ela não o pegou."));
+				return true;
+			}
+			return false;
+		}
+	};
+
+	/** Só o documento faz a volta à rua valer. */
+	struct FEmptyHandedSeries : public FSeries
+	{
+		int32 Frame = 0;
+
+		virtual bool Tick(FAutomationTestBase& Test, ATDGPrototypeMatch& Match, ATDGPlayerController& Player) override
+		{
+			const auto Teleport = [&Player](double Y)
+			{
+				Player.GetPawn()->SetActorLocation(FVector(300, Y, 90), false, nullptr, ETeleportType::TeleportPhysics);
+			};
+			switch (++Frame)
+			{
+			case 1:
+				Teleport(200.0);
+				break;
+			case 5:
+				Teleport(-200.0);
+				break;
+			case 10:
+				Test.TestTrue(TEXT("Entrar e sair sem o documento não acaba a partida"), Match.GetState() == ETDGMatchState::Playing);
+				TActorIterator<ATDGPrototypeDocument>(Match.GetWorld())->Interact(nullptr);
+				Teleport(200.0);
+				break;
+			case 15:
+				Teleport(-200.0);
+				break;
+			case 20:
+				Test.TestTrue(TEXT("Com ele, acaba"), Match.GetState() == ETDGMatchState::Won);
 				return true;
 			}
 			return false;
@@ -533,6 +569,7 @@ namespace TDGCreatureMatchTest
 
 TDG_MATCH_SERIES(FTDGMatchWinTest, "TerraDaGaroa.Creature.Match.CanBeWon", FWinSeries)
 TDG_MATCH_SERIES(FTDGMatchLoseTest, "TerraDaGaroa.Creature.Match.CaughtRestarts", FLoseSeries)
+TDG_MATCH_SERIES(FTDGMatchDocumentTest, "TerraDaGaroa.Creature.Match.NeedsTheDocument", FEmptyHandedSeries)
 TDG_MATCH_SERIES(FTDGMatchKeysTest, "TerraDaGaroa.Creature.Match.KeysWork", FKeysSeries)
 TDG_MATCH_SERIES(FTDGMatchSeedTest, "TerraDaGaroa.Creature.Match.SameSeedSameMatch", FSameSeedSeries)
 TDG_MATCH_SERIES(FTDGMatchScreensTest, "TDGLong.Creature.Screens", FScreensSeries)

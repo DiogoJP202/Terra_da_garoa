@@ -297,14 +297,19 @@ bool FTDGAttackWarningTest::RunTest(const FString& Parameters)
 	TestTrue(FString::Printf(TEXT("T26: o aviso mais curto dura %.2f s, e nunca menos de 0,5"), Shortest), Shortest >= 0.5);
 	TestEqual(TEXT("T26: só é pego quem ficou"), Caught, Warnings - Escaped);
 
-	// Uma parede no meio protege, mesmo de braço esticado.
-	FArena Wall(80.0);
-	Wall.SpawnBlock(FVector(40, 0, 90), FVector(4, 100, 90));
-	Caught = 0;
-	Wall.Mind->OnCaught.AddLambda([&Caught](APawn&) { ++Caught; });
-	Wall.Advance(4.f);
-	TestEqual(TEXT("T26: ela não alcança através da parede"), Caught, 0);
-	TestTrue(TEXT("T26: nem sente quem está do outro lado"), Wall.Mind->GetState() == ETDGEnemyState::Patrol || Wall.Mind->GetState() == ETDGEnemyState::Listen);
+	// Uma parede no meio protege. A folga entre os dois corpos é de 4 cm, com e sem ela.
+	for (const bool bWall : { false, true })
+	{
+		FArena Close(68.0);
+		if (bWall)
+		{
+			Close.SpawnBlock(FVector(32, 0, 90), FVector(1, 100, 90));
+		}
+		int32 Touches = 0;
+		Close.Mind->OnTouched.AddLambda([&Touches](bool) { ++Touches; });
+		Close.Advance(1.f);
+		TestEqual(bWall ? TEXT("T26: através da parede, ela não encosta") : TEXT("T26: sem parede, encosta"), Touches, bWall ? 0 : 1);
+	}
 	return true;
 }
 

@@ -101,6 +101,20 @@ bool FTDGGaitNoiseTest::RunTest(const FString& Parameters)
 	}
 	World.bKeepBreath = false;
 
+	// A distância se soma entre as paradas. Sem isso, toques curtos na tecla seriam um jeito de passar em silêncio.
+	const FVector Start = World.Body->GetActorLocation();
+	constexpr int32 Pieces = 10;
+	int32 Steps = 0;
+	for (int32 Piece = 0; Piece < Pieces; ++Piece)
+	{
+		World.Walk(ETDGGait::Walk, 0.25f);
+		World.Advance(0.5f);
+		Steps += World.Noises.Num();
+	}
+	const double Meters = FVector::Dist2D(Start, World.Body->GetActorLocation()) / 100.0;
+	TestTrue(FString::Printf(TEXT("Cada pedacinho é menor que um passo (%.2f m)"), Meters / Pieces), Meters / Pieces < 0.75);
+	TestTrue(FString::Printf(TEXT("Andar aos pedacinhos também faz barulho (%d passos em %.1f m)"), Steps, Meters), Steps >= FMath::FloorToInt32(Meters / 0.75));
+
 	World.SpawnBlock(World.Body->GetActorLocation() + FVector(60, 0, 0), FVector(20, 200, 150));
 	World.Walk(ETDGGait::Run, 1.f);
 	World.Walk(ETDGGait::Run, 2.f);
