@@ -9,16 +9,6 @@
 class UTDGLocomotionComponent;
 class UTDGWeaponConfig;
 
-/** Quem decide para onde a arma aponta. Dano, alcance e tempo são os mesmos nos dois casos. */
-UENUM(BlueprintType)
-enum class ETDGAimMode : uint8
-{
-	/** O personagem trava no alvo à frente. Para câmeras em que o centro da tela não é uma mira. */
-	LockOn,
-	/** O jogador aponta para um ponto do mundo, informado a cada quadro. */
-	FreePoint
-};
-
 /** O que aconteceu em um golpe. Serve para efeitos, interface e registro. */
 struct FTDGAttackResult
 {
@@ -43,9 +33,9 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FTDGOnAimChanged, bool /*bAiming*/);
 /**
  * Ataque do personagem: ergue a arma, dispara e golpeia com a faca.
  *
- * Um só sistema para todas as perspectivas (D-009). Não sabe qual câmera está ativa
- * e não lê teclas: recebe comandos e, na mira livre, um ponto. Para virar o corpo,
- * pede ao UTDGLocomotionComponent.
+ * Um só sistema para qualquer câmera e controle (D-009). Não sabe qual câmera está
+ * ativa e não lê teclas: recebe comandos e trava no alvo à frente do corpo. Para virar
+ * o corpo, pede ao UTDGLocomotionComponent.
  */
 UCLASS(ClassGroup = (TDG), meta = (BlueprintSpawnableComponent))
 class UTDGCombatComponent : public UActorComponent
@@ -55,19 +45,13 @@ class UTDGCombatComponent : public UActorComponent
 public:
 	UTDGCombatComponent();
 
-	/** Trocar de modo com a arma erguida a abaixa. */
-	void SetAimMode(ETDGAimMode InAimMode);
-
 	void SetAiming(bool bInAiming);
 	bool IsAiming() const { return State.IsAiming(); }
 
 	/** A arma terminou de subir. */
 	bool IsWeaponReady() const { return State.IsReady(); }
 
-	/** Na mira livre, o ponto do mundo para onde apontar. */
-	void SetAimPoint(const FVector& InAimPoint) { AimPoint = InAimPoint; }
-
-	/** Alvo travado, ou nulo. Sempre nulo na mira livre. */
+	/** Alvo travado, ou nulo. */
 	AActor* GetLockedTarget() const { return LockedTarget.Get(); }
 
 	/** Dispara com a arma erguida. Com ela baixa, golpeia com a faca. */
@@ -134,9 +118,7 @@ private:
 	TObjectPtr<UTDGLocomotionComponent> Locomotion;
 
 	FTDGAttackState State;
-	ETDGAimMode AimMode = ETDGAimMode::LockOn;
 	TWeakObjectPtr<AActor> LockedTarget;
-	FVector AimPoint = FVector::ZeroVector;
 
 	/** Input do quadro anterior, para reconhecer uma tecla nova. */
 	FVector2D LastMoveInput = FVector2D::ZeroVector;

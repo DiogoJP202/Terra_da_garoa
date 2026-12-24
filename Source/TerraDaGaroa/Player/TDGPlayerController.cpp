@@ -39,7 +39,7 @@ void ATDGPlayerController::SetupInputComponent()
 {
 	Super::SetupInputComponent();
 
-	if (!InputMapping || !MoveAction || !RunAction || !LookAction || !InteractAction || !AimAction || !AttackAction)
+	if (!InputMapping || !MoveAction || !RunAction || !InteractAction || !AimAction || !AttackAction)
 	{
 		UE_LOG(LogTDG, Error, TEXT("%s está sem assets de input. Use o Blueprint derivado, não a classe C++."), *GetName());
 		return;
@@ -52,34 +52,18 @@ void ATDGPlayerController::SetupInputComponent()
 	Input->BindAction(MoveAction, ETriggerEvent::Completed, this, &ATDGPlayerController::HandleMove);
 	Input->BindAction(RunAction, ETriggerEvent::Started, this, &ATDGPlayerController::HandleRun);
 	Input->BindAction(RunAction, ETriggerEvent::Completed, this, &ATDGPlayerController::HandleRun);
-	Input->BindAction(LookAction, ETriggerEvent::Triggered, this, &ATDGPlayerController::HandleLook);
 	Input->BindAction(InteractAction, ETriggerEvent::Started, this, &ATDGPlayerController::HandleInteract);
 	Input->BindAction(AimAction, ETriggerEvent::Started, this, &ATDGPlayerController::HandleAim);
 	Input->BindAction(AimAction, ETriggerEvent::Completed, this, &ATDGPlayerController::HandleAim);
 	Input->BindAction(AttackAction, ETriggerEvent::Started, this, &ATDGPlayerController::HandleAttack);
 }
 
-void ATDGPlayerController::PlayerTick(float DeltaTime)
-{
-	Super::PlayerTick(DeltaTime); // Lê o input deste quadro.
-
-	const ATDGCharacter* Body = GetPawn<ATDGCharacter>();
-	if (Body && Body->GetCombat()->IsAiming() && CameraDirector->GetMode() == ETDGCameraMode::ThirdPerson)
-	{
-		Body->GetCombat()->SetAimPoint(CameraDirector->GetAimPoint());
-	}
-}
-
 void ATDGPlayerController::SetAiming(bool bAiming)
 {
-	const ATDGCharacter* Body = GetPawn<ATDGCharacter>();
-	if (!Body)
+	if (const ATDGCharacter* Body = GetPawn<ATDGCharacter>())
 	{
-		return;
+		Body->GetCombat()->SetAiming(bAiming);
 	}
-	Body->GetCombat()->SetAimMode(CameraDirector->GetMode() == ETDGCameraMode::ThirdPerson ? ETDGAimMode::FreePoint : ETDGAimMode::LockOn);
-	Body->GetCombat()->SetAiming(bAiming);
-	CameraDirector->SetAiming(bAiming);
 }
 
 void ATDGPlayerController::HandleMove(const FInputActionValue& Value)
@@ -95,19 +79,6 @@ void ATDGPlayerController::HandleRun(const FInputActionValue& Value)
 	if (const ATDGCharacter* Body = GetPawn<ATDGCharacter>())
 	{
 		Body->GetLocomotion()->SetRunning(Value.Get<bool>());
-	}
-}
-
-void ATDGPlayerController::HandleLook(const FInputActionValue& Value)
-{
-	// Com câmera fixa não há o que girar.
-	if (CameraDirector->GetMode() == ETDGCameraMode::ThirdPerson)
-	{
-		const ATDGCharacter* Body = GetPawn<ATDGCharacter>();
-		const float Scale = Body && Body->GetCombat()->IsAiming() ? AimLookScale : 1.f;
-		const FVector2D Look = Value.Get<FVector2D>() * LookSensitivity * Scale;
-		AddYawInput(Look.X);
-		AddPitchInput(-Look.Y);
 	}
 }
 

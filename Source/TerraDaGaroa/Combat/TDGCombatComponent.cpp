@@ -37,15 +37,6 @@ void UTDGCombatComponent::SetWeapons(const UTDGWeaponConfig* InRanged, const UTD
 	MeleeWeapon = InMelee;
 }
 
-void UTDGCombatComponent::SetAimMode(ETDGAimMode InAimMode)
-{
-	if (AimMode != InAimMode)
-	{
-		SetAiming(false);
-		AimMode = InAimMode;
-	}
-}
-
 void UTDGCombatComponent::SetAiming(bool bInAiming)
 {
 	if (State.IsAiming() == bInAiming)
@@ -60,8 +51,7 @@ void UTDGCombatComponent::SetAiming(bool bInAiming)
 
 		// Uma tecla que já vinha pressionada é de andar, não um pedido de troca.
 		LastMoveInput = Locomotion->GetMoveInput();
-		LockedTarget = AimMode == ETDGAimMode::LockOn ? FindTargetAhead() : nullptr;
-		AimPoint = GetWeaponLocation() + GetOwner()->GetActorForwardVector() * 1000.0;
+		LockedTarget = FindTargetAhead();
 	}
 	else
 	{
@@ -107,19 +97,16 @@ void UTDGCombatComponent::TickComponent(float DeltaTime, ELevelTick TickType, FA
 
 void UTDGCombatComponent::UpdateAim()
 {
-	if (AimMode == ETDGAimMode::LockOn)
-	{
-		UpdateLock();
-	}
+	UpdateLock();
 
 	const AActor* Target = LockedTarget.Get();
-	if (AimMode == ETDGAimMode::LockOn && !Target)
+	if (!Target)
 	{
-		Locomotion->SetFacingYaw({});
+		Locomotion->SetFacingYaw({}); // Sem alvo, quem vira o corpo é o direcional.
 		return;
 	}
-	const FVector Point = Target ? Target->GetTargetLocation(GetOwner()) : AimPoint;
-	Locomotion->SetFacingYaw(static_cast<float>((Point - GetWeaponLocation()).Rotation().Yaw));
+	const FVector ToTarget = Target->GetTargetLocation(GetOwner()) - GetWeaponLocation();
+	Locomotion->SetFacingYaw(static_cast<float>(ToTarget.Rotation().Yaw));
 }
 
 void UTDGCombatComponent::UpdateLock()
@@ -259,16 +246,10 @@ FVector UTDGCombatComponent::GetWeaponLocation() const
 FVector UTDGCombatComponent::GetAttackDirection() const
 {
 	const FVector Forward = GetOwner()->GetActorForwardVector();
-	if (ActiveWeapon != RangedWeapon)
-	{
-		return Forward; // A facada sai para onde o corpo está virado, em qualquer câmera.
-	}
-
 	const AActor* Target = LockedTarget.Get();
-	if (AimMode == ETDGAimMode::LockOn && !Target)
+	if (ActiveWeapon != RangedWeapon || !Target)
 	{
-		return Forward;
+		return Forward; // A facada, e o tiro sem alvo, saem para onde o corpo está virado.
 	}
-	const FVector Point = Target ? Target->GetTargetLocation(GetOwner()) : AimPoint;
-	return (Point - GetWeaponLocation()).GetSafeNormal(UE_SMALL_NUMBER, Forward);
+	return (Target->GetTargetLocation(GetOwner()) - GetWeaponLocation()).GetSafeNormal(UE_SMALL_NUMBER, Forward);
 }

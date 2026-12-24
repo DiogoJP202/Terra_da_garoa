@@ -1,7 +1,6 @@
 // Terra da Garoa
 
 #include "Camera/CameraActor.h"
-#include "Camera/CameraComponent.h"
 #include "Camera/TDGCameraDirectorComponent.h"
 #include "Camera/TDGCameraZone.h"
 #include "Combat/TDGCombatComponent.h"
@@ -186,18 +185,12 @@ namespace TDGPrototypeMapTest
 		}
 
 		HoldAim(Player, Run, true);
-		if (Run.Setup == ETDGPrototypeSetup::C)
-		{
-			// O mouse não passa pelo simulador de teclas: gira a visão direto, como ele faria.
-			const UCameraComponent* Camera = Player.GetViewTarget()->FindComponentByClass<UCameraComponent>();
-			Player.SetControlRotation((Target->GetActorLocation() - Camera->GetComponentLocation()).Rotation());
-		}
 		if (!Body.GetCombat()->IsWeaponReady())
 		{
 			Run.SinceReady = 0.f;
 			return false;
 		}
-		if (Run.Setup != ETDGPrototypeSetup::C && !Body.GetCombat()->GetLockedTarget())
+		if (!Body.GetCombat()->GetLockedTarget())
 		{
 			// O alvo travado caiu e outro continua de pé: baixa a arma e ergue de novo.
 			HoldAim(Player, Run, false);
@@ -416,7 +409,7 @@ bool FTDGPlayRouteCommand::Update()
 	}
 	const FTDGRunCounters& Counters = Player->GetRecorder()->GetCounters();
 	Test->TestEqual(Name + TEXT(": o registro conta os cinco"), Counters.TargetsDown, 5);
-	Test->TestTrue(Name + TEXT(": e só conta disparo fora do quadro quando há trava"), Run.Setup == ETDGPrototypeSetup::C ? Counters.ShotsOffFrame == 0 : Counters.ShotsOffFrame >= 1);
+	Test->TestTrue(Name + TEXT(": e o disparo no alvo que a câmera não mostrava"), Counters.ShotsOffFrame >= 1);
 	Test->AddInfo(FString::Printf(TEXT("%s: %d disparos, %d acertos, %d facadas, %d fora do quadro, %d toques, %.0f ms até o acerto"), *Name, Counters.Shots, Counters.ShotHits,
 		Counters.Stabs, Counters.ShotsOffFrame, Counters.Touches, Counters.AimsWithHit > 0 ? Counters.AimToHitSeconds * 1000.0 / Counters.AimsWithHit : 0.0));
 	Test->TestTrue(Name + TEXT(": a opção certa foi jogada até o fim"), Player->GetSetup() == Run.Setup);
@@ -430,13 +423,11 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGRouteTest, "TerraDaGaroa.Prototype.SameRout
 bool FTDGRouteTest::RunTest(const FString& Parameters)
 {
 	TArray<TDGPrototypeMapTest::FRun> Runs;
-	Runs.AddDefaulted(3);
+	Runs.AddDefaulted(2);
 	Runs[0].Setup = ETDGPrototypeSetup::A;
 	Runs[0].SetupKey = EKeys::One;
 	Runs[1].Setup = ETDGPrototypeSetup::B;
 	Runs[1].SetupKey = EKeys::Two;
-	Runs[2].Setup = ETDGPrototypeSetup::C;
-	Runs[2].SetupKey = EKeys::Three;
 
 	AutomationOpenMap(TDGPrototypeMapTest::MapPackage);
 	ADD_LATENT_AUTOMATION_COMMAND(FTDGPlayRouteCommand(this, Runs));

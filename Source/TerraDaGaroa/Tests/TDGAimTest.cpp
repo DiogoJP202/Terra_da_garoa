@@ -1,7 +1,5 @@
 // Terra da Garoa
 
-#include "Camera/CameraComponent.h"
-#include "Camera/TDGCameraDirectorComponent.h"
 #include "Character/TDGLocomotionComponent.h"
 #include "Combat/TDGAimRules.h"
 #include "Combat/TDGCombatComponent.h"
@@ -31,18 +29,6 @@ namespace TDGAimTest
 		CastChecked<ATDGPrototypeController>(Character->GetController())->SetSetup(Setup);
 		World.Advance(0.2f);
 		return Character;
-	}
-
-	/** Em terceira pessoa, gira a visão até o ponto ficar no centro da tela. */
-	void LookAt(FTDGTestWorld& World, ATDGPrototypeController& Player, const FVector& Point)
-	{
-		// A câmera orbita o corpo, então cada giro muda um pouco o ângulo necessário.
-		for (int32 Step = 0; Step < 30; ++Step)
-		{
-			const UCameraComponent* Camera = Player.GetViewTarget()->FindComponentByClass<UCameraComponent>();
-			Player.SetControlRotation((Point - Camera->GetComponentLocation()).Rotation());
-			World.Advance(FTDGTestWorld::FrameTime);
-		}
 	}
 }
 
@@ -155,7 +141,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGAimStanceTest, "TerraDaGaroa.Aim.FeetStayPl
 bool FTDGAimStanceTest::RunTest(const FString& Parameters)
 {
 	TDGExpectMissingInputAssets(*this);
-	for (const ETDGPrototypeSetup Setup : { ETDGPrototypeSetup::A, ETDGPrototypeSetup::B, ETDGPrototypeSetup::C })
+	for (const ETDGPrototypeSetup Setup : { ETDGPrototypeSetup::A, ETDGPrototypeSetup::B })
 	{
 		const FString Name = StaticEnum<ETDGPrototypeSetup>()->GetNameStringByValue(static_cast<int64>(Setup));
 		FTDGTestWorld World;
@@ -205,7 +191,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGSameCombatTest, "TerraDaGaroa.Aim.SameDamag
 bool FTDGSameCombatTest::RunTest(const FString& Parameters)
 {
 	TDGExpectMissingInputAssets(*this);
-	for (const ETDGPrototypeSetup Setup : { ETDGPrototypeSetup::A, ETDGPrototypeSetup::B, ETDGPrototypeSetup::C })
+	for (const ETDGPrototypeSetup Setup : { ETDGPrototypeSetup::A, ETDGPrototypeSetup::B })
 	{
 		const FString Name = StaticEnum<ETDGPrototypeSetup>()->GetNameStringByValue(static_cast<int64>(Setup));
 		FTDGTestWorld World;
@@ -222,11 +208,6 @@ bool FTDGSameCombatTest::RunTest(const FString& Parameters)
 		});
 
 		Player->SetAiming(true);
-		if (Setup == ETDGPrototypeSetup::C)
-		{
-			TDGAimTest::LookAt(World, *Player, Target->GetActorLocation());
-			TestNull(TEXT("C: quem mira é o jogador, não há trava"), Character->GetCombat()->GetLockedTarget());
-		}
 		World.Advance(0.5f);
 		Character->GetCombat()->Attack();
 		World.Advance(0.2f);
@@ -236,37 +217,6 @@ bool FTDGSameCombatTest::RunTest(const FString& Parameters)
 		TestFalse(Name + TEXT(": o mesmo alvo cai com o mesmo dano"), Target->CanBeTargeted());
 		World.ForwardErrorMessages(this);
 	}
-	return true;
-}
-
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGCrosshairCornerTest, "TerraDaGaroa.Aim.CornerBlocksShotUnderCrosshair", TDGTestFlags)
-
-bool FTDGCrosshairCornerTest::RunTest(const FString& Parameters)
-{
-	TDGExpectMissingInputAssets(*this);
-	FTDGTestWorld World;
-	ATDGPrototypeTarget* Target = TDGAimTest::SpawnTarget(World, 600, 0);
-	const ATDGCharacter* Character = TDGAimTest::SpawnShooter(World, ETDGPrototypeSetup::C);
-	ATDGPrototypeController* Player = CastChecked<ATDGPrototypeController>(Character->GetController());
-
-	// A câmera olha por cima do ombro direito. A quina cobre o corpo, mas não a visão.
-	AActor* Corner = World.SpawnBlock(FVector(60, -30, 150), FVector(5, 40, 150));
-	Player->SetAiming(true);
-	TDGAimTest::LookAt(World, *Player, Target->GetActorLocation());
-	World.Advance(0.3f);
-	const double MissBy = FVector::Dist2D(Player->GetCameraDirector()->GetAimPoint(), Target->GetActorLocation());
-	TestTrue(FString::Printf(TEXT("A mira está sobre o alvo (a %.0f cm do centro dele)"), MissBy), MissBy < 40.0);
-
-	Character->GetCombat()->Attack();
-	World.Advance(0.8f);
-	TestTrue(TEXT("Mas a quina entre a arma e o alvo para o tiro"), Target->CanBeTargeted());
-
-	Corner->Destroy();
-	Character->GetCombat()->Attack();
-	World.Advance(0.2f);
-	TestFalse(TEXT("Sem a quina, o mesmo tiro acerta"), Target->CanBeTargeted());
-
-	World.ForwardErrorMessages(this);
 	return true;
 }
 

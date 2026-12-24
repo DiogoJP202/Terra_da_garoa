@@ -22,8 +22,8 @@ enum class ETDGMovementScheme : uint8
 /**
  * Transforma a intenção do jogador em movimento do personagem.
  *
- * Recebe input e um ângulo de visão. Não sabe se o ângulo veio de uma câmera fixa
- * ou de terceira pessoa. A colisão e a física continuam no CharacterMovement.
+ * Recebe input e um ângulo de visão. Não sabe de que câmera o ângulo veio. A colisão
+ * e a física continuam no CharacterMovement.
  */
 UCLASS(ClassGroup = (TDG), meta = (BlueprintSpawnableComponent))
 class UTDGLocomotionComponent : public UActorComponent

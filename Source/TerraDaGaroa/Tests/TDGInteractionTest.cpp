@@ -48,7 +48,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGDoorInEverySetupTest, "TerraDaGaroa.Interac
 bool FTDGDoorInEverySetupTest::RunTest(const FString& Parameters)
 {
 	TDGExpectMissingInputAssets(*this);
-	for (const ETDGPrototypeSetup Setup : { ETDGPrototypeSetup::A, ETDGPrototypeSetup::B, ETDGPrototypeSetup::C })
+	for (const ETDGPrototypeSetup Setup : { ETDGPrototypeSetup::A, ETDGPrototypeSetup::B })
 	{
 		const FString Name = StaticEnum<ETDGPrototypeSetup>()->GetNameStringByValue(static_cast<int64>(Setup));
 
@@ -58,7 +58,7 @@ bool FTDGDoorInEverySetupTest::RunTest(const FString& Parameters)
 		CastChecked<ATDGPrototypeController>(Character->GetController())->SetSetup(Setup);
 		World.Advance(0.3f);
 
-		// Nada aqui depende da opção: o teste é o mesmo para as três.
+		// Nada aqui depende da opção: o teste é o mesmo para as duas.
 		TestTrue(Name + TEXT(": a porta à frente é selecionada"), Character->GetInteraction()->GetFocus() == Door);
 		TestTrue(Name + TEXT(": a interação acontece"), Character->GetInteraction()->TryInteract());
 		TestTrue(Name + TEXT(": a porta abre"), Door->IsOpen());

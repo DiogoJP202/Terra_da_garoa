@@ -7,16 +7,14 @@
 
 class UTDGPlaytestRecorder;
 
-/** Combinações de câmera e controle comparadas no protótipo. */
+/** Esquemas de controle comparados no protótipo. A câmera é a mesma: fixa, por zonas (D-010). */
 UENUM(BlueprintType)
 enum class ETDGPrototypeSetup : uint8
 {
-	/** Câmera fixa e controle de tanque. */
+	/** Controle de tanque. */
 	A,
-	/** Câmera fixa e movimento relativo ao enquadramento. */
-	B,
-	/** Terceira pessoa, como referência de comparação. */
-	C
+	/** Movimento relativo ao enquadramento. */
+	B
 };
 
 /** Controller do protótipo: acrescenta a troca entre as opções e o registro de playtest. */
@@ -49,9 +47,6 @@ private:
 
 	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input")
 	TObjectPtr<UInputAction> SetupBAction;
-
-	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input")
-	TObjectPtr<UInputAction> SetupCAction;
 
 	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input")
 	TObjectPtr<UInputAction> RestartAction;

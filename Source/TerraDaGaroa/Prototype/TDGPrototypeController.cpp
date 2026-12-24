@@ -2,7 +2,6 @@
 
 #include "Prototype/TDGPrototypeController.h"
 
-#include "Camera/TDGCameraDirectorComponent.h"
 #include "Character/TDGCharacter.h"
 #include "Character/TDGLocomotionComponent.h"
 #include "EngineUtils.h"
@@ -23,7 +22,6 @@ void ATDGPrototypeController::SetupInputComponent()
 	UEnhancedInputComponent* Input = CastChecked<UEnhancedInputComponent>(InputComponent);
 	Input->BindAction(SetupAAction, ETriggerEvent::Started, this, &ATDGPrototypeController::SetSetup, ETDGPrototypeSetup::A);
 	Input->BindAction(SetupBAction, ETriggerEvent::Started, this, &ATDGPrototypeController::SetSetup, ETDGPrototypeSetup::B);
-	Input->BindAction(SetupCAction, ETriggerEvent::Started, this, &ATDGPrototypeController::SetSetup, ETDGPrototypeSetup::C);
 	Input->BindAction(RestartAction, ETriggerEvent::Started, this, &ATDGPrototypeController::RestartRun);
 }
 
@@ -63,7 +61,6 @@ void ATDGPrototypeController::RestartRun()
 	SetAiming(false);
 	Body->GetMovementComponent()->StopMovementImmediately();
 	Body->SetActorTransform(StartTransform, false, nullptr, ETeleportType::TeleportPhysics);
-	SetControlRotation(FRotator(GetControlRotation().Pitch, StartTransform.Rotator().Yaw, 0.0));
 	for (TActorIterator<ATDGPrototypeTarget> It(GetWorld()); It; ++It)
 	{
 		It->Reset();
@@ -73,11 +70,9 @@ void ATDGPrototypeController::RestartRun()
 
 void ATDGPrototypeController::ApplySetup()
 {
-	SetAiming(false); // Cada opção mira de um jeito.
+	SetAiming(false); // Com a arma erguida, A e D mudariam de sentido no meio da mira.
 
-	// As três opções são combinações de duas escolhas independentes. Nenhuma tem
-	// código próprio de movimento ou de câmera.
-	GetCameraDirector()->SetMode(Setup == ETDGPrototypeSetup::C ? ETDGCameraMode::ThirdPerson : ETDGCameraMode::FixedZones);
+	// Toda a diferença entre as opções está aqui. Nenhuma tem código próprio.
 	if (const ATDGCharacter* Body = GetPawn<ATDGCharacter>())
 	{
 		Body->GetLocomotion()->SetScheme(Setup == ETDGPrototypeSetup::A ? ETDGMovementScheme::Tank : ETDGMovementScheme::CameraRelative);

@@ -24,7 +24,7 @@ private:
 	/** Situação da medição de playtest, em uma frase. */
 	static FString DescribeRun(const class UTDGPlaytestRecorder& Recorder);
 
-	/** Em terceira pessoa, uma cruz no centro. Com câmera fixa, um marcador no alvo travado. */
+	/** Um marcador no alvo travado. */
 	void DrawAim(const ATDGPrototypeController& Player, const ATDGCharacter& Body);
 
 	/** Cantos em volta do alvo, ou uma seta na borda se ele estiver fora do quadro. */

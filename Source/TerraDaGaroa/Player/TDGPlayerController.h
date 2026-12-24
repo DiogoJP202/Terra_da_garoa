@@ -15,9 +15,6 @@ struct FInputActionValue;
  * Traduz teclas em intenção: "andar para a direita da tela", "correr". Não move o
  * personagem nem sabe como ele se move. Também é dono do diretor de câmera e avisa
  * o personagem quando a câmera corta.
- *
- * É o único que conhece os dois lados da mira: em terceira pessoa, leva ao combate o
- * ponto que a câmera mostra no centro da tela.
  */
 UCLASS()
 class ATDGPlayerController : public APlayerController
@@ -29,10 +26,8 @@ public:
 
 	UTDGCameraDirectorComponent* GetCameraDirector() const { return CameraDirector; }
 
-	/** Ergue ou abaixa a arma do personagem, com o modo de mira que combina com a câmera atual. */
+	/** Ergue ou abaixa a arma do personagem. */
 	void SetAiming(bool bAiming);
-
-	virtual void PlayerTick(float DeltaTime) override;
 
 protected:
 	virtual void BeginPlay() override;
@@ -41,7 +36,6 @@ protected:
 private:
 	void HandleMove(const FInputActionValue& Value);
 	void HandleRun(const FInputActionValue& Value);
-	void HandleLook(const FInputActionValue& Value);
 	void HandleInteract();
 	void HandleAim(const FInputActionValue& Value);
 	void HandleAttack();
@@ -61,9 +55,6 @@ private:
 	TObjectPtr<UInputAction> RunAction;
 
 	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input")
-	TObjectPtr<UInputAction> LookAction;
-
-	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input")
 	TObjectPtr<UInputAction> InteractAction;
 
 	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input")
@@ -71,12 +62,4 @@ private:
 
 	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input")
 	TObjectPtr<UInputAction> AttackAction;
-
-	/** Multiplica o movimento do mouse na câmera de terceira pessoa. */
-	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input", meta = (ClampMin = "0"))
-	float LookSensitivity = 0.5f;
-
-	/** Mirando, a câmera gira mais devagar para dar precisão. */
-	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input", meta = (ClampMin = "0", ClampMax = "1"))
-	float AimLookScale = 0.5f;
 };

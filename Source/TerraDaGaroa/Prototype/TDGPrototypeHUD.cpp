@@ -3,7 +3,6 @@
 #include "Prototype/TDGPrototypeHUD.h"
 
 #include "Camera/PlayerCameraManager.h"
-#include "Camera/TDGCameraDirectorComponent.h"
 #include "Character/TDGCharacter.h"
 #include "Combat/TDGCombatComponent.h"
 #include "Engine/Canvas.h"
@@ -29,21 +28,17 @@ void ATDGPrototypeHUD::DrawHUD()
 	switch (Player->GetSetup())
 	{
 	case ETDGPrototypeSetup::A:
-		SetupName = TEXT("A: câmera fixa, controle de tanque");
+		SetupName = TEXT("A: controle de tanque");
 		MoveHelp = TEXT("W/S frente e trás   A/D giram");
 		break;
 	case ETDGPrototypeSetup::B:
-		SetupName = TEXT("B: câmera fixa, movimento pela tela");
+		SetupName = TEXT("B: movimento pela tela");
 		MoveHelp = TEXT("WASD andam pela tela");
-		break;
-	case ETDGPrototypeSetup::C:
-		SetupName = TEXT("C: terceira pessoa");
-		MoveHelp = TEXT("WASD andam   Mouse gira a câmera");
 		break;
 	}
 
 	DrawTextLine(SetupName, 32.f, 28.f, 1.4f, FLinearColor::White);
-	DrawTextLine(FString::Printf(TEXT("%s   Shift corre   E interage   1/2/3 trocam a opção   R volta ao início"), MoveHelp), 32.f, 62.f, 1.f, FLinearColor(0.7f, 0.7f, 0.7f));
+	DrawTextLine(FString::Printf(TEXT("%s   Shift corre   E interage   1/2 trocam a opção   R volta ao início"), MoveHelp), 32.f, 62.f, 1.f, FLinearColor(0.7f, 0.7f, 0.7f));
 	DrawTextLine(TEXT("Botão direito segurado mira   Botão esquerdo dispara, ou usa a faca sem mirar"), 32.f, 90.f, 1.f, FLinearColor(0.7f, 0.7f, 0.7f));
 	DrawTextLine(DescribeRun(*Player->GetRecorder()), 32.f, 118.f, 1.f, FLinearColor(1.f, 0.85f, 0.5f));
 
@@ -65,18 +60,7 @@ void ATDGPrototypeHUD::DrawAim(const ATDGPrototypeController& Player, const ATDG
 	// Cinza enquanto a arma sobe: o clique já conta, mas o tiro ainda não sai.
 	const FLinearColor Color = Body.GetCombat()->IsWeaponReady() ? FLinearColor(1.f, 0.9f, 0.3f) : FLinearColor(0.6f, 0.6f, 0.6f);
 
-	if (Player.GetCameraDirector()->GetMode() == ETDGCameraMode::ThirdPerson)
-	{
-		const float Scale = Canvas->SizeY / 1080.f;
-		const FVector2D Center(Canvas->SizeX * 0.5, Canvas->SizeY * 0.5);
-		for (const FVector2D& Side : { FVector2D(1, 0), FVector2D(-1, 0), FVector2D(0, 1), FVector2D(0, -1) })
-		{
-			const FVector2D From = Center + Side * 8.0 * Scale;
-			const FVector2D To = Center + Side * 24.0 * Scale;
-			DrawLine(From.X, From.Y, To.X, To.Y, Color, 3.f * Scale);
-		}
-	}
-	else if (const AActor* Target = Body.GetCombat()->GetLockedTarget())
+	if (const AActor* Target = Body.GetCombat()->GetLockedTarget())
 	{
 		DrawTargetMarker(Player, *Target, Color);
 	}
