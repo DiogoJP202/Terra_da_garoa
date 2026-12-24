@@ -20,6 +20,7 @@ Teste de mira da Fase 2b. Está implementado e aguarda playtest. A câmera fixa 
 
 - O tempo do percurso conta a partir da primeira ação, e não só do primeiro passo.
 - A pontuação de alvo saiu de `Interaction/` para `Targeting/`, porque o combate também a usa.
+- Builds com nome legível, como `TerraDaGaroa-v0.2.0.19-mira`, em vez de data e commit.
 
 ### Removido
 

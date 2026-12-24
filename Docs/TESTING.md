@@ -76,6 +76,7 @@ Use um número par de pessoas, para as duas ordens pesarem igual. A ordem muda p
 
 | Coluna | O que revela |
 |---|---|
+| `build` | Commit do pacote, o mesmo de `versao.txt`. Compare só linhas da mesma build |
 | `inversoes_apos_corte` | O sinal mais direto de desorientação |
 | `mira` | `corpo` ou `trava`. Compare só linhas com a mesma mira |
 | `disparos`, `acertos` | Pontaria e desperdício de tiros |

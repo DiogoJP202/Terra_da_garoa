@@ -63,6 +63,8 @@ Se a Unreal estiver em um local não detectado, defina a variável de ambiente `
 | `.\Scripts\Invoke-Tests.ps1` | Executa os testes automatizados |
 | `.\Scripts\New-Package.ps1` | Gera em `Builds/` uma versão que roda fora do editor |
 
+As builds têm nomes como `TerraDaGaroa-v0.2.0.19-mira`: a última versão, quantos commits vieram depois dela e o assunto, tirado da branch. Use `-Name laser` para escolher o assunto e `-WhatIf` para ver o nome sem gerar nada.
+
 ## Jogar o protótipo
 
 Abra o projeto e aperte Play, ou execute um pacote gerado. O objetivo é derrubar os alvos que encontrar e usar o interruptor da última sala.
