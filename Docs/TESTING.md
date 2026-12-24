@@ -137,14 +137,14 @@ Use um número par de pessoas, para as duas ordens pesarem igual. A ordem muda p
 .\Scripts\New-Package.ps1 -StartMap L_Prototype_Creature
 ```
 
-Use fone e clique na janela do jogo antes de começar, porque sem foco ele fica mudo. Jogue duas ou três partidas com o painel fechado e só depois abra com `P`. Responda:
+Abra a build uma vez e feche: só na primeira abertura, a engine compila shaders em segundo plano, por uns 30 s neste computador. Use fone e clique na janela do jogo antes de começar, porque sem foco ele fica mudo. Jogue duas ou três partidas com o painel fechado e só depois abra com `P`. Responda:
 
 1. Dá para saber onde ela está só pelo som?
 2. Fechar porta vale a pena?
 3. O primeiro encontrão parece justo?
 4. A TV serve para alguma coisa?
 
-Se algo parecer errado, anote a semente do painel. Digite `TDG.Seed <número>` no console e aperte `R` para repetir o mesmo sorteio. As linhas `Criatura;` do log, em `Saved/Logs/` dentro da pasta do jogo, contam o que ela ouviu e por que mudou de estado.
+Se algo parecer errado, anote a semente do painel. Abra o console com a tecla à esquerda do `1`, digite `TDG.Seed <número>`, feche e aperte `R` para repetir o mesmo sorteio. Para voltar a sortear, use `TDG.Seed 0`. As linhas `Criatura;` do log, em `Saved/Logs/` dentro da pasta do jogo, contam o que ela ouviu e por que mudou de estado.
 
 ## Medição de desempenho
 

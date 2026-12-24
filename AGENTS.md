@@ -30,6 +30,7 @@ Execute na raiz do projeto. Os scripts localizam a engine pelo parâmetro `-Engi
 | `.\Scripts\Build-Project.ps1 -Target Game` | Executável do jogo |
 | `.\Scripts\Invoke-Tests.ps1` | Testes automatizados |
 | `.\Scripts\New-Package.ps1` | Versão que roda fora do editor, em `Builds/` |
+| `.\Scripts\New-Package.ps1 -StartMap L_Prototype_Creature` | O mesmo, abrindo direto em outro mapa |
 | `.\Scripts\Open-Editor.ps1` | Abre o projeto |
 
 Só acrescente comandos a esta tabela depois de executá-los com sucesso.
@@ -100,6 +101,7 @@ Antes de dizer que algo funciona, compile os dois targets e rode os testes. Rela
 | `EXCEPTION_INT_DIVIDE_BY_ZERO` ao criar atores com malha por Unreal Python | Defeito da engine com `-nullrhi` | Rode o script de assets com a GPU ativa |
 | Tecla simulada em teste não aciona a ação | O Enhanced Input da 5.7 ignora tecla apertada e solta no mesmo quadro | Solte a tecla alguns quadros depois, como em `TDGPrototypeMapTest.cpp` |
 | Criatura não passa por uma porta de 0,90 m | A navegação padrão da Unreal exige mais folga | Já ajustado em `Config/DefaultEngine.ini` ([D-022](Docs/DECISIONS.md#d-022-navegação-e-portas-da-criatura)). Não volte ao padrão |
+| O console não abre em teclado brasileiro | Nenhuma tecla do ABNT2 é a que a Unreal espera | Use a tecla à esquerda do `1`. Ela foi acrescentada em `Config/DefaultInput.ini` |
 | Jogo mudo | A Unreal zera o volume quando a janela perde o foco | Clique na janela do jogo |
 | Mudança feita à mão em `Saved/Config/Windows/Engine.ini` do pacote some | A engine apaga o arquivo ao fechar | Use `Config/UserEngine.ini` dentro da pasta do jogo, como faz o `New-Package.ps1 -StartMap` |
 | `Failed to create pipeline state` no log, só no pacote e só na abertura | A engine pré-compila shaders globais que a GPU integrada recusa | Nenhuma ação: some com `r.PSOPrecache.GlobalShaders=0`, e o jogo não usa esses shaders |

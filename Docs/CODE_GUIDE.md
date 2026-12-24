@@ -95,7 +95,7 @@ O combate não sabe que existe câmera: procure por "Camera/" nos includes de `C
 
 O resto está nos materiais, em `Content/TDG/Materials/`. Abra nesta ordem: `MF_VertexSnap` (tremor), `MF_AffineUV` (distorção), `M_PSX` (junta os dois) e `M_PostPSX` (cores e pontilhado).
 
-**Experimente:** com o jogo na rua, digite no console `r.ScreenPercentage 100`. O pixel some e o resto do estilo continua, porque são peças separadas.
+**Experimente:** com o jogo na rua, abra o console, na tecla à esquerda do `1`, e digite `r.ScreenPercentage 100`. O pixel some e o resto do estilo continua, porque são peças separadas.
 
 ## 8. Protótipo (descartável)
 

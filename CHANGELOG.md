@@ -21,6 +21,7 @@ Primeira entrega do protótipo da criatura (Fase 2c): a partida no seco. Aguarda
 ### Alterado
 
 - A navegação da Unreal foi ajustada para portas de 0,90 m.
+- O console também abre em teclado brasileiro, na tecla à esquerda do `1`.
 
 ## v0.3.0 (24/12/2026)
 
