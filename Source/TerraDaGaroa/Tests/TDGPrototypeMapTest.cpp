@@ -61,7 +61,8 @@ namespace TDGPrototypeMapTest
 	const TArray<FPoint> Route = {
 		{ FVector2D(260, 300), false, TEXT("Alvo_1") },
 		{ FVector2D(740, 300), true },	// porta P1
-		{ FVector2D(1040, 310), false, TEXT("Alvo_2") },
+		{ FVector2D(1000, 310) },
+		{ FVector2D(1600, 310), false, TEXT("Alvo_2") },	// daqui a câmera do corredor não mostra o alvo
 		{ FVector2D(1880, 310) },
 		{ FVector2D(1880, 850), false, TEXT("Alvo_3"), true },
 		{ FVector2D(1880, 960), true },	// porta P2
@@ -387,7 +388,7 @@ bool FTDGPlayRouteCommand::Update()
 		if (!Body->GetInteraction()->GetFocus())
 		{
 			// Chegou de lado: vira para o objeto, como faria quem joga.
-			const float FacingYaw = Run.Waypoint == 1 ? 0.f : (Run.Waypoint == 5 ? 90.f : 180.f);
+			const float FacingYaw = Run.Waypoint == 1 ? 0.f : (Run.Waypoint == 6 ? 90.f : 180.f);
 			HoldOnly(*Player, Run, ChooseKeys(Run.Setup, FacingYaw, Body->GetActorRotation().Yaw, Player->GetCameraDirector()->GetViewYaw()));
 			return false;
 		}
@@ -413,6 +414,11 @@ bool FTDGPlayRouteCommand::Update()
 	{
 		Test->TestFalse(FString::Printf(TEXT("%s: %s caiu"), *Name, *It->GetActorNameOrLabel()), It->CanBeTargeted());
 	}
+	const FTDGRunCounters& Counters = Player->GetRecorder()->GetCounters();
+	Test->TestEqual(Name + TEXT(": o registro conta os cinco"), Counters.TargetsDown, 5);
+	Test->TestTrue(Name + TEXT(": e só conta disparo fora do quadro quando há trava"), Run.Setup == ETDGPrototypeSetup::C ? Counters.ShotsOffFrame == 0 : Counters.ShotsOffFrame >= 1);
+	Test->AddInfo(FString::Printf(TEXT("%s: %d disparos, %d acertos, %d facadas, %d fora do quadro, %d toques, %.0f ms até o acerto"), *Name, Counters.Shots, Counters.ShotHits,
+		Counters.Stabs, Counters.ShotsOffFrame, Counters.Touches, Counters.AimsWithHit > 0 ? Counters.AimToHitSeconds * 1000.0 / Counters.AimsWithHit : 0.0));
 	Test->TestTrue(Name + TEXT(": a opção certa foi jogada até o fim"), Player->GetSetup() == Run.Setup);
 	Test->AddInfo(FString::Printf(TEXT("%s: percurso concluído em %.1f s"), *Name, Player->GetRecorder()->GetElapsedSeconds()));
 	Runs.RemoveAt(0);

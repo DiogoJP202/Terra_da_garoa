@@ -1,12 +1,15 @@
 // Terra da Garoa
 
 #include "Character/TDGLocomotionComponent.h"
+#include "Combat/TDGCombatComponent.h"
+#include "Combat/TDGWeaponConfig.h"
 #include "HAL/FileManager.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Prototype/TDGPlaytestRecorder.h"
 #include "Prototype/TDGPrototypeController.h"
+#include "Prototype/TDGPrototypeTarget.h"
 #include "Prototype/TDGReversalDetector.h"
 #include "Tests/TDGTestWorld.h"
 
@@ -75,15 +78,72 @@ bool FTDGPlaytestRowTest::RunTest(const FString& Parameters)
 	{
 		TArray<FString> Completed;
 		Lines[1].ParseIntoArray(Completed, TEXT(";"), false);
-		TestEqual(TEXT("Todas as colunas estão presentes"), Completed.Num(), 8);
+		TestEqual(TEXT("Todas as colunas estão presentes"), Completed.Num(), 16);
 		TestEqual(TEXT("A opção medida foi a B"), Completed[2], TEXT("B"));
 		TestEqual(TEXT("O percurso foi concluído"), Completed[3], TEXT("1"));
 		TestEqual(TEXT("Empurrar a parede conta como um contato"), Completed[5], TEXT("1"));
+		TestEqual(TEXT("Sem nenhum acerto, o tempo até o acerto fica vazio"), Completed[13], TEXT(""));
 
 		TArray<FString> Interrupted;
 		Lines[2].ParseIntoArray(Interrupted, TEXT(";"), false);
 		TestEqual(TEXT("O percurso interrompido não conta como concluído"), Interrupted[3], TEXT("0"));
 	}
+	IFileManager::Get().Delete(*File);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGPlaytestAimTest, "TerraDaGaroa.Playtest.CountsAiming", TDGTestFlags)
+
+bool FTDGPlaytestAimTest::RunTest(const FString& Parameters)
+{
+	TDGExpectMissingInputAssets(*this);
+	const FString File = FPaths::ProjectSavedDir() / TEXT("Automation") / TEXT("playtest_aim_test.csv");
+	IFileManager::Get().Delete(*File);
+
+	FTDGTestWorld World;
+	ATDGPrototypeTarget* Target = World.GetTestWorld()->SpawnActor<ATDGPrototypeTarget>(FVector(500, 0, 87), FRotator::ZeroRotator);
+	const ATDGCharacter* Character = World.SpawnPlayer<ATDGPrototypeController>();
+	UTDGWeaponConfig* Knife = NewObject<UTDGWeaponConfig>();
+	Knife->Range = 100.f;
+	Character->GetCombat()->SetWeapons(NewObject<UTDGWeaponConfig>(), Knife);
+	ATDGPrototypeController* Player = CastChecked<ATDGPrototypeController>(Character->GetController());
+	UTDGPlaytestRecorder* Recorder = Player->GetRecorder();
+	Recorder->SetOutputFile(File);
+	World.Advance(0.5f);
+
+	Player->SetAiming(true);
+	TestTrue(TEXT("Erguer a arma, mesmo parado, inicia a medição"), Recorder->GetState() == ETDGRunState::Running);
+	World.Advance(0.5f);
+	Character->GetCombat()->Attack();	// acerta
+	World.Advance(0.8f);
+	Character->GetCombat()->Attack();	// não há mais ninguém
+	World.Advance(0.8f);
+	Player->SetAiming(false);
+	Character->GetCombat()->Attack();	// facada no vazio
+	World.Advance(1.f);
+	Recorder->Complete();
+
+	TArray<FString> Lines;
+	FFileHelper::LoadFileToStringArray(Lines, *File);
+	if (TestEqual(TEXT("Uma linha"), Lines.Num(), 2))
+	{
+		TArray<FString> Row;
+		Lines[1].ParseIntoArray(Row, TEXT(";"), false);
+		TestEqual(TEXT("Dois disparos"), Row[8], TEXT("2"));
+		TestEqual(TEXT("Um acerto"), Row[9], TEXT("1"));
+		TestEqual(TEXT("Uma facada"), Row[10], TEXT("1"));
+		TestEqual(TEXT("Que não pegou em ninguém"), Row[11], TEXT("0"));
+		TestEqual(TEXT("Um alvo no chão"), Row[12], TEXT("1"));
+		const int32 AimToHit = FCString::Atoi(*Row[13]);
+		TestTrue(FString::Printf(TEXT("Meio segundo entre erguer a arma e acertar (%d ms)"), AimToHit), AimToHit > 450 && AimToHit < 600);
+		TestEqual(TEXT("Ninguém encostou no jogador"), Row[15], TEXT("0"));
+	}
+
+	Player->RestartRun();
+	TestTrue(TEXT("R põe o alvo de pé"), Target->CanBeTargeted());
+	TestTrue(TEXT("E zera a contagem"), Recorder->GetCounters().Shots == 0 && Recorder->GetCounters().TargetsDown == 0);
+
+	World.ForwardErrorMessages(this);
 	IFileManager::Get().Delete(*File);
 	return true;
 }

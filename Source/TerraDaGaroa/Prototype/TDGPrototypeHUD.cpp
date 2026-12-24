@@ -123,11 +123,11 @@ FString ATDGPrototypeHUD::DescribeRun(const UTDGPlaytestRecorder& Recorder)
 	switch (Recorder.GetState())
 	{
 	case ETDGRunState::Ready:
-		return TEXT("Objetivo: derrubar os alvos que encontrar e usar o interruptor da última sala. O tempo conta a partir do primeiro passo.");
+		return TEXT("Objetivo: derrubar os alvos que encontrar e usar o interruptor da última sala. O tempo conta a partir da primeira ação.");
 	case ETDGRunState::Running:
 		return FString::Printf(TEXT("Percurso em andamento: %d s"), Seconds);
 	case ETDGRunState::Completed:
-		return FString::Printf(TEXT("Percurso concluído em %d s. R volta ao início."), Seconds);
+		return FString::Printf(TEXT("Percurso concluído em %d s, com %d alvo(s) derrubado(s). R volta ao início."), Seconds, Recorder.GetCounters().TargetsDown);
 	default:
 		return TEXT("Medição interrompida pela troca de opção. R volta ao início.");
 	}
