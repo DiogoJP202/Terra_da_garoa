@@ -112,7 +112,7 @@ Tudo em `Prototype/` será apagado ou refeito. Nada fora dessa pasta pode inclui
 | Mudar o tamanho do pixel, as cores, o tremor ou a distorção | Assets `DA_Style_PS1`, `DA_Style_Soft` e `DA_Style_Clean`, sem recompilar |
 | Escolher com que estilo um mapa começa | `Style` no ator `Estilo_Visual` do mapa |
 | Criar uma superfície nova | Instância de `M_PSX`. Ver [ART_PIPELINE](ART_PIPELINE.md) |
-| Mudar a garoa | `MI_RainNear`, `MI_RainMid` e `MI_RainFar`: `Intensity`, `TilingU/V` e `SpeedV` |
+| Mudar a garoa | `MI_RainNear`, `MI_RainMid` e `MI_RainFar`: `Intensity`, `TilingU/V` e `SpeedV`. Velocidade positiva cai |
 | Mudar alcance ou ângulo da interação | Componente `Interaction` em `BP_PrototypeCharacter` |
 
 ## O que estudar em cada passo
