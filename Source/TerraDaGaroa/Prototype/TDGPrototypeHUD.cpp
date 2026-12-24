@@ -11,6 +11,7 @@
 #include "Interaction/TDGInteractionComponent.h"
 #include "Prototype/TDGPlaytestRecorder.h"
 #include "Prototype/TDGPrototypeController.h"
+#include "Visual/TDGVisualStyle.h"
 
 namespace
 {
@@ -49,7 +50,11 @@ void ATDGPrototypeHUD::DrawHUD()
 	DrawTextLine(TEXT("Botão direito segurado mira: as teclas viram o corpo, o mouse ajusta e o botão esquerdo dispara"), 32.f, 90.f, 1.f, FLinearColor(0.7f, 0.7f, 0.7f));
 	DrawTextLine(TEXT("Sem mirar, o botão esquerdo é a faca: um toque é rápido, segurar e soltar é forte"), 32.f, 118.f, 1.f, FLinearColor(0.7f, 0.7f, 0.7f));
 	DrawTextLine(Player->IsLockOn() ? TEXT("Mira: trava automática   T volta à mira pelo corpo") : TEXT("Mira: pelo corpo   T troca pela trava automática"), 32.f, 146.f, 1.f, FLinearColor(0.7f, 0.7f, 0.7f));
-	DrawTextLine(DescribeRun(*Player->GetRecorder()), 32.f, 174.f, 1.f, FLinearColor(1.f, 0.85f, 0.5f));
+	if (const UTDGVisualStyle* Style = Player->GetVisualStyle())
+	{
+		DrawTextLine(FString::Printf(TEXT("Visual: %s   V troca"), *Style->DisplayName.ToString()), 32.f, 174.f, 1.f, FLinearColor(0.7f, 0.7f, 0.7f));
+	}
+	DrawTextLine(DescribeRun(*Player->GetRecorder()), 32.f, 202.f, 1.f, FLinearColor(1.f, 0.85f, 0.5f));
 
 	const ATDGCharacter* Body = Player->GetPawn<ATDGCharacter>();
 	if (Body && Body->GetCombat()->IsAiming())

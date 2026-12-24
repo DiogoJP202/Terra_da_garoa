@@ -5,7 +5,9 @@
 #include "Player/TDGPlayerController.h"
 #include "TDGPrototypeController.generated.h"
 
+class ATDGVisualStyleActor;
 class UTDGPlaytestRecorder;
+class UTDGVisualStyle;
 
 /** Esquemas de controle comparados no protótipo. A câmera é a mesma: fixa, por zonas (D-010). */
 UENUM(BlueprintType)
@@ -17,7 +19,7 @@ enum class ETDGPrototypeSetup : uint8
 	B
 };
 
-/** Controller do protótipo: acrescenta a troca entre as opções e entre as miras, e o registro de playtest. */
+/** Controller do protótipo: acrescenta a troca entre as opções, as miras e os estilos visuais, e o registro de playtest. */
 UCLASS()
 class ATDGPrototypeController : public ATDGPlayerController
 {
@@ -37,9 +39,16 @@ public:
 	/** Volta ao início do percurso, com todos os alvos de pé, e prepara uma medição nova. */
 	void RestartRun();
 
+	/** Passa ao próximo estilo visual. Não interrompe a medição: o estilo não muda as regras. */
+	void NextVisualStyle();
+
+	/** Estilo em uso, ou nulo se o mapa não tiver um. */
+	const UTDGVisualStyle* GetVisualStyle() const;
+
 	UTDGPlaytestRecorder* GetRecorder() const { return Recorder; }
 
 protected:
+	virtual void BeginPlay() override;
 	virtual void SetupInputComponent() override;
 	virtual void OnPossess(APawn* InPawn) override;
 
@@ -64,12 +73,20 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input")
 	TObjectPtr<UInputAction> ToggleLockAction;
 
+	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input")
+	TObjectPtr<UInputAction> NextStyleAction;
+
+	/** Estilos que a tecla percorre, na ordem. */
+	UPROPERTY(EditDefaultsOnly, Category = "TDG")
+	TArray<TObjectPtr<const UTDGVisualStyle>> VisualStyles;
+
 	UPROPERTY(VisibleAnywhere, Category = "TDG")
 	TObjectPtr<UTDGPlaytestRecorder> Recorder;
 
 	UPROPERTY(EditDefaultsOnly, Category = "TDG")
 	ETDGPrototypeSetup Setup = ETDGPrototypeSetup::A;
 
+	TWeakObjectPtr<ATDGVisualStyleActor> StyleActor;
 	bool bLockOn = false;
 	FTransform StartTransform;
 };

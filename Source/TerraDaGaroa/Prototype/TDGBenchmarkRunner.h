@@ -6,13 +6,16 @@
 #include "TDGBenchmarkRunner.generated.h"
 
 class ACameraActor;
+class ATDGVisualStyleActor;
+class UTDGVisualStyle;
 
 /**
  * Mede o custo de renderização sempre nas mesmas condições.
  *
- * Percorre as câmeras do mapa que têm a tag "TDGBench" em duas resoluções
- * internas. Para cada combinação espera a imagem estabilizar, grava um CSV e uma
- * captura de tela em Saved/Benchmarks/<nome>/ e, no fim, fecha o jogo.
+ * Percorre as câmeras do mapa que têm a tag "TDGBench" nas duas alturas de imagem
+ * em avaliação, com o estilo visual do mapa. Para cada combinação espera a imagem
+ * estabilizar, grava um CSV e uma captura de tela em Saved/Benchmarks/<nome>/ e, no
+ * fim, fecha o jogo. A tela cheia ficou de fora: já se sabe que não cabe (D-006).
  *
  * A segunda tag da câmera (por exemplo "Z1") dá nome aos arquivos.
  */
@@ -29,7 +32,7 @@ private:
 	{
 		TWeakObjectPtr<ACameraActor> Camera;
 		FString FileName;
-		bool bLowResolution = false;
+		int32 Lines = 0;
 	};
 
 	void BeginStep();
@@ -45,8 +48,11 @@ private:
 	TArray<FStep> Steps;
 	int32 StepIndex = 0;
 
-	/** Método de antialiasing da configuração medida, restaurado nos passos em resolução cheia. */
-	int32 ConfiguredAntiAliasing = 0;
+	TWeakObjectPtr<ATDGVisualStyleActor> StyleActor;
+
+	/** Cópia do estilo do mapa, para mudar a altura da imagem sem alterar o asset. */
+	UPROPERTY()
+	TObjectPtr<UTDGVisualStyle> Style;
 
 	FTimerHandle TimerHandle;
 };

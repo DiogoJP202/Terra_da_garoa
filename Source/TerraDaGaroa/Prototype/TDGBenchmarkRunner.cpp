@@ -7,14 +7,17 @@
 #include "EngineUtils.h"
 #include "GameFramework/HUD.h"
 #include "GameFramework/PlayerController.h"
-#include "HAL/IConsoleManager.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "ProfilingDebugging/CsvProfiler.h"
 #include "RHI.h"
 #include "TerraDaGaroa.h"
 #include "TimerManager.h"
 #include "UnrealClient.h"
+#include "Visual/TDGVisualStyle.h"
+#include "Visual/TDGVisualStyleActor.h"
 
 namespace TDGBenchmark
 {
@@ -44,14 +47,36 @@ void ATDGBenchmarkRunner::Start(const FString& InName)
 	// A ordem dos atores no mapa não é garantida, e a comparação exige a mesma sequência.
 	Cameras.Sort([](const ACameraActor& A, const ACameraActor& B) { return A.Tags[1].LexicalLess(B.Tags[1]); });
 
-	for (const bool bLowResolution : { false, true })
+	TActorIterator<ATDGVisualStyleActor> StyleIt(GetWorld());
+	if (!StyleIt || !StyleIt->GetStyle())
+	{
+		UE_LOG(LogTDG, Error, TEXT("O mapa não tem estilo visual. A medição não representaria o jogo."));
+		Finish();
+		return;
+	}
+	StyleActor = *StyleIt;
+
+	// -TDGStyle=DA_Style_Soft mede e fotografa outro estilo, para comparar com o do mapa.
+	FString StyleName;
+	const UTDGVisualStyle* Source = FParse::Value(FCommandLine::Get(), TEXT("TDGStyle="), StyleName)
+		? LoadObject<UTDGVisualStyle>(nullptr, *FString::Printf(TEXT("/Game/TDG/Data/%s.%s"), *StyleName, *StyleName))
+		: StyleIt->GetStyle();
+	if (!Source)
+	{
+		UE_LOG(LogTDG, Error, TEXT("Estilo %s não encontrado."), *StyleName);
+		Finish();
+		return;
+	}
+	Style = DuplicateObject(Source, this);
+
+	for (const int32 Lines : { 360, 270 })
 	{
 		for (ACameraActor* Camera : Cameras)
 		{
 			FStep& Step = Steps.AddDefaulted_GetRef();
 			Step.Camera = Camera;
-			Step.bLowResolution = bLowResolution;
-			Step.FileName = FString::Printf(TEXT("%s_%s"), *Camera->Tags[1].ToString(), bLowResolution ? TEXT("033") : TEXT("100"));
+			Step.Lines = Lines;
+			Step.FileName = FString::Printf(TEXT("%s_%d"), *Camera->Tags[1].ToString(), Lines);
 		}
 	}
 
@@ -59,9 +84,6 @@ void ATDGBenchmarkRunner::Start(const FString& InName)
 	RunConsoleCommand(TEXT("t.MaxFPS 0"));
 	RunConsoleCommand(TEXT("r.VSync 0"));
 	RunConsoleCommand(TEXT("DisableAllScreenMessages"));
-
-	const IConsoleVariable* AntiAliasing = IConsoleManager::Get().FindConsoleVariable(TEXT("r.AntiAliasingMethod"));
-	ConfiguredAntiAliasing = AntiAliasing ? AntiAliasing->GetInt() : 0;
 
 	if (APlayerController* Player = GetWorld()->GetFirstPlayerController())
 	{
@@ -78,7 +100,7 @@ void ATDGBenchmarkRunner::Start(const FString& InName)
 		}
 	}
 
-	UE_LOG(LogTDG, Display, TEXT("Medição '%s': %d passos, GPU '%s', antialiasing %d."), *InName, Steps.Num(), *GRHIAdapterName, ConfiguredAntiAliasing);
+	UE_LOG(LogTDG, Display, TEXT("Medição '%s': %d passos, GPU '%s', estilo %s."), *InName, Steps.Num(), *GRHIAdapterName, *Source->GetName());
 	WaitThen(TDGBenchmark::InitialWarmup, &ATDGBenchmarkRunner::BeginStep);
 }
 
@@ -94,11 +116,8 @@ void ATDGBenchmarkRunner::BeginStep()
 	const FStep& Step = Steps[StepIndex];
 	Player->SetViewTarget(Step.Camera.Get());
 
-	// A resolução baixa simula o caminho provável do visual PSX: 640x360 ampliado
-	// sem filtro e sem antialiasing temporal, que borraria os pixels.
-	RunConsoleCommand(Step.bLowResolution ? TEXT("r.ScreenPercentage 33.333") : TEXT("r.ScreenPercentage 100"));
-	RunConsoleCommand(*FString::Printf(TEXT("r.AntiAliasingMethod %d"), Step.bLowResolution ? 0 : ConfiguredAntiAliasing));
-	RunConsoleCommand(Step.bLowResolution ? TEXT("r.Upscale.Quality 0") : TEXT("r.Upscale.Quality 3"));
+	Style->TargetLines = Step.Lines;
+	StyleActor->SetStyle(Style);
 
 	WaitThen(TDGBenchmark::StepWarmup, &ATDGBenchmarkRunner::BeginCapture);
 }
