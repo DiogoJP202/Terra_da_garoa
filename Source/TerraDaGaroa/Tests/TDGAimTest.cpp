@@ -134,10 +134,8 @@ bool FTDGAimSwitchTest::RunTest(const FString& Parameters)
 		UTDGCombatComponent* Combat = Character->GetCombat();
 		UTDGLocomotionComponent* Locomotion = Character->GetLocomotion();
 
-		// Chega andando para a frente, com a tecla ainda pressionada.
-		const FVector2D Walking = Case.ViewYaw == 180.f && Case.Setup == ETDGPrototypeSetup::B ? -TDGAimTest::Forward : TDGAimTest::Forward;
-		Locomotion->SetMoveInput(Walking, Case.ViewYaw);
-		World.Advance(0.1f);
+		// Ergue a arma com o D de andar já pressionado, tendo um alvo daquele lado.
+		Locomotion->SetMoveInput(TDGAimTest::Right, Case.ViewYaw);
 		Combat->SetAiming(true);
 		World.Advance(0.2f);
 		TestTrue(FString(Case.Name) + TEXT(" (a tecla de andar não troca o alvo)"), Combat->GetLockedTarget() == Middle);

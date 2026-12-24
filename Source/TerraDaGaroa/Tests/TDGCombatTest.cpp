@@ -170,8 +170,7 @@ bool FTDGApproachTest::RunTest(const FString& Parameters)
 	World.Advance(2.f);
 	TestEqual(TEXT("Sem ela, encosta uma vez"), Touches, 1);
 	const double Gap = Target->GetDistanceTo(Character);
-	World.Advance(0.5f);
-	TestTrue(TEXT("E recua"), Target->GetDistanceTo(Character) > Gap + 20.0 || Gap > 100.0);
+	TestTrue(FString::Printf(TEXT("E recua (está a %.0f cm)"), Gap), Gap > 150.0);
 
 	Target->TakeDamage(1.f, FDamageEvent(), nullptr, nullptr);
 	const FVector Fallen = Target->GetActorLocation();

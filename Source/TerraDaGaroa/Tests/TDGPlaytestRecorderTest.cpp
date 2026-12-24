@@ -102,6 +102,7 @@ bool FTDGPlaytestAimTest::RunTest(const FString& Parameters)
 
 	FTDGTestWorld World;
 	ATDGPrototypeTarget* Target = World.GetTestWorld()->SpawnActor<ATDGPrototypeTarget>(FVector(500, 0, 87), FRotator::ZeroRotator);
+	World.GetTestWorld()->SpawnActor<ATDGPrototypeTarget>(FVector(900, 0, 87), FRotator::ZeroRotator);
 	const ATDGCharacter* Character = World.SpawnPlayer<ATDGPrototypeController>();
 	UTDGWeaponConfig* Knife = NewObject<UTDGWeaponConfig>();
 	Knife->Range = 100.f;
@@ -116,6 +117,8 @@ bool FTDGPlaytestAimTest::RunTest(const FString& Parameters)
 	World.Advance(0.5f);
 	Character->GetCombat()->Attack();	// acerta
 	World.Advance(0.8f);
+	Character->GetCombat()->Attack();	// acerta o de trás, sem baixar a arma
+	World.Advance(0.8f);
 	Character->GetCombat()->Attack();	// não há mais ninguém
 	World.Advance(0.8f);
 	Player->SetAiming(false);
@@ -129,19 +132,25 @@ bool FTDGPlaytestAimTest::RunTest(const FString& Parameters)
 	{
 		TArray<FString> Row;
 		Lines[1].ParseIntoArray(Row, TEXT(";"), false);
-		TestEqual(TEXT("Dois disparos"), Row[8], TEXT("2"));
-		TestEqual(TEXT("Um acerto"), Row[9], TEXT("1"));
+		TestEqual(TEXT("Três disparos"), Row[8], TEXT("3"));
+		TestEqual(TEXT("Dois acertos"), Row[9], TEXT("2"));
 		TestEqual(TEXT("Uma facada"), Row[10], TEXT("1"));
 		TestEqual(TEXT("Que não pegou em ninguém"), Row[11], TEXT("0"));
-		TestEqual(TEXT("Um alvo no chão"), Row[12], TEXT("1"));
+		TestEqual(TEXT("Dois alvos no chão"), Row[12], TEXT("2"));
 		const int32 AimToHit = FCString::Atoi(*Row[13]);
-		TestTrue(FString::Printf(TEXT("Meio segundo entre erguer a arma e acertar (%d ms)"), AimToHit), AimToHit > 450 && AimToHit < 600);
+		TestTrue(FString::Printf(TEXT("Meio segundo entre erguer a arma e o primeiro acerto; o segundo não entra (%d ms)"), AimToHit), AimToHit > 450 && AimToHit < 600);
 		TestEqual(TEXT("Ninguém encostou no jogador"), Row[15], TEXT("0"));
 	}
 
 	Player->RestartRun();
 	TestTrue(TEXT("R põe o alvo de pé"), Target->CanBeTargeted());
 	TestTrue(TEXT("E zera a contagem"), Recorder->GetCounters().Shots == 0 && Recorder->GetCounters().TargetsDown == 0);
+
+	Character->GetLocomotion()->SetMoveInput(FVector2D(0, 1), 0.f);
+	World.Advance(3.f);
+	const double Reached = Character->GetActorLocation().X;
+	TestTrue(FString::Printf(TEXT("O alvo de pé barra a passagem (parou em %.0f)"), Reached), Reached > 300.0 && Reached < 480.0);
+	TestEqual(TEXT("Mas esbarrar nele não conta como parede"), Recorder->GetCounters().WallContacts, 0);
 
 	World.ForwardErrorMessages(this);
 	IFileManager::Get().Delete(*File);
