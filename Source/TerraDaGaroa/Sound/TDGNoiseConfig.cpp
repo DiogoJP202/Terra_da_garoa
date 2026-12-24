@@ -1,0 +1,26 @@
+// Terra da Garoa
+
+#include "Sound/TDGNoiseConfig.h"
+
+UTDGNoiseConfig::UTDGNoiseConfig()
+{
+	// Pontos de partida de Docs/AI/SOUND.md, para ajustar jogando.
+	const TPair<ETDGNoiseKind, float> Reaches[] = {
+		{ ETDGNoiseKind::Breath, 1.f },
+		{ ETDGNoiseKind::SoftStep, 2.f },
+		{ ETDGNoiseKind::Step, 5.f },
+		{ ETDGNoiseKind::RunStep, 12.f },
+		{ ETDGNoiseKind::DoorSoft, 4.f },
+		{ ETDGNoiseKind::Door, 6.f },
+		{ ETDGNoiseKind::DoorSlam, 18.f },
+		{ ETDGNoiseKind::TV, 10.f },
+		{ ETDGNoiseKind::EnemyStep, 9.f },
+		{ ETDGNoiseKind::EnemyCall, 28.f },
+		{ ETDGNoiseKind::EnemyAlert, 28.f },
+		{ ETDGNoiseKind::EnemyWarning, 28.f },
+	};
+	for (const TPair<ETDGNoiseKind, float>& Entry : Reaches)
+	{
+		Noises.Add(Entry.Key).Reach = Entry.Value;
+	}
+}

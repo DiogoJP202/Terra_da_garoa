@@ -1,0 +1,285 @@
+// Terra da Garoa
+
+#include "Sound/TDGSoundSubsystem.h"
+
+#include "Sound/TDGNoiseConfig.h"
+#include "Sound/TDGPortalComponent.h"
+#include "Sound/TDGRoomVolume.h"
+#include "Sound/TDGSoundPath.h"
+
+namespace
+{
+	/** Até esta distância da parede, um ponto conta nos dois cômodos. Só cabe um corpo tão perto dela em um vão. */
+	constexpr double DoorwayDepth = 15.0;
+
+	/** Distância da abertura em que se procura o cômodo de cada lado. */
+	constexpr double SideDistance = 50.0;
+
+	/** Caminho atribuído a um som que não tem por onde chegar, em metros. */
+	constexpr float NoPath = 10000.f;
+}
+
+void UTDGSoundSubsystem::AddRoom(ATDGRoomVolume& Room)
+{
+	Rooms.AddUnique(&Room);
+}
+
+void UTDGSoundSubsystem::RemoveRoom(ATDGRoomVolume& Room)
+{
+	Rooms.Remove(&Room);
+}
+
+void UTDGSoundSubsystem::AddPortal(UTDGPortalComponent& Portal)
+{
+	Portals.AddUnique(&Portal);
+}
+
+void UTDGSoundSubsystem::RemovePortal(UTDGPortalComponent& Portal)
+{
+	Portals.Remove(&Portal);
+}
+
+const UTDGNoiseConfig& UTDGSoundSubsystem::GetConfig() const
+{
+	return Config ? *Config : *GetDefault<UTDGNoiseConfig>();
+}
+
+int32 UTDGSoundSubsystem::MakeNoise(ETDGNoiseKind Kind, const FVector& Location, const AActor* Emitter, int32 OriginId)
+{
+	const FTDGNoiseEntry* Entry = GetConfig().Find(Kind);
+
+	FTDGNoise Noise;
+	Noise.Kind = Kind;
+	Noise.Location = Location;
+	Noise.Reach = Entry ? Entry->Reach : 0.f;
+	Noise.EmitterId = Emitter ? Emitter->GetUniqueID() : 0;
+	Noise.OriginId = OriginId != 0 ? OriginId : ++LastOriginId;
+
+	OnNoise.Broadcast(Noise);
+	for (const TWeakInterfacePtr<ITDGNoiseListener>& Listener : TArray(Listeners)) // Cópia: ouvir pode mudar a lista.
+	{
+		if (Listener.IsValid())
+		{
+			Judge(*Listener.Get(), Noise);
+		}
+	}
+	return Noise.OriginId;
+}
+
+int32 UTDGSoundSubsystem::StartSource(ETDGNoiseKind Kind, const FVector& Location, const AActor* Emitter)
+{
+	const FTDGNoiseEntry* Entry = GetConfig().Find(Kind);
+
+	FTDGNoise& Source = Sources.AddDefaulted_GetRef();
+	Source.Kind = Kind;
+	Source.Location = Location;
+	Source.Reach = Entry ? Entry->Reach : 0.f;
+	Source.EmitterId = Emitter ? Emitter->GetUniqueID() : 0;
+	Source.OriginId = ++LastOriginId;
+	return MakeNoise(Kind, Location, Emitter, Source.OriginId);
+}
+
+void UTDGSoundSubsystem::StopSource(int32 OriginId)
+{
+	Sources.RemoveAll([OriginId](const FTDGNoise& Source) { return Source.OriginId == OriginId; });
+}
+
+void UTDGSoundSubsystem::ListenToSources(ITDGNoiseListener& Listener)
+{
+	for (const FTDGNoise& Source : TArray(Sources))
+	{
+		Judge(Listener, Source);
+	}
+}
+
+void UTDGSoundSubsystem::Judge(ITDGNoiseListener& Listener, const FTDGNoise& Noise)
+{
+	const AActor* Ear = Listener.GetEar();
+	if (!Ear || Ear->GetUniqueID() == Noise.EmitterId)
+	{
+		return;
+	}
+
+	const FTDGSoundSum Sum = Measure(Noise, Ear->GetActorLocation(), Listener.GetHearing());
+	OnJudged.Broadcast(Noise, Sum);
+
+	const float Margin = Sum.GetMargin();
+	if (Margin <= 0.f)
+	{
+		return;
+	}
+
+	FTDGHeardNoise Heard;
+	Heard.Kind = Margin >= TDGSoundRules::MarginToRecognize ? Noise.Kind : ETDGNoiseKind::Unknown;
+	Heard.OriginId = Noise.OriginId;
+	Heard.Sum = Sum;
+	if (const UTDGPortalComponent* Via = Sum.Via.Get())
+	{
+		Heard.Place = Via->GetComponentLocation();
+		Heard.Room = Sum.ViaRoom;
+	}
+	else
+	{
+		Heard.Uncertainty = TDGSoundRules::PlaceError(Margin);
+		Heard.Room = GetRoomAt(Noise.Location);
+
+		// A raiz espalha os pontos por igual no círculo. Sem ela, a maioria cairia perto do centro.
+		const double Distance = Heard.Uncertainty * 100.0 * FMath::Sqrt(Random.FRand());
+		const FVector Error = FRotator(0.0, Random.FRandRange(0.f, 360.f), 0.0).Vector() * Distance;
+		Heard.Place = Heard.Room.IsValid() ? Heard.Room->GetBounds().GetClosestPointTo(Noise.Location + Error) : Noise.Location + Error;
+	}
+	Listener.HearNoise(Heard);
+}
+
+FTDGSoundSum UTDGSoundSubsystem::Measure(const FTDGNoise& Noise, const FVector& Ear, float Hearing) const
+{
+	FTDGSoundSum Sum;
+	Sum.Reach = Noise.Reach;
+	Sum.Hearing = Hearing;
+	Sum.Background = GetBackground(Ear, Noise.OriginId);
+	if (const TOptional<FTDGSoundPath> Path = FindPath(Noise.Location, Ear))
+	{
+		Sum.Path = Path->Length;
+		Sum.Barriers = Path->Barriers;
+		if (Path->LastOpening != INDEX_NONE)
+		{
+			Sum.Via = Portals[Path->LastOpening];
+			Sum.ViaRoom = Rooms[Path->LastRoom];
+		}
+	}
+	else
+	{
+		Sum.Path = NoPath;
+	}
+	return Sum;
+}
+
+float UTDGSoundSubsystem::GetBackground(const FVector& Location, int32 IgnoredOriginId) const
+{
+	float Loudest = 0.f;
+	for (const FTDGNoise& Source : Sources)
+	{
+		const TOptional<FTDGSoundPath> Path = Source.OriginId != IgnoredOriginId ? FindPath(Source.Location, Location) : TOptional<FTDGSoundPath>();
+		if (Path)
+		{
+			Loudest = FMath::Max(Loudest, Source.Reach - Path->GetCost());
+		}
+	}
+	return Loudest;
+}
+
+TOptional<FTDGSoundPath> UTDGSoundSubsystem::FindPath(const FVector& From, const FVector& To) const
+{
+	if (Rooms.IsEmpty())
+	{
+		FTDGSoundPath Straight; // Mapa sem cômodos marcados: vale a linha reta.
+		Straight.Length = static_cast<float>(FVector::Dist(From, To) / 100.0);
+		return Straight;
+	}
+	return TDGSoundPath::Find(GetOpenings(), FindRooms(From), From, FindRooms(To), To);
+}
+
+TArray<int32> UTDGSoundSubsystem::FindRooms(const FVector& Location) const
+{
+	TArray<int32> Found;
+	for (int32 Index = 0; Index < Rooms.Num(); ++Index)
+	{
+		if (Rooms[Index].IsValid() && Rooms[Index]->GetBounds().ComputeSquaredDistanceToPoint(Location) <= FMath::Square(DoorwayDepth))
+		{
+			Found.Add(Index);
+		}
+	}
+	if (Found.IsEmpty())
+	{
+		Found.Add(FindNearestRoom(Location));
+	}
+	return Found;
+}
+
+int32 UTDGSoundSubsystem::FindNearestRoom(const FVector& Location) const
+{
+	int32 Nearest = INDEX_NONE;
+	double NearestDistance = TNumericLimits<double>::Max();
+	for (int32 Index = 0; Index < Rooms.Num(); ++Index)
+	{
+		const double Distance = Rooms[Index].IsValid() ? Rooms[Index]->GetBounds().ComputeSquaredDistanceToPoint(Location) : NearestDistance;
+		if (Distance < NearestDistance)
+		{
+			Nearest = Index;
+			NearestDistance = Distance;
+		}
+	}
+	return Nearest;
+}
+
+TArray<FTDGOpening> UTDGSoundSubsystem::GetOpenings() const
+{
+	TArray<FTDGOpening> Openings;
+	Openings.Reserve(Portals.Num());
+	for (const TWeakObjectPtr<const UTDGPortalComponent>& Portal : Portals)
+	{
+		// Uma abertura inválida ocupa a posição dela, para os índices continuarem iguais aos de Portals.
+		FTDGOpening& Opening = Openings.AddDefaulted_GetRef();
+		if (Portal.IsValid())
+		{
+			const FVector Side = Portal->GetForwardVector() * SideDistance;
+			Opening.Location = Portal->GetComponentLocation();
+			Opening.RoomA = FindNearestRoom(Opening.Location - Side);
+			Opening.RoomB = FindNearestRoom(Opening.Location + Side);
+			Opening.Loss = Portal->GetLoss();
+		}
+	}
+	return Openings;
+}
+
+const ATDGRoomVolume* UTDGSoundSubsystem::GetRoomAt(const FVector& Location) const
+{
+	const int32 Room = FindNearestRoom(Location);
+	return Room != INDEX_NONE ? Rooms[Room].Get() : nullptr;
+}
+
+TPair<const ATDGRoomVolume*, const ATDGRoomVolume*> UTDGSoundSubsystem::GetRoomsOf(const UTDGPortalComponent& Portal) const
+{
+	const FVector Side = Portal.GetForwardVector() * SideDistance;
+	return { GetRoomAt(Portal.GetComponentLocation() - Side), GetRoomAt(Portal.GetComponentLocation() + Side) };
+}
+
+TArray<const ATDGRoomVolume*> UTDGSoundSubsystem::GetNeighbors(const ATDGRoomVolume& Room) const
+{
+	TArray<const ATDGRoomVolume*> Neighbors;
+	for (const UTDGPortalComponent* Portal : GetPortals())
+	{
+		const TPair<const ATDGRoomVolume*, const ATDGRoomVolume*> Sides = GetRoomsOf(*Portal);
+		if (Portal->IsWalkable() && (Sides.Key == &Room || Sides.Value == &Room))
+		{
+			Neighbors.AddUnique(Sides.Key == &Room ? Sides.Value : Sides.Key);
+		}
+	}
+	return Neighbors;
+}
+
+TArray<const ATDGRoomVolume*> UTDGSoundSubsystem::GetRooms() const
+{
+	TArray<const ATDGRoomVolume*> Valid;
+	for (const TWeakObjectPtr<const ATDGRoomVolume>& Room : Rooms)
+	{
+		if (Room.IsValid())
+		{
+			Valid.Add(Room.Get());
+		}
+	}
+	return Valid;
+}
+
+TArray<const UTDGPortalComponent*> UTDGSoundSubsystem::GetPortals() const
+{
+	TArray<const UTDGPortalComponent*> Valid;
+	for (const TWeakObjectPtr<const UTDGPortalComponent>& Portal : Portals)
+	{
+		if (Portal.IsValid())
+		{
+			Valid.Add(Portal.Get());
+		}
+	}
+	return Valid;
+}

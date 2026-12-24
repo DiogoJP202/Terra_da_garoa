@@ -1,0 +1,108 @@
+// Terra da Garoa
+
+#pragma once
+
+#include "Sound/TDGSoundRules.h"
+#include "UObject/Interface.h"
+#include "TDGNoise.generated.h"
+
+class ATDGRoomVolume;
+class UTDGPortalComponent;
+
+/** O que fez o barulho. O alcance e o áudio de cada tipo ficam em UTDGNoiseConfig. */
+UENUM(BlueprintType)
+enum class ETDGNoiseKind : uint8
+{
+	/** Ouviu algo, baixo demais para reconhecer. */
+	Unknown,
+	Breath,
+	SoftStep,
+	Step,
+	RunStep,
+	DoorSoft,
+	Door,
+	DoorSlam,
+	TV,
+	EnemyStep,
+	EnemyCall,
+	EnemyAlert,
+	EnemyWarning
+};
+
+/**
+ * Um ruído como ele aconteceu, com o lugar exato. É para o áudio e para o registro.
+ * Uma criatura recebe só o FTDGHeardNoise, que não diz nem uma coisa nem outra.
+ */
+struct FTDGNoise
+{
+	ETDGNoiseKind Kind = ETDGNoiseKind::Unknown;
+	FVector Location = FVector::ZeroVector;
+
+	/** Em metros. */
+	float Reach = 0.f;
+
+	/** Só para ninguém ouvir a si mesmo. */
+	uint32 EmitterId = 0;
+
+	/** Número do ruído. Os passos de uma mesma caminhada repetem o seu, e uma TV ligada também. */
+	int32 OriginId = 0;
+};
+
+/** A conta de um ruído até um ouvido, parcela por parcela, em metros. */
+struct FTDGSoundSum
+{
+	float Reach = 0.f;
+	float Hearing = 1.f;
+	float Path = 0.f;
+	float Barriers = 0.f;
+	float Background = 0.f;
+
+	/** Abertura por onde o som chegou e o cômodo do outro lado dela. Vazios se foi no mesmo cômodo. */
+	TWeakObjectPtr<const UTDGPortalComponent> Via;
+	TWeakObjectPtr<const ATDGRoomVolume> ViaRoom;
+
+	float GetMargin() const { return TDGSoundRules::Margin(Reach, Hearing, Path, Barriers, Background); }
+};
+
+/** O que alguém fica sabendo ao ouvir um ruído: o suficiente para ir conferir, nunca quem foi. */
+struct FTDGHeardNoise
+{
+	/** Unknown quando a margem é pequena. */
+	ETDGNoiseKind Kind = ETDGNoiseKind::Unknown;
+
+	/** Onde parece ter sido. No mesmo cômodo, um ponto com erro. Em outro, a abertura por onde o som chegou. */
+	FVector Place = FVector::ZeroVector;
+
+	/** Raio do erro, em metros. */
+	float Uncertainty = 0.f;
+
+	/** Cômodo de onde o som veio. */
+	TWeakObjectPtr<const ATDGRoomVolume> Room;
+
+	int32 OriginId = 0;
+
+	/** Explica a decisão no painel. */
+	FTDGSoundSum Sum;
+};
+
+UINTERFACE(MinimalAPI, meta = (CannotImplementInterfaceInBlueprint))
+class UTDGNoiseListener : public UInterface
+{
+	GENERATED_BODY()
+};
+
+/** Quem tira conclusões do que ouve. Registre-se em UTDGSoundSubsystem. */
+class ITDGNoiseListener
+{
+	GENERATED_BODY()
+
+public:
+	/** Corpo que escuta. Os ruídos dele mesmo não chegam aqui. */
+	virtual const AActor* GetEar() const = 0;
+
+	/** 1 é a audição comum. */
+	virtual float GetHearing() const = 0;
+
+	/** Chamado só para ruídos com margem acima de zero. */
+	virtual void HearNoise(const FTDGHeardNoise& Heard) = 0;
+};

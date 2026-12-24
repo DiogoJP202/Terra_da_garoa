@@ -1,10 +1,80 @@
 // Terra da Garoa
 
 #include "Misc/AutomationTest.h"
+#include "Sound/TDGPortalComponent.h"
+#include "Sound/TDGRoomVolume.h"
+#include "Sound/TDGSoundPath.h"
 #include "Sound/TDGSoundRules.h"
+#include "Sound/TDGSoundSubsystem.h"
+#include "Tests/TDGSoundTestTypes.h"
 #include "Tests/TDGTestWorld.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
+
+namespace TDGSoundTest
+{
+	/** Um ponto da planta em metros, na altura do ouvido. */
+	FVector At(double X, double Y)
+	{
+		return FVector(X, Y, 1.0) * 100.0;
+	}
+
+	/** A planta de Docs/AI/PROTOTYPE.md, só com o que o som usa, e um ouvinte parado escutando. */
+	struct FBuilding : public FTDGTestWorld
+	{
+		UTDGSoundSubsystem* Sound = nullptr;
+		UTDGPortalComponent* OfficeDoor = nullptr;
+		UTDGPortalComponent* Window = nullptr;
+		UTDGTestListener* Listener = nullptr;
+
+		explicit FBuilding(const FVector& Ear = At(9, 2))
+		{
+			Sound = GetTestWorld()->GetSubsystem<UTDGSoundSubsystem>();
+			SpawnRoom(0, 16, -6, 0, true);	// rua
+			SpawnRoom(0, 6, 0, 6);			// recepção
+			SpawnRoom(6, 16, 0, 3);			// corredor
+			SpawnRoom(9, 16, 3, 10);		// escritório
+			SpawnRoom(0, 9, 6, 10);			// área de serviço
+			SpawnPortal(3, 0, 90.f, false);
+			SpawnPortal(6, 2, 0.f, true);
+			OfficeDoor = SpawnPortal(11, 3, 90.f, false);
+			SpawnPortal(9, 8, 0.f, false);
+			SpawnPortal(3, 6, 90.f, false);
+			Window = SpawnPortal(13, 0, 90.f, false);
+			Window->Setup(false, 8.f, false);
+
+			Listener = NewObject<UTDGTestListener>(GetTestWorld());
+			Listener->Ear = SpawnBlock(Ear, FVector(1));
+			Sound->AddListener(Listener);
+		}
+
+		ATDGRoomVolume* SpawnRoom(double X0, double X1, double Y0, double Y1, bool bOutdoors = false)
+		{
+			ATDGRoomVolume* Room = GetTestWorld()->SpawnActor<ATDGRoomVolume>(FVector((X0 + X1) * 50.0, (Y0 + Y1) * 50.0, 150.0), FRotator::ZeroRotator);
+			Room->Setup(FVector((X1 - X0) * 50.0, (Y1 - Y0) * 50.0, 150.0), bOutdoors);
+			return Room;
+		}
+
+		UTDGPortalComponent* SpawnPortal(double X, double Y, float Yaw, bool bOpen)
+		{
+			AActor* Owner = GetTestWorld()->SpawnActor<AActor>();
+			UTDGPortalComponent* Portal = NewObject<UTDGPortalComponent>(Owner);
+			Portal->Setup(true, 6.f, bOpen);
+			Owner->SetRootComponent(Portal);
+			Portal->SetWorldLocationAndRotation(At(X, Y), FRotator(0, Yaw, 0));
+			Portal->RegisterComponent();
+			return Portal;
+		}
+
+		/** Faz um ruído e devolve a margem com que o ouvinte o ouviu, ou zero. */
+		float Hear(ETDGNoiseKind Kind, const FVector& Location)
+		{
+			Listener->Heard.Reset();
+			Sound->MakeNoise(Kind, Location, nullptr);
+			return Listener->Heard.IsEmpty() ? 0.f : Listener->Heard.Last().Sum.GetMargin();
+		}
+	};
+}
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGSoundMarginTest, "TerraDaGaroa.Sound.MarginRule", TDGTestFlags)
 
@@ -34,6 +104,110 @@ bool FTDGSoundMarginTest::RunTest(const FString& Parameters)
 	{
 		TestNearlyEqual(Case.What, TDGSoundRules::Margin(Case.Reach, Case.Hearing, Case.Path, Case.Barriers, Case.Background), Case.Expected, 0.01f);
 	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGSoundPathTest, "TerraDaGaroa.Sound.CheapestPath", TDGTestFlags)
+
+bool FTDGSoundPathTest::RunTest(const FString& Parameters)
+{
+	// Dois cômodos lado a lado, 0 e 1, com uma porta em frente e uma volta por um terceiro.
+	TArray<FTDGOpening> Openings;
+	Openings.Add({ FVector(500, 0, 0), 0, 1, 6.f });
+	Openings.Add({ FVector(0, 300, 0), 0, 2, 0.f });
+	Openings.Add({ FVector(1000, 300, 0), 2, 1, 0.f });
+	const int32 Left[] = { 0 };
+	const int32 Right[] = { 1 };
+	const int32 Alone[] = { 3 };
+	const FVector From(0, 0, 0);
+	const FVector To(1000, 0, 0);
+
+	TOptional<FTDGSoundPath> Path = TDGSoundPath::Find(Openings, Left, From, Right, To);
+	TestTrue(TEXT("Com a porta fechada, dar a volta custa 16 e a porta também"), Path && FMath::IsNearlyEqual(Path->GetCost(), 16.f, 0.01f));
+
+	Openings[0].Loss = 7.f;
+	Path = TDGSoundPath::Find(Openings, Left, From, Right, To);
+	TestTrue(TEXT("Uma porta mais pesada faz o som dar a volta"), Path && Path->LastOpening == 2 && Path->LastRoom == 2);
+	TestTrue(TEXT("A volta soma 3 + 10 + 3 m de caminho, sem barreira"), Path && FMath::IsNearlyEqual(Path->Length, 16.f, 0.01f) && Path->Barriers == 0.f);
+
+	Openings[0].Loss = 0.f;
+	Path = TDGSoundPath::Find(Openings, Left, From, Right, To);
+	TestTrue(TEXT("Aberta, a porta volta a ser o caminho"), Path && Path->LastOpening == 0 && FMath::IsNearlyEqual(Path->GetCost(), 10.f, 0.01f));
+
+	TestFalse(TEXT("Sem ligação, não há caminho"), TDGSoundPath::Find(Openings, Left, From, Alone, To).IsSet());
+	Path = TDGSoundPath::Find(Openings, Left, From, Left, To);
+	TestTrue(TEXT("No mesmo cômodo, vale a linha reta"), Path && Path->LastOpening == INDEX_NONE && FMath::IsNearlyEqual(Path->Length, 10.f, 0.01f));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGSoundRoomsTest, "TerraDaGaroa.Sound.DoorsBlockNoise", TDGTestFlags)
+
+bool FTDGSoundRoomsTest::RunTest(const FString& Parameters)
+{
+	using namespace TDGSoundTest;
+	FBuilding Building;
+	UTDGTestListener& Listener = *Building.Listener;
+
+	const float Closed = Building.Hear(ETDGNoiseKind::RunStep, At(12, 6));
+	TestNearlyEqual(TEXT("T02: correr no escritório, com a porta fechada, chega com 6,6 m"), Closed, 6.6f, 0.1f);
+	if (TestEqual(TEXT("T02: um ruído, um aviso"), Listener.Heard.Num(), 1))
+	{
+		const FTDGHeardNoise& Heard = Listener.Heard[0];
+		TestEqual(TEXT("T02: o lugar é a porta, não o jogador"), Heard.Place, At(11, 3));
+		TestEqual(TEXT("T02: e ela sabe que veio do escritório"), Heard.Room.Get(), Building.Sound->GetRoomAt(At(12, 6)));
+		TestEqual(TEXT("T02: com esta margem, reconhece uma corrida"), Heard.Kind, ETDGNoiseKind::RunStep);
+	}
+
+	Building.OfficeDoor->SetOpen(true);
+	TestNearlyEqual(TEXT("T03: abrir a porta rende exatamente 6 m a mais"), Building.Hear(ETDGNoiseKind::RunStep, At(12, 6)) - Closed, 6.f, 0.001f);
+	Building.OfficeDoor->SetOpen(false);
+
+	TestNearlyEqual(TEXT("T04: andar a 2,5 m dela chega com 5 m"), Building.Hear(ETDGNoiseKind::Step, At(11.5, 2)), 5.f, 0.1f);
+	const float Error = FVector::Dist(Listener.Heard.Last().Place, At(11.5, 2)) / 100.f;
+	TestTrue(FString::Printf(TEXT("No mesmo cômodo, ela erra o lugar por até %.1f m (errou %.1f)"), Listener.Heard.Last().Uncertainty, Error), Error <= Listener.Heard.Last().Uncertainty + 0.01f && Error > 0.f);
+
+	// O vão pertence aos dois cômodos: a porta que bate não abafa a si mesma.
+	TestNearlyEqual(TEXT("T05: a outra porta do escritório batendo chega com 13,4 m"), Building.Hear(ETDGNoiseKind::DoorSlam, At(9, 8)), 13.4f, 0.1f);
+	Listener.Ear->SetActorLocation(At(8, 8));
+	TestNearlyEqual(TEXT("Do outro lado da porta que bate, só conta a distância"), Building.Hear(ETDGNoiseKind::DoorSlam, At(9, 8)), 26.f, 0.1f);
+	Listener.Ear->SetActorLocation(At(9, 2));
+
+	TestEqual(TEXT("Passo leve do outro lado da porta não chega"), Building.Hear(ETDGNoiseKind::SoftStep, At(11, 3.8)), 0.f);
+	Listener.Heard.Reset();
+	Building.Sound->MakeNoise(ETDGNoiseKind::DoorSlam, At(9, 2), Listener.Ear);
+	TestTrue(TEXT("Ela não ouve a si mesma"), Listener.Heard.IsEmpty());
+
+	Building.Hear(ETDGNoiseKind::SoftStep, At(9, 3.0 - 0.2));
+	TestTrue(TEXT("Um ruído fraco é só algum barulho"), Listener.Heard.Num() == 1 && Listener.Heard[0].Kind == ETDGNoiseKind::Unknown);
+
+	// Parada no vão entre o corredor e a recepção, ela está nos dois ao mesmo tempo.
+	Listener.Ear->SetActorLocation(At(6.1, 2));
+	Building.Hear(ETDGNoiseKind::DoorSlam, At(3, 8));
+	TestTrue(TEXT("De um vão, ela ainda sabe de que cômodo o som veio"), Listener.Heard.Num() == 1 && Listener.Heard[0].Room == Building.Sound->GetRoomAt(At(3, 8)));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGSoundSourceTest, "TerraDaGaroa.Sound.SourceMasksNoise", TDGTestFlags)
+
+bool FTDGSoundSourceTest::RunTest(const FString& Parameters)
+{
+	using namespace TDGSoundTest;
+	FBuilding Building(At(2, 4));
+	UTDGTestListener& Listener = *Building.Listener;
+
+	TestNearlyEqual(TEXT("Sem TV, correr no corredor chega à recepção com 11,5 m"), Building.Hear(ETDGNoiseKind::RunStep, At(8, 2)), 11.5f, 0.2f);
+
+	Listener.Heard.Reset();
+	const int32 TV = Building.Sound->StartSource(ETDGNoiseKind::TV, At(1, 5), nullptr);
+	TestTrue(TEXT("Ligar a TV chama a atenção, sem encobrir a si mesma"), Listener.Heard.Num() == 1 && Listener.Heard[0].Kind == ETDGNoiseKind::TV && Listener.Heard[0].Sum.Background == 0.f);
+	TestNearlyEqual(TEXT("Perto da TV, a mesma corrida chega com 2,9 m"), Building.Hear(ETDGNoiseKind::RunStep, At(8, 2)), 2.9f, 0.2f);
+
+	Listener.Heard.Reset();
+	Building.Sound->ListenToSources(Listener);
+	TestTrue(TEXT("Ao parar para escutar, ela repara na TV, com o mesmo número"), Listener.Heard.Num() == 1 && Listener.Heard[0].OriginId == TV);
+
+	Building.Sound->StopSource(TV);
+	TestNearlyEqual(TEXT("Desligada, a TV não encobre mais nada"), Building.Hear(ETDGNoiseKind::RunStep, At(8, 2)), 11.5f, 0.2f);
 	return true;
 }
 
