@@ -75,6 +75,15 @@ void ATDGPlayerController::PlayerTick(float DeltaTime)
 	UpdateAimCursor();
 }
 
+void ATDGPlayerController::GetAudioListenerPosition(FVector& OutLocation, FVector& OutFrontDir, FVector& OutRightDir) const
+{
+	Super::GetAudioListenerPosition(OutLocation, OutFrontDir, OutRightDir); // A câmera.
+	if (const APawn* Body = GetPawn())
+	{
+		OutLocation = Body->GetActorLocation();
+	}
+}
+
 FTDGFrameView ATDGPlayerController::GetFrameView() const
 {
 	FTDGFrameView View;

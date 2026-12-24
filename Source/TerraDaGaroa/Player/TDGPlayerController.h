@@ -40,6 +40,9 @@ public:
 
 	virtual void PlayerTick(float DeltaTime) override;
 
+	/** Quem escuta é o personagem, mas a esquerda e a direita são as da tela. */
+	virtual void GetAudioListenerPosition(FVector& OutLocation, FVector& OutFrontDir, FVector& OutRightDir) const override;
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void SetupInputComponent() override;

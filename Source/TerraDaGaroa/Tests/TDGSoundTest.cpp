@@ -1,6 +1,7 @@
 // Terra da Garoa
 
 #include "Misc/AutomationTest.h"
+#include "Sound/TDGEarComponent.h"
 #include "Sound/TDGPortalComponent.h"
 #include "Sound/TDGRoomVolume.h"
 #include "Sound/TDGSoundPath.h"
@@ -208,6 +209,92 @@ bool FTDGSoundSourceTest::RunTest(const FString& Parameters)
 
 	Building.Sound->StopSource(TV);
 	TestNearlyEqual(TEXT("Desligada, a TV não encobre mais nada"), Building.Hear(ETDGNoiseKind::RunStep, At(8, 2)), 11.5f, 0.2f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGSoundEarTest, "TerraDaGaroa.Sound.PlayerHearsTheSameSum", TDGTestFlags)
+
+bool FTDGSoundEarTest::RunTest(const FString& Parameters)
+{
+	using namespace TDGSoundTest;
+	FBuilding Building;
+	Building.Listener->Hearing = 1.f;
+
+	// T29: a criatura e quem joga escutam do mesmo lugar.
+	AActor& Body = *Building.Listener->Ear;
+	UTDGEarComponent* Ear = NewObject<UTDGEarComponent>(&Body);
+	Ear->RegisterComponent();
+	FTDGCue Cue;
+	FTDGSoundSum Creature;
+	Building.Sound->OnNoise.AddLambda([&Cue, Ear](const FTDGNoise& Noise) { Cue = Ear->MakeCue(Noise); });
+	Building.Sound->OnJudged.AddLambda([&Creature](const FTDGNoise&, const FTDGSoundSum& Sum) { Creature = Sum; });
+
+	struct FPair
+	{
+		const TCHAR* What;
+		FVector Ear;
+		FVector Noise;
+		float Path;
+		float Barriers;
+	};
+
+	// Caminho e portas fechadas medidos à mão na planta.
+	const FPair Pairs[] = {
+		{ TEXT("Os próprios passos"), At(9, 2), At(9, 2), 0.f, 0.f },
+		{ TEXT("No mesmo corredor"), At(9, 2), At(14, 2), 5.f, 0.f },
+		{ TEXT("Da recepção, pelo vão aberto"), At(9, 2), At(3, 2), 6.f, 0.f },
+		{ TEXT("De ponta a ponta, pelo vão"), At(1, 1), At(15, 1), 14.2f, 0.f },
+		{ TEXT("Do escritório, pela porta"), At(9, 2), At(12, 6), 5.4f, 6.f },
+		{ TEXT("Da área de serviço para a recepção"), At(3, 4), At(3, 8), 4.f, 6.f },
+		{ TEXT("Da área de serviço para o escritório"), At(12, 6), At(6, 8), 6.6f, 6.f },
+		{ TEXT("Da rua, pela janela"), At(13, 2), At(13, -3), 5.f, 8.f },
+		{ TEXT("Da rua, pela porta"), At(3, 3), At(3, -3), 6.f, 6.f },
+		{ TEXT("Da rua ao fundo do escritório"), At(14, 8), At(3, -3), 17.5f, 12.f },
+	};
+	for (const FPair& Pair : Pairs)
+	{
+		Body.SetActorLocation(Pair.Ear);
+		Building.Sound->MakeNoise(ETDGNoiseKind::DoorSlam, Pair.Noise, nullptr);
+		TestNearlyEqual(FString::Printf(TEXT("%s: caminho"), Pair.What), Cue.Sum.Path, Pair.Path, 0.1f);
+		TestEqual(FString::Printf(TEXT("%s: portas"), Pair.What), Cue.Sum.Barriers, Pair.Barriers);
+		TestEqual(FString::Printf(TEXT("%s: a mesma margem da criatura"), Pair.What), Cue.Sum.GetMargin(), Creature.GetMargin());
+
+		// Uma porta batendo vai até 18 m. O volume máximo é o de 28 m de sobra.
+		const float Expected = FMath::Max(0.f, (18.f - Pair.Path - Pair.Barriers) / 28.f);
+		TestNearlyEqual(FString::Printf(TEXT("%s: volume"), Pair.What), Cue.Volume, Expected, 0.01f);
+		TestEqual(FString::Printf(TEXT("%s: porta fechada abafa"), Pair.What), Cue.Cutoff < 2000.f, Pair.Barriers > 0.f);
+	}
+
+	Body.SetActorLocation(At(9, 2));
+	Building.Sound->MakeNoise(ETDGNoiseKind::DoorSlam, At(12, 6), nullptr);
+	TestEqual(TEXT("De outro cômodo, o som vem da porta"), Cue.Place, At(11, 3));
+	Building.Sound->MakeNoise(ETDGNoiseKind::DoorSlam, At(14, 2), nullptr);
+	TestEqual(TEXT("No mesmo cômodo, vem de onde foi"), Cue.Place, At(14, 2));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGSoundSidesTest, "TerraDaGaroa.Sound.SidesFollowTheScreen", TDGTestFlags)
+
+bool FTDGSoundSidesTest::RunTest(const FString& Parameters)
+{
+	TDGExpectMissingInputAssets(*this);
+	FTDGTestWorld World;
+	const ATDGCharacter* Body = World.SpawnPlayer<ATDGPlayerController>();
+	ATDGPlayerController& Player = *Body->GetController<ATDGPlayerController>();
+	const FVector Beside = Body->GetActorLocation() + FVector(0, 200, 0);
+
+	// O mesmo ponto troca de lado na tela quando a câmera passa para o outro lado da sala.
+	for (const double CameraX : { -600.0, 600.0 })
+	{
+		World.LookFrom(Player, FVector(CameraX, 100, 300), Body->GetActorLocation());
+		FVector Listener, Front, Right;
+		Player.GetAudioListenerPosition(Listener, Front, Right);
+
+		const double OnScreen = Player.GetFrameView().Project(Beside).Position.X - Player.GetFrameView().Project(Body->GetActorLocation()).Position.X;
+		const double InEar = (Beside - Listener).GetSafeNormal() | Right;
+		TestEqual(TEXT("Quem escuta é o personagem, e não a câmera"), Listener, Body->GetActorLocation());
+		TestTrue(FString::Printf(TEXT("Na tela a %.2f, no ouvido a %.2f: o mesmo lado"), OnScreen, InEar), OnScreen * InEar > 0.0 && FMath::Abs(InEar) > 0.9);
+	}
 	return true;
 }
 

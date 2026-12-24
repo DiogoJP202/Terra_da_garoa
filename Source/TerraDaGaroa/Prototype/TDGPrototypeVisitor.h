@@ -5,9 +5,10 @@
 #include "Prototype/TDGPrototypeCharacter.h"
 #include "TDGPrototypeVisitor.generated.h"
 
+class UTDGEarComponent;
 class UTDGFootstepComponent;
 
-/** Personagem do mapa da criatura: o mesmo dos outros protótipos, com passos que fazem ruído. */
+/** Personagem do mapa da criatura: o mesmo dos outros protótipos, com passos que fazem ruído e um ouvido. */
 UCLASS()
 class ATDGPrototypeVisitor : public ATDGPrototypeCharacter
 {
@@ -19,4 +20,7 @@ public:
 private:
 	UPROPERTY(VisibleAnywhere, Category = "TDG")
 	TObjectPtr<UTDGFootstepComponent> Footsteps;
+
+	UPROPERTY(VisibleAnywhere, Category = "TDG")
+	TObjectPtr<UTDGEarComponent> Ear;
 };

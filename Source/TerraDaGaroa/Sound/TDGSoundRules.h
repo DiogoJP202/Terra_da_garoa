@@ -29,4 +29,22 @@ namespace TDGSoundRules
 	{
 		return FMath::Max(0.3f, 3.f - HeardMargin / 3.f);
 	}
+
+	/** Sobra do ruído mais alto do jogo, o chamado da criatura, ao pé do ouvido. */
+	constexpr float LoudestMargin = 28.f;
+
+	/**
+	 * Volume no fone, de 0 a 1. Some no mesmo ponto em que a criatura deixaria de ouvir e só
+	 * chega ao máximo no ruído mais alto, para a distância dela se ouvir em todo o caminho.
+	 */
+	inline float Volume(float HeardMargin)
+	{
+		return FMath::Clamp(HeardMargin / LoudestMargin, 0.f, 1.f);
+	}
+
+	/** Abafamento no fone, em Hz: acima disto nada passa. Uma porta fechada, de 6 m, corta em cerca de 1.000. */
+	inline float Cutoff(float Barriers)
+	{
+		return 20000.f / (1.f + 3.f * Barriers);
+	}
 }
