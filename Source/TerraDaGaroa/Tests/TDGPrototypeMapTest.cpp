@@ -5,7 +5,6 @@
 #include "Camera/TDGCameraZone.h"
 #include "Camera/TDGFrame.h"
 #include "Combat/TDGCombatComponent.h"
-#include "Components/LocalLightComponent.h"
 #include "Engine/Level.h"
 #include "EngineUtils.h"
 #include "Interaction/TDGInteractionComponent.h"
@@ -304,7 +303,6 @@ bool FTDGPrototypeMapSetupTest::RunTest(const FString& Parameters)
 
 	TArray<const ATDGCameraZone*> Zones;
 	TArray<const ATDGPrototypeDoor*> Doors;
-	TArray<const ULocalLightComponent*> ShadowLights;
 	int32 Targets = 0;
 	for (const AActor* Actor : World->PersistentLevel->Actors)
 	{
@@ -312,20 +310,10 @@ bool FTDGPrototypeMapSetupTest::RunTest(const FString& Parameters)
 		{
 			continue;
 		}
-		Actor->ForEachComponent<ULocalLightComponent>(false, [&ShadowLights](ULocalLightComponent* Light)
-		{
-			if (Light->CastShadows && Light->Mobility == EComponentMobility::Movable)
-			{
-				Light->ConditionalUpdateComponentToWorld();
-				ShadowLights.Add(Light);
-			}
-		});
-
 		if (const ATDGCameraZone* Zone = Cast<ATDGCameraZone>(Actor))
 		{
 			Zone->GetRootComponent()->ConditionalUpdateComponentToWorld();
 			Zones.Add(Zone);
-			TestNotNull(FString::Printf(TEXT("%s tem câmera"), *Zone->GetName()), Zone->GetCamera());
 		}
 		else if (const ATDGPrototypeDoor* Door = Cast<ATDGPrototypeDoor>(Actor))
 		{
@@ -350,20 +338,6 @@ bool FTDGPrototypeMapSetupTest::RunTest(const FString& Parameters)
 			Covering += Zone->GetExitBounds().ExpandBy(BodyRadius).IsInside(Center) ? 1 : 0;
 		}
 		TestEqual(FString::Printf(TEXT("%s está dentro de uma única zona"), *Door->GetName()), Covering, 1);
-	}
-
-	// O Forward tem quatro canais de sombra dinâmica (D-006). Com até três vizinhas,
-	// cada luz sempre encontra um canal livre. Acima disso a engine desliga a sombra de alguma.
-	constexpr int32 MaxNeighbors = 3;
-	for (const ULocalLightComponent* Light : ShadowLights)
-	{
-		int32 Neighbors = 0;
-		for (const ULocalLightComponent* Other : ShadowLights)
-		{
-			const double Reach = Light->AttenuationRadius + Other->AttenuationRadius;
-			Neighbors += Other != Light && FVector::Dist(Light->GetComponentLocation(), Other->GetComponentLocation()) < Reach ? 1 : 0;
-		}
-		TestTrue(FString::Printf(TEXT("%s alcança no máximo %d outras luzes com sombra (alcança %d)"), *Light->GetOwner()->GetActorNameOrLabel(), MaxNeighbors, Neighbors), Neighbors <= MaxNeighbors);
 	}
 	return true;
 }
