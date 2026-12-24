@@ -1,0 +1,463 @@
+// Terra da Garoa
+
+#include "Enemy/TDGEnemy.h"
+#include "Enemy/TDGEnemyProfile.h"
+#include "HAL/IConsoleManager.h"
+#include "Misc/AutomationTest.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "Prototype/TDGPrototypeDocument.h"
+#include "Prototype/TDGPrototypeMatch.h"
+#include "Tests/TDGCreatureStage.h"
+#include "Tests/TDGKeyboardPlayer.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+namespace TDGCreatureMatchTest
+{
+	void SetNextSeed(int32 Seed)
+	{
+		IConsoleManager::Get().FindConsoleVariable(TEXT("TDG.Seed"))->Set(Seed);
+	}
+
+	struct FStop
+	{
+		FVector2D Location;
+		/** Porta a abrir daqui, se estiver fechada. */
+		const TCHAR* Door = nullptr;
+		bool bDocument = false;
+	};
+
+	/** O caminho mais curto da rua ao documento, e de volta. */
+	const TArray<FStop> ShortestWay = {
+		{ FVector2D(300, -90), TEXT("Porta_Rua") },
+		{ FVector2D(300, 100) },
+		{ FVector2D(330, 250) },
+		{ FVector2D(500, 200) },
+		{ FVector2D(760, 180) },
+		{ FVector2D(1100, 170), TEXT("Porta_Escritorio") },
+		{ FVector2D(1100, 400) },
+		{ FVector2D(1340, 400) },
+		{ FVector2D(1400, 660), nullptr, true },
+		{ FVector2D(1340, 400) },
+		{ FVector2D(1100, 400), TEXT("Porta_Escritorio") },
+		{ FVector2D(1100, 170) },
+		{ FVector2D(760, 180) },
+		{ FVector2D(500, 200) },
+		{ FVector2D(330, 250) },
+		{ FVector2D(300, 100), TEXT("Porta_Rua") },
+		{ FVector2D(300, -200) },
+	};
+
+	/** Joga sem se esconder: vai e volta pelo caminho mais curto, sempre no mesmo passo. */
+	struct FVisitor
+	{
+		FTDGKeyboardPlayer Hands;
+		ETDGGait Gait = ETDGGait::Walk;
+		int32 Stop = 0;
+		bool bAtStop = false;
+
+		void Play(UWorld& World, ATDGPlayerController& Player)
+		{
+			Hands.Tick(World.GetDeltaSeconds());
+			if (!ShortestWay.IsValidIndex(Stop))
+			{
+				Hands.HoldOnly(Player, {});
+				return;
+			}
+			const FStop& Point = ShortestWay[Stop];
+			if (!bAtStop && !Hands.WalkTo(Player, Point.Location, Gait))
+			{
+				return;
+			}
+			bAtStop = true;
+
+			AActor* Target = nullptr;
+			if (const ATDGPrototypeOpening* Door = Point.Door ? TDGFindOpening(World, Point.Door) : nullptr)
+			{
+				if (Door->IsActorTickEnabled())
+				{
+					Hands.HoldOnly(Player, {});
+					return; // Espera a folha parar.
+				}
+				Target = Door->GetPortal()->IsOpen() ? nullptr : TDGFindOpening(World, Point.Door);
+			}
+			else if (Point.bDocument && !TActorIterator<ATDGPrototypeDocument>(&World)->IsTaken())
+			{
+				Target = *TActorIterator<ATDGPrototypeDocument>(&World);
+			}
+			if (Target)
+			{
+				Hands.Use(Player, *Target, Gait);
+				return;
+			}
+			++Stop;
+			bAtStop = false;
+		}
+	};
+
+	/** Partidas seguidas no mapa, uma por semente. */
+	struct FSeries
+	{
+		virtual ~FSeries() = default;
+
+		/** Chamado a cada quadro de uma partida em andamento, a partir de meio segundo. Verdadeiro passa à próxima semente. */
+		virtual bool Tick(FAutomationTestBase& Test, ATDGPrototypeMatch& Match, ATDGPlayerController& Player) = 0;
+
+		/** Chamado depois da última partida. */
+		virtual void Finish(FAutomationTestBase& Test) {}
+
+		TArray<int32> Seeds = { 1 };
+		int32 Current = 0;
+		TWeakObjectPtr<ATDGPrototypeMatch> Leaving;
+		float Waiting = 0.f;
+	};
+}
+
+DEFINE_LATENT_AUTOMATION_COMMAND_TWO_PARAMETER(FTDGPlaySeriesCommand, FAutomationTestBase*, Test, TSharedRef<TDGCreatureMatchTest::FSeries>, Series);
+
+bool FTDGPlaySeriesCommand::Update()
+{
+	UWorld* World = AutomationCommon::GetAnyGameWorld();
+	ATDGPrototypeMatch* Match = nullptr;
+	if (World)
+	{
+		for (TActorIterator<ATDGPrototypeMatch> It(World); It; ++It)
+		{
+			Match = *It;
+		}
+	}
+	ATDGPlayerController* Player = Match ? Cast<ATDGPlayerController>(World->GetFirstPlayerController()) : nullptr;
+
+	// Todas começam do mesmo ponto: meio segundo de partida.
+	if (!Player || !Player->GetPawn() || Match == Series->Leaving || Match->GetGameTimeSinceCreation() < 0.5f)
+	{
+		Series->Waiting += FApp::GetDeltaTime();
+		if (Series->Waiting < 30.f)
+		{
+			return false;
+		}
+		Test->AddError(TEXT("A partida não abriu."));
+		return true;
+	}
+	Series->Waiting = 0.f;
+
+	if (!Series->Tick(*Test, *Match, *Player))
+	{
+		return false;
+	}
+	if (++Series->Current < Series->Seeds.Num())
+	{
+		TDGCreatureMatchTest::SetNextSeed(Series->Seeds[Series->Current]);
+		Series->Leaving = Match;
+		Match->Restart();
+		return false;
+	}
+	TDGCreatureMatchTest::SetNextSeed(0);
+	Series->Finish(*Test);
+	return true;
+}
+
+namespace TDGCreatureMatchTest
+{
+	template <typename TSeries>
+	TSharedRef<TSeries> PlaySeries(FAutomationTestBase& Test)
+	{
+		const TSharedRef<TSeries> Series = MakeShared<TSeries>();
+		SetNextSeed(Series->Seeds[0]);
+		TDGOpenCreatureMap();
+		ADD_LATENT_AUTOMATION_COMMAND(FTDGPlaySeriesCommand(&Test, Series));
+		return Series;
+	}
+
+	/** Dá para ganhar jogando de verdade, com ela solta. */
+	struct FWinSeries : public FSeries
+	{
+		FVisitor Visitor;
+		int32 Caught = 0;
+
+		FWinSeries() { Seeds = { 1, 2, 3, 4, 5, 6 }; }
+
+		virtual bool Tick(FAutomationTestBase& Test, ATDGPrototypeMatch& Match, ATDGPlayerController& Player) override
+		{
+			if (Match.GetState() == ETDGMatchState::Playing && Match.GetSeconds() < 120.f)
+			{
+				Visitor.Play(*Match.GetWorld(), Player);
+				return false;
+			}
+			Test.TestTrue(FString::Printf(TEXT("A partida %d termina em menos de 2 min"), Seeds[Current]), Match.GetState() != ETDGMatchState::Playing);
+			if (Match.GetState() == ETDGMatchState::Won)
+			{
+				Test.TestTrue(TEXT("Só ganha com o documento"), Match.HasDocument());
+				Test.AddInfo(FString::Printf(TEXT("Ganhou com a semente %d, em %.0f s, depois de ser pego %d vez(es)."), Seeds[Current], Match.GetSeconds(), Caught));
+				Seeds.SetNum(Current + 1); // Uma vitória basta.
+				return true;
+			}
+			++Caught;
+			Visitor.Stop = 0;
+			Visitor.bAtStop = false;
+			Test.TestTrue(TEXT("Em seis partidas, quem só anda ganha pelo menos uma"), Current + 1 < Seeds.Num());
+			return true;
+		}
+	};
+
+	/** Ser pego acaba a partida, e ela recomeça sozinha do zero. */
+	struct FLoseSeries : public FSeries
+	{
+		bool bWasCaught = false;
+		bool bRestarted = false;
+
+		FLoseSeries() { Seeds = { 3 }; }
+
+		virtual bool Tick(FAutomationTestBase& Test, ATDGPrototypeMatch& Match, ATDGPlayerController& Player) override
+		{
+			if (bWasCaught && Match.GetState() == ETDGMatchState::Playing)
+			{
+				Test.TestFalse(TEXT("Na partida nova, o documento está de volta"), Match.HasDocument());
+				Test.TestFalse(TEXT("e a porta que ele deixou aberta está fechada"), TDGFindOpening(*Match.GetWorld(), TEXT("Porta_Rua"))->GetPortal()->IsOpen());
+				Test.TestTrue(TEXT("e o tempo começou de novo"), Match.GetSeconds() < 1.f);
+				return true;
+			}
+			if (bWasCaught)
+			{
+				Test.TestTrue(TEXT("A partida nova começa em até 3 s"), Match.GetGameTimeSinceCreation() - Match.GetSeconds() < 3.f);
+				return false;
+			}
+
+			// Pega o documento, abre a porta e vai atrás dela, colado.
+			if (!Match.HasDocument())
+			{
+				TActorIterator<ATDGPrototypeDocument>(Match.GetWorld())->Interact(nullptr);
+				TDGFindOpening(*Match.GetWorld(), TEXT("Porta_Rua"))->Interact(nullptr);
+			}
+			const APawn* Creature = Match.GetMind() ? Match.GetMind()->GetPawn() : nullptr;
+			if (Creature && Match.GetMind()->GetState() != ETDGEnemyState::Attack)
+			{
+				Player.GetPawn()->SetActorLocation(Creature->GetActorLocation() + Creature->GetActorForwardVector() * 64.0, false, nullptr, ETeleportType::TeleportPhysics);
+			}
+			if (Match.GetState() == ETDGMatchState::Caught)
+			{
+				bWasCaught = true;
+				Test.TestTrue(TEXT("T33: do começo até ser pego, houve a folga e o aviso"), Match.GetSeconds() > 0.5f + 1.2f + 0.5f);
+				SetNextSeed(4);
+			}
+			else if (Match.GetSeconds() > 20.f)
+			{
+				Test.AddError(TEXT("Colado nela por 20 s, e ela não o pegou."));
+				return true;
+			}
+			return false;
+		}
+	};
+
+	/** R recomeça e P abre o painel, pelas teclas. */
+	struct FKeysSeries : public FSeries
+	{
+		TWeakObjectPtr<ATDGPrototypeMatch> First;
+		int32 Frame = 0;
+
+		virtual bool Tick(FAutomationTestBase& Test, ATDGPrototypeMatch& Match, ATDGPlayerController& Player) override
+		{
+			if (First.IsValid() ? First != &Match : Frame > 0)
+			{
+				Test.TestFalse(TEXT("R abriu uma partida nova, com o painel fechado"), Match.IsPanelOpen());
+				return true;
+			}
+			First = &Match;
+			switch (++Frame)
+			{
+			case 1:
+				Test.TestFalse(TEXT("O painel começa fechado"), Match.IsPanelOpen());
+				TDGSendKey(Player, EKeys::P, IE_Pressed);
+				break;
+			case 8:
+				TDGSendKey(Player, EKeys::P, IE_Released);
+				Test.TestTrue(TEXT("P abre o painel"), Match.IsPanelOpen());
+				break;
+			case 10:
+				TDGSendKey(Player, EKeys::R, IE_Pressed);
+				break;
+			case 120:
+				Test.AddError(TEXT("R não recomeçou a partida."));
+				return true;
+			}
+			return false;
+		}
+	};
+
+	/** T30: a mesma semente e os mesmos toques dão a mesma partida, ruído por ruído. */
+	struct FSameSeedSeries : public FSeries
+	{
+		FVisitor Visitor;
+		TArray<FString> First;
+
+		FSameSeedSeries() { Seeds = { 12, 12, 13 }; }
+
+		virtual bool Tick(FAutomationTestBase& Test, ATDGPrototypeMatch& Match, ATDGPlayerController& Player) override
+		{
+			if (Match.GetSeconds() < 25.f && Match.GetState() == ETDGMatchState::Playing)
+			{
+				Visitor.Play(*Match.GetWorld(), Player);
+				return false;
+			}
+			Visitor.Hands.HoldOnly(Player, {});
+			Visitor = FVisitor();
+			const TArray<FString>& Record = Match.GetRecord();
+			if (Current == 0)
+			{
+				First = Record;
+				Test.TestTrue(FString::Printf(TEXT("T30: o registro tem o que comparar (%d linhas)"), First.Num()), First.Num() > 60);
+			}
+			else if (Current == 1)
+			{
+				Test.TestEqual(TEXT("T30: a mesma semente dá o mesmo número de acontecimentos"), Record.Num(), First.Num());
+				for (int32 Index = 0; Index < FMath::Min(Record.Num(), First.Num()); ++Index)
+				{
+					if (Record[Index] != First[Index])
+					{
+						Test.AddError(FString::Printf(TEXT("T30: as partidas se separam na linha %d: '%s' e '%s'."), Index + 1, *First[Index], *Record[Index]));
+						break;
+					}
+				}
+			}
+			else
+			{
+				Test.TestTrue(TEXT("T30: e outra semente dá outra partida"), Record != First);
+			}
+			return true;
+		}
+	};
+
+	/** Duas partidas em imagens, com o painel aberto. Não confere nada sozinho: use com -TDGShots. */
+	struct FScreensSeries : public FSeries
+	{
+		FVisitor Visitor;
+		int32 Shot = 0;
+
+		FScreensSeries() { Seeds = { 1, 3 }; }
+
+		virtual bool Tick(FAutomationTestBase& Test, ATDGPrototypeMatch& Match, ATDGPlayerController& Player) override
+		{
+			const float Now = Match.GetGameTimeSinceCreation();
+			if (Now > 1.5f * (Shot + 1))
+			{
+				TDGTakeShot(FString::Printf(TEXT("match_%d_%02d"), Seeds[Current], Shot++));
+				if (Shot == 2 && Current == 0)
+				{
+					TDGSendKey(Player, EKeys::P, IE_Pressed);
+				}
+			}
+			if (Match.GetState() == ETDGMatchState::Playing)
+			{
+				Visitor.Play(*Match.GetWorld(), Player);
+				return false;
+			}
+			if (Now < Match.GetSeconds() + 1.6f)
+			{
+				return false;
+			}
+			Visitor = FVisitor();
+			Shot = 0;
+			return true;
+		}
+	};
+
+	/** Troca números do perfil dela só na memória. Uso: -TDGSet=HuntSpeed:380,GraceSeconds:1. */
+	void TryNumbers(const UTDGEnemyProfile& Profile)
+	{
+		FString List;
+		FParse::Value(FCommandLine::Get(), TEXT("TDGSet="), List, false);
+		TArray<FString> Pairs;
+		List.ParseIntoArray(Pairs, TEXT(","));
+		for (const FString& Pair : Pairs)
+		{
+			FString Name;
+			FString Value;
+			if (Pair.Split(TEXT(":"), &Name, &Value))
+			{
+				const FFloatProperty* Property = FindFProperty<FFloatProperty>(UTDGEnemyProfile::StaticClass(), *Name);
+				check(Property);
+				Property->SetPropertyValue_InContainer(const_cast<UTDGEnemyProfile*>(&Profile), FCString::Atof(*Value));
+			}
+		}
+	}
+
+	/**
+	 * Quantas partidas cada jeito de andar ganha. Não é um teste: serve para ajustar a
+	 * dificuldade, e por isso fica fora da suíte. Uso: -TDGGait=0|1|2 -TDGFrom=1 -TDGCount=10.
+	 */
+	struct FWinRateSeries : public FSeries
+	{
+		FVisitor Visitor;
+		int32 Won = 0;
+		int32 Lost = 0;
+		int32 LostOnWayBack = 0;
+		float Seconds = 0.f;
+
+		FWinRateSeries()
+		{
+			int32 GaitIndex = 1;
+			int32 From = 1;
+			int32 Count = 10;
+			FParse::Value(FCommandLine::Get(), TEXT("TDGGait="), GaitIndex);
+			FParse::Value(FCommandLine::Get(), TEXT("TDGFrom="), From);
+			FParse::Value(FCommandLine::Get(), TEXT("TDGCount="), Count);
+			Visitor.Gait = static_cast<ETDGGait>(GaitIndex);
+			Seeds.Reset();
+			for (int32 Index = 0; Index < Count; ++Index)
+			{
+				Seeds.Add(From + Index);
+			}
+		}
+
+		virtual bool Tick(FAutomationTestBase& Test, ATDGPrototypeMatch& Match, ATDGPlayerController& Player) override
+		{
+			if (Match.GetState() == ETDGMatchState::Playing && Match.GetSeconds() < 180.f)
+			{
+				if (Match.GetMind())
+				{
+					TryNumbers(CastChecked<ATDGEnemy>(Match.GetMind()->GetPawn())->GetProfile());
+				}
+				Visitor.Play(*Match.GetWorld(), Player);
+				return false;
+			}
+			const ETDGGait Gait = Visitor.Gait;
+			const int32 Stop = Visitor.Stop;
+			Visitor.Hands.HoldOnly(Player, {});
+			Visitor = FVisitor();
+			Visitor.Gait = Gait;
+
+			const bool bWon = Match.GetState() == ETDGMatchState::Won;
+			(bWon ? Won : Lost)++;
+			LostOnWayBack += !bWon && Match.HasDocument() ? 1 : 0;
+			Seconds += bWon ? Match.GetSeconds() : 0.f;
+			Test.AddInfo(FString::Printf(TEXT("PARTIDA semente=%d jeito=%d fim=%s tempo=%.0f ponto=%d"), Seeds[Current], static_cast<int32>(Gait),
+				bWon ? TEXT("ganhou") : Match.GetState() == ETDGMatchState::Caught ? TEXT("pego") : TEXT("tempo"), Match.GetSeconds(), Stop));
+			return true;
+		}
+
+		virtual void Finish(FAutomationTestBase& Test) override
+		{
+			Test.AddInfo(FString::Printf(TEXT("RESULTADO jeito=%d ganhou=%d perdeu=%d na_volta=%d tempo_medio=%.0f"), static_cast<int32>(Visitor.Gait), Won, Lost, LostOnWayBack, Won > 0 ? Seconds / Won : 0.f));
+		}
+	};
+}
+
+#define TDG_MATCH_SERIES(Class, Path, Series) \
+	IMPLEMENT_SIMPLE_AUTOMATION_TEST(Class, Path, TDGTestFlags) \
+	bool Class::RunTest(const FString& Parameters) \
+	{ \
+		TDGCreatureMatchTest::PlaySeries<TDGCreatureMatchTest::Series>(*this); \
+		return true; \
+	}
+
+TDG_MATCH_SERIES(FTDGMatchWinTest, "TerraDaGaroa.Creature.Match.CanBeWon", FWinSeries)
+TDG_MATCH_SERIES(FTDGMatchLoseTest, "TerraDaGaroa.Creature.Match.CaughtRestarts", FLoseSeries)
+TDG_MATCH_SERIES(FTDGMatchKeysTest, "TerraDaGaroa.Creature.Match.KeysWork", FKeysSeries)
+TDG_MATCH_SERIES(FTDGMatchSeedTest, "TerraDaGaroa.Creature.Match.SameSeedSameMatch", FSameSeedSeries)
+TDG_MATCH_SERIES(FTDGMatchScreensTest, "TDGLong.Creature.Screens", FScreensSeries)
+TDG_MATCH_SERIES(FTDGMatchWinRateTest, "TDGLong.Creature.WinRate", FWinRateSeries)
+
+#undef TDG_MATCH_SERIES
+
+#endif // WITH_DEV_AUTOMATION_TESTS

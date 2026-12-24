@@ -21,5 +21,5 @@ protected:
 	void DrawTextLine(const FString& Text, float X, float Y, float Scale, const FLinearColor& Color);
 
 	/** O que a tecla E faz agora, se houver algo ao alcance. */
-	void DrawInteraction(const ATDGCharacter* Body);
+	void DrawInteraction(const ATDGCharacter* Body, float Y = -90.f);
 };

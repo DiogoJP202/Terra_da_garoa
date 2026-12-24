@@ -97,6 +97,15 @@ struct FTDGCreatureStage
 	}
 };
 
+/** Salva uma imagem em Saved/Shots, para conferir a olho. Só com -TDGShots. */
+inline void TDGTakeShot(const FString& Name)
+{
+	if (FParse::Param(FCommandLine::Get(), TEXT("TDGShots")))
+	{
+		FScreenshotRequest::RequestScreenshot(FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("Shots") / Name + TEXT(".png")), false, false);
+	}
+}
+
 /** Um teste que acontece quadro a quadro no mapa aberto. Devolva verdadeiro para terminar. */
 struct FTDGCreatureScene
 {

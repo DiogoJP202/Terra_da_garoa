@@ -11,6 +11,7 @@ class ATDGEnemy;
 class UTDGPortalComponent;
 
 DECLARE_MULTICAST_DELEGATE_TwoParams(FTDGOnEnemyState, ETDGEnemyState /*Previous*/, ETDGEnemyState /*Next*/);
+DECLARE_MULTICAST_DELEGATE_OneParam(FTDGOnEnemyTouched, bool /*bFirst*/);
 DECLARE_MULTICAST_DELEGATE_OneParam(FTDGOnEnemyCaught, APawn& /*Someone*/);
 DECLARE_MULTICAST_DELEGATE_OneParam(FTDGOnEnemyGaveUp, const UTDGPortalComponent* /*NearestDoor*/);
 
@@ -51,7 +52,10 @@ public:
 
 	FTDGOnEnemyState OnStateChanged;
 
-	/** Agarrou alguém. O que acontece com ele é problema de quem criou a partida. */
+	/** Encostou em alguém. Na primeira vez dá uma folga; nas outras, vai atacar. */
+	FTDGOnEnemyTouched OnTouched;
+
+	/** Agarrou alguém, e fica parada segurando. O que acontece com ele é problema de quem criou a partida. */
 	FTDGOnEnemyCaught OnCaught;
 
 	/** Ficou presa duas vezes no mesmo caminho e desistiu dele. */
@@ -92,6 +96,7 @@ private:
 	void GiveUp();
 
 	void Call();
+	void CryAlert();
 
 	/** Um ponto livre do cômodo. Com Near, perto dele. */
 	FVector PickPoint(const ATDGRoomVolume& Room, const FVector* Near = nullptr);

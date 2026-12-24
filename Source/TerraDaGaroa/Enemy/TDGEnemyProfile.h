@@ -22,9 +22,9 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Velocidade", meta = (ClampMin = "0", Units = "cm/s"))
 	float InvestigateSpeed = 140.f;
 
-	/** Um pouco menos que o jogador correndo: fugir em linha reta funciona, mas faz barulho. */
+	/** Mais que o jogador correndo. O que salva não é a velocidade: é o silêncio, ou uma porta entre os dois. */
 	UPROPERTY(EditAnywhere, Category = "Velocidade", meta = (ClampMin = "0", Units = "cm/s"))
-	float HuntSpeed = 320.f;
+	float HuntSpeed = 440.f;
 
 	/** Multiplica o alcance de tudo o que ela ouve. */
 	UPROPERTY(EditAnywhere, Category = "Audição", meta = (ClampMin = "0"))

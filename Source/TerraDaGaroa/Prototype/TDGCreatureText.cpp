@@ -1,0 +1,68 @@
+// Terra da Garoa
+
+#include "Prototype/TDGCreatureText.h"
+
+#include "Enemy/TDGEnemyRules.h"
+#include "Sound/TDGNoise.h"
+
+FString TDGCreatureText::Describe(ETDGEnemyState State)
+{
+	switch (State)
+	{
+	case ETDGEnemyState::Patrol:
+		return TEXT("ronda");
+	case ETDGEnemyState::Listen:
+		return TEXT("escuta");
+	case ETDGEnemyState::Investigate:
+		return TEXT("investiga");
+	case ETDGEnemyState::Hunt:
+		return TEXT("caça");
+	case ETDGEnemyState::Attack:
+		return TEXT("ataca");
+	}
+	return TEXT("?");
+}
+
+FString TDGCreatureText::Describe(ETDGNoiseKind Kind)
+{
+	switch (Kind)
+	{
+	case ETDGNoiseKind::Unknown:
+		return TEXT("algo baixo");
+	case ETDGNoiseKind::Breath:
+		return TEXT("respiração");
+	case ETDGNoiseKind::SoftStep:
+		return TEXT("passo leve");
+	case ETDGNoiseKind::Step:
+		return TEXT("passo");
+	case ETDGNoiseKind::RunStep:
+		return TEXT("corrida");
+	case ETDGNoiseKind::DoorSoft:
+		return TEXT("porta com cuidado");
+	case ETDGNoiseKind::Door:
+		return TEXT("porta");
+	case ETDGNoiseKind::DoorSlam:
+		return TEXT("batida de porta");
+	case ETDGNoiseKind::TV:
+		return TEXT("TV");
+	case ETDGNoiseKind::EnemyStep:
+		return TEXT("passo dela");
+	case ETDGNoiseKind::EnemyCall:
+		return TEXT("chamado dela");
+	case ETDGNoiseKind::EnemyAlert:
+		return TEXT("grito dela");
+	case ETDGNoiseKind::EnemyWarning:
+		return TEXT("aviso de golpe");
+	}
+	return TEXT("?");
+}
+
+FString TDGCreatureText::Number(float Value)
+{
+	return FString::Printf(TEXT("%.1f"), Value).Replace(TEXT("."), TEXT(","));
+}
+
+FString TDGCreatureText::Describe(const FTDGSoundSum& Sum)
+{
+	return FString::Printf(TEXT("%s x %s - %s - %s - %s = %s"), *Number(Sum.Reach), *Number(Sum.Hearing), *Number(Sum.Path), *Number(Sum.Barriers), *Number(Sum.Background), *Number(Sum.GetMargin()));
+}

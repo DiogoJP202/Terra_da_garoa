@@ -19,10 +19,10 @@ void ATDGPrototypeTextHUD::DrawTextLine(const FString& Text, float X, float Y, f
 	DrawText(Text, Color, X * ScreenScale, Top, Font, Scale * ScreenScale * 1.5f);
 }
 
-void ATDGPrototypeTextHUD::DrawInteraction(const ATDGCharacter* Body)
+void ATDGPrototypeTextHUD::DrawInteraction(const ATDGCharacter* Body, float Y)
 {
 	if (const ITDGInteractable* Focus = Body ? Cast<ITDGInteractable>(Body->GetInteraction()->GetFocus()) : nullptr)
 	{
-		DrawTextLine(FString::Printf(TEXT("[E] %s"), *Focus->GetInteractionText().ToString()), 32.f, -90.f, 1.6f, FLinearColor(0.4f, 0.95f, 1.f));
+		DrawTextLine(FString::Printf(TEXT("[E] %s"), *Focus->GetInteractionText().ToString()), 32.f, Y, 1.6f, FLinearColor(0.4f, 0.95f, 1.f));
 	}
 }

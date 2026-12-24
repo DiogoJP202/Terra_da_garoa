@@ -231,6 +231,62 @@ namespace TDGCreatureTest
 		}
 	};
 
+	/** Caçando, ela corre para o último ruído que reconheceu. E o primeiro encontrão sempre soa. */
+	struct FChaseScene : public FTDGCreatureScene
+	{
+		const FVector2D Behind = FVector2D(650, 150);
+		TSharedRef<int32> Alerts = MakeShared<int32>(0);
+		int32 Step = 0;
+		float StepEnd = 0.3f;
+
+		virtual void Start(FAutomationTestBase& Test) override
+		{
+			Stage.MovePlayer(Street);
+			Stage.Respawn(FVector2D(800, 150), 5);
+			Stage.Sound->OnNoise.AddLambda([Alerts = Alerts](const FTDGNoise& Noise) { *Alerts += Noise.Kind == ETDGNoiseKind::EnemyAlert ? 1 : 0; });
+		}
+
+		virtual bool Tick(FAutomationTestBase& Test) override
+		{
+			const TOptional<FTDGEvidence>& Target = Stage.Mind->GetTarget();
+			if (Step == 2 && FVector2D::Distance(FVector2D(Stage.Creature->GetActorLocation()), Behind) < 100.0)
+			{
+				StepEnd = Elapsed;
+			}
+			if (Elapsed < StepEnd)
+			{
+				return false;
+			}
+			switch (Step++)
+			{
+			case 0:
+				Stage.MakeNoise(ETDGNoiseKind::DoorSlam, FVector2D(1100, 250));
+				Test.TestTrue(TEXT("Uma porta batida perto a faz caçar"), Stage.Mind->GetState() == ETDGEnemyState::Hunt);
+				Test.TestEqual(TEXT("e ela grita"), *Alerts, 1);
+				StepEnd = Elapsed + 0.3f;
+				return false;
+
+			case 1:
+				Stage.MakeNoise(ETDGNoiseKind::SoftStep, Behind);
+				Test.TestTrue(TEXT("Um passo leve não a desvia"), Target && Target->Heard.Kind == ETDGNoiseKind::DoorSlam);
+				Stage.MakeNoise(ETDGNoiseKind::RunStep, Behind);
+				Test.TestTrue(TEXT("Alguém correndo desvia, mesmo mais baixo que a porta"), Target && Target->Heard.Kind == ETDGNoiseKind::RunStep);
+				StepEnd = Elapsed + 5.f;
+				return false;
+
+			case 2:
+				Test.TestTrue(TEXT("Ela chegou ao último ruído"), FVector2D::Distance(FVector2D(Stage.Creature->GetActorLocation()), Behind) < 100.0);
+				Stage.MovePlayer(FVector2D(Stage.Creature->GetActorLocation() + Stage.Creature->GetActorForwardVector() * 70.0));
+				StepEnd = Elapsed + 0.3f;
+				return false;
+
+			default:
+				Test.TestEqual(TEXT("T33: o primeiro encontrão soa, mesmo logo depois de outro grito"), *Alerts, 2);
+				return true;
+			}
+		}
+	};
+
 	/** T17: chega a cada cômodo vizinho com as portas fechadas. Com o vão bloqueado, desiste. */
 	struct FDoorsScene : public FTDGCreatureScene
 	{
@@ -418,10 +474,7 @@ namespace TDGCreatureTest
 			}
 			Test.TestFalse(FString::Printf(TEXT("%s tem uma pose só sua"), *Describe(static_cast<ETDGEnemyState>(Pose))), Seen.Contains(Silhouette));
 			Seen.Add(Silhouette);
-			if (FParse::Param(FCommandLine::Get(), TEXT("TDGShots")))
-			{
-				FScreenshotRequest::RequestScreenshot(FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("Shots") / FString::Printf(TEXT("pose_%d.png"), Pose)), false, false);
-			}
+			TDGTakeShot(FString::Printf(TEXT("pose_%d"), Pose));
 			return false;
 		}
 	};
@@ -438,6 +491,7 @@ namespace TDGCreatureTest
 TDG_CREATURE_SCENE(FTDGCreatureSearchTest, "TerraDaGaroa.Creature.SearchesFewPlaces", FSearchScene)
 TDG_CREATURE_SCENE(FTDGCreatureNoCheatingTest, "TerraDaGaroa.Creature.DoesNotCheat", FNoCheatingScene)
 TDG_CREATURE_SCENE(FTDGCreatureDistractionTest, "TerraDaGaroa.Creature.FollowsDistraction", FDistractionScene)
+TDG_CREATURE_SCENE(FTDGCreatureChaseTest, "TerraDaGaroa.Creature.ChasesTheLatest", FChaseScene)
 TDG_CREATURE_SCENE(FTDGCreatureDoorsTest, "TerraDaGaroa.Creature.OpensDoors", FDoorsScene)
 TDG_CREATURE_SCENE(FTDGCreaturePosesTest, "TerraDaGaroa.Creature.PosesAreDistinct", FPosesScene)
 TDG_CREATURE_SCENE(FTDGCreatureNeverStuckTest, "TerraDaGaroa.Creature.NeverStuck", FNeverStuckScene)

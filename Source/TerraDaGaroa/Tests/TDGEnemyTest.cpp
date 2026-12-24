@@ -213,6 +213,8 @@ bool FTDGFirstTouchTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("T33: e não sai do lugar enquanto isso"), Arena.Creature->GetActorLocation().Size2D() < 5.0);
 	Arena.Advance(1.f);
 	TestEqual(TEXT("T33: quem ficou parado é pego"), Caught, 1);
+	Arena.Advance(3.f);
+	TestTrue(TEXT("Depois de pegar, ela só segura"), Caught == 1 && Arena.Mind->GetState() == ETDGEnemyState::Attack);
 	const TPair<ETDGEnemyState, double>* Attack = States.FindByPredicate([](const TPair<ETDGEnemyState, double>& State) { return State.Key == ETDGEnemyState::Attack; });
 	if (TestNotNull(TEXT("T33: depois da folga, ela ataca"), Attack))
 	{
@@ -265,7 +267,14 @@ bool FTDGAttackWarningTest::RunTest(const FString& Parameters)
 	for (int32 Frame = 0; Frame < 60 * 200 && Warnings < 100; ++Frame)
 	{
 		const int32 Before = Warnings;
+		const int32 CaughtBefore = Caught;
 		Arena.Advance(FTDGTestWorld::FrameTime);
+		if (Caught != CaughtBefore)
+		{
+			// Solta quem pegou e volta à ronda.
+			Arena.Mind->UnPossess();
+			Arena.Mind->Possess(Arena.Creature);
+		}
 		if (Warnings != Before)
 		{
 			bEscaping = Warnings % 2 == 0;

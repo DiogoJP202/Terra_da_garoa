@@ -119,11 +119,13 @@ void ATDGEnemyController::HearNoise(const FTDGHeardNoise& Heard)
 		return;
 	}
 
-	// O mesmo ruído de novo atualiza o alvo. Outro só toma o lugar dele se valer bem mais:
-	// trocar por qualquer diferença a deixaria indecisa entre dois sons parecidos.
+	// O mesmo ruído de novo atualiza o alvo, e quem caça corre para o último que reconheceu.
+	// Fora isso, outro só toma o lugar dele se valer bem mais: trocar por qualquer diferença
+	// a deixaria indecisa entre dois sons parecidos.
 	const FVector Here = Body->GetActorLocation();
 	const bool bSame = Target && !Target->bTouch && Target->Heard.OriginId == Heard.OriginId;
-	if (!Target || bSame || Memory.GetNote(*Evidence, Here, GetTime()) > Memory.GetNote(*Target, Here, GetTime()) * Body->GetProfile().SwitchFactor)
+	const bool bChasing = State == ETDGEnemyState::Hunt && Memory.GetStrength(*Evidence, GetTime()) > Body->GetProfile().InvestigateAbove;
+	if (!Target || bSame || bChasing || Memory.GetNote(*Evidence, Here, GetTime()) > Memory.GetNote(*Target, Here, GetTime()) * Body->GetProfile().SwitchFactor)
 	{
 		Follow(*Evidence);
 	}
@@ -205,8 +207,7 @@ void ATDGEnemyController::Enter(ETDGEnemyState Next)
 		Body->SetSpeed(Profile.HuntSpeed);
 		if (GetTime() >= NextAlert)
 		{
-			NextAlert = GetTime() + Profile.AlertPauseSeconds;
-			Body->Cry(ETDGNoiseKind::EnemyAlert);
+			CryAlert();
 		}
 		GoToTarget();
 		break;
@@ -290,7 +291,9 @@ void ATDGEnemyController::Touch(const FVector& Place)
 		bHasTouched = true;
 		GraceEnd = GetTime() + Body->GetProfile().GraceSeconds;
 		Hold(Body->GetProfile().GraceSeconds);
+		CryAlert(); // Sempre, mesmo que tenha acabado de gritar: é o aviso de que o próximo pega.
 	}
+	OnTouched.Broadcast(Now.bFirstTouch);
 	Decide(Now);
 }
 
@@ -298,9 +301,9 @@ void ATDGEnemyController::Strike()
 {
 	if (APawn* Someone = Body->FindSomeoneWithin(Body->GetProfile().StrikeReach))
 	{
-		bSearching = false;
-		Target.Reset();
-		Enter(ETDGEnemyState::Listen);
+		// Daqui em diante ela só segura quem pegou. O resto é com quem criou a partida.
+		GetWorldTimerManager().ClearAllTimersForObject(this);
+		GetWorld()->GetSubsystem<UTDGSoundSubsystem>()->RemoveListener(this);
 		OnCaught.Broadcast(*Someone);
 		return;
 	}
@@ -561,6 +564,12 @@ void ATDGEnemyController::Call()
 	NextCall = GetTime() + Wait;
 	GetWorldTimerManager().SetTimer(CallTimer, this, &ATDGEnemyController::Call, Wait, false);
 	Body->Cry(ETDGNoiseKind::EnemyCall);
+}
+
+void ATDGEnemyController::CryAlert()
+{
+	NextAlert = GetTime() + Body->GetProfile().AlertPauseSeconds;
+	Body->Cry(ETDGNoiseKind::EnemyAlert);
 }
 
 FVector ATDGEnemyController::PickPoint(const ATDGRoomVolume& Room, const FVector* Near)
