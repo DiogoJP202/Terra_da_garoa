@@ -192,8 +192,15 @@ AActor* UTDGCombatComponent::FindBestTarget(TFunctionRef<float(const FVector&)> 
 			continue;
 		}
 
+		// A busca encontra o ator por qualquer parte dele. O que vale é o ponto a mirar.
+		const FVector Location = Actor->GetTargetLocation(GetOwner());
+		if (FVector::Dist2D(Location, GetWeaponLocation()) > RangedWeapon->Range)
+		{
+			continue;
+		}
+
 		// O traçado é a parte cara, então só acontece para quem já venceria.
-		const float Value = Score(Actor->GetTargetLocation(GetOwner()));
+		const float Value = Score(Location);
 		if (Value > BestScore && HasLineOfFire(*Actor))
 		{
 			Best = Actor;

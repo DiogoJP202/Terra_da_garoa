@@ -32,7 +32,7 @@ public:
 	void SetSetup(ETDGPrototypeSetup InSetup);
 	ETDGPrototypeSetup GetSetup() const { return Setup; }
 
-	/** Volta ao início do percurso e prepara uma medição nova. */
+	/** Volta ao início do percurso, com todos os alvos de pé, e prepara uma medição nova. */
 	void RestartRun();
 
 	UTDGPlaytestRecorder* GetRecorder() const { return Recorder; }

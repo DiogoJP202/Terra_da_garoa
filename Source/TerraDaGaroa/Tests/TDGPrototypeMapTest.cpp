@@ -1,10 +1,13 @@
 // Terra da Garoa
 
 #include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
 #include "Camera/TDGCameraDirectorComponent.h"
 #include "Camera/TDGCameraZone.h"
+#include "Combat/TDGCombatComponent.h"
 #include "Components/LocalLightComponent.h"
 #include "Engine/Level.h"
+#include "EngineUtils.h"
 #include "Interaction/TDGInteractionComponent.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/CommandLine.h"
@@ -12,6 +15,7 @@
 #include "Prototype/TDGPlaytestRecorder.h"
 #include "Prototype/TDGPrototypeController.h"
 #include "Prototype/TDGPrototypeDoor.h"
+#include "Prototype/TDGPrototypeTarget.h"
 #include "Tests/TDGTestWorld.h"
 #include "UnrealClient.h"
 
@@ -21,7 +25,7 @@ namespace TDGPrototypeMapTest
 {
 	const TCHAR* const MapPackage = TEXT("/Game/TDG/Prototypes/Camera/L_Prototype_Camera");
 
-	/** Um percurso do início ao interruptor, jogado por teclas simuladas. */
+	/** Um percurso do início ao interruptor, derrubando os cinco alvos, jogado por teclas simuladas. */
 	struct FRun
 	{
 		ETDGPrototypeSetup Setup = ETDGPrototypeSetup::A;
@@ -32,8 +36,14 @@ namespace TDGPrototypeMapTest
 		float SinceCut = 0.f;
 		/** Já interagiu no ponto atual. */
 		bool bInteracted = false;
+		bool bAimHeld = false;
+		/** Chegou ao ponto atual e está agindo nele. */
+		bool bAtPoint = false;
+		/** Alvo que já teve a mira fotografada. */
+		FString ShotOf;
 		FKey TappedKey;
 		float TapEnd = 0.f;
+		float SinceReady = 0.f;
 		TWeakObjectPtr<AActor> LastView;
 		TArray<FKey> HeldKeys;
 	};
@@ -43,14 +53,20 @@ namespace TDGPrototypeMapTest
 		FVector2D Location;
 		/** Neste ponto há uma porta ou o interruptor. */
 		bool bInteract = false;
+		/** Alvo a derrubar daqui, pelo nome no mapa. */
+		const TCHAR* Target = nullptr;
+		bool bKnife = false;
 	};
 
 	const TArray<FPoint> Route = {
+		{ FVector2D(260, 300), false, TEXT("Alvo_1") },
 		{ FVector2D(740, 300), true },	// porta P1
-		{ FVector2D(1000, 310) },
+		{ FVector2D(1040, 310), false, TEXT("Alvo_2") },
 		{ FVector2D(1880, 310) },
+		{ FVector2D(1880, 850), false, TEXT("Alvo_3"), true },
 		{ FVector2D(1880, 960), true },	// porta P2
-		{ FVector2D(1880, 1130) },
+		{ FVector2D(1880, 1130), false, TEXT("Alvo_5") },	// avança assim que a porta fica para trás
+		{ FVector2D(1840, 1210), false, TEXT("Alvo_4") },
 		{ FVector2D(1550, 1600), true },	// interruptor
 	};
 
@@ -115,6 +131,93 @@ namespace TDGPrototypeMapTest
 		if (Octant >= 5 && Octant <= 7) { Keys.Add(EKeys::A); }
 		return Keys;
 	}
+
+	ATDGPrototypeTarget* FindTarget(UWorld& World, const FString& Label)
+	{
+		for (TActorIterator<ATDGPrototypeTarget> It(&World); It; ++It)
+		{
+			if (It->GetActorNameOrLabel() == Label)
+			{
+				return *It;
+			}
+		}
+		return nullptr;
+	}
+
+	void HoldAim(APlayerController& Player, FRun& Run, bool bHold)
+	{
+		if (Run.bAimHeld != bHold)
+		{
+			Run.bAimHeld = bHold;
+			SendKey(Player, EKeys::RightMouseButton, bHold ? IE_Pressed : IE_Released);
+		}
+	}
+
+	/** Um quadro de ataque ao alvo. Verdadeiro quando ele cai. */
+	bool AttackTarget(ATDGPrototypeController& Player, const ATDGCharacter& Body, FRun& Run, const FPoint& Point, bool bTakeShots)
+	{
+		const ATDGPrototypeTarget* Target = FindTarget(*Player.GetWorld(), Point.Target);
+		if (!Target || !Target->CanBeTargeted())
+		{
+			HoldAim(Player, Run, false);
+			return true;
+		}
+
+		const float TargetYaw = (Target->GetActorLocation() - Body.GetActorLocation()).Rotation().Yaw;
+		const float ViewYaw = Player.GetCameraDirector()->GetViewYaw();
+		const float MaxError = Point.bKnife ? 15.f : 40.f;
+		if (!Run.bAimHeld && TDGAngleBetween(TargetYaw, Body.GetActorRotation().Yaw) > MaxError)
+		{
+			TArray<FKey> Keys = ChooseKeys(Run.Setup, TargetYaw, Body.GetActorRotation().Yaw, ViewYaw);
+			if (Run.Setup == ETDGPrototypeSetup::A)
+			{
+				Keys.Remove(EKeys::W); // No tanque dá para virar sem sair do lugar.
+			}
+			HoldOnly(Player, Run, Keys);
+			return false;
+		}
+		HoldOnly(Player, Run, {});
+
+		if (Point.bKnife)
+		{
+			Tap(Player, Run, EKeys::LeftMouseButton);
+			return false;
+		}
+
+		HoldAim(Player, Run, true);
+		if (Run.Setup == ETDGPrototypeSetup::C)
+		{
+			// O mouse não passa pelo simulador de teclas: gira a visão direto, como ele faria.
+			const UCameraComponent* Camera = Player.GetViewTarget()->FindComponentByClass<UCameraComponent>();
+			Player.SetControlRotation((Target->GetActorLocation() - Camera->GetComponentLocation()).Rotation());
+		}
+		if (!Body.GetCombat()->IsWeaponReady())
+		{
+			Run.SinceReady = 0.f;
+			return false;
+		}
+		if (Run.Setup != ETDGPrototypeSetup::C && !Body.GetCombat()->GetLockedTarget())
+		{
+			// O alvo travado caiu e outro continua de pé: baixa a arma e ergue de novo.
+			HoldAim(Player, Run, false);
+			return false;
+		}
+		Run.SinceReady += Player.GetWorld()->GetDeltaSeconds();
+		if (Run.SinceReady < 0.25f)
+		{
+			return false; // O tempo de uma pessoa ver a mira pronta.
+		}
+		if (bTakeShots && Run.ShotOf != Point.Target)
+		{
+			Run.ShotOf = Point.Target;
+			Run.SinceReady = 0.f;
+			FScreenshotRequest::RequestScreenshot(FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("Shots") /
+				FString::Printf(TEXT("mira_%s_%s.png"), *StaticEnum<ETDGPrototypeSetup>()->GetNameStringByValue(static_cast<int64>(Run.Setup)), Point.Target)), true, false);
+			return false;
+		}
+		Tap(Player, Run, EKeys::LeftMouseButton);
+		return false;
+	}
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGPrototypeMapSetupTest, "TerraDaGaroa.Prototype.MapSetup", TDGTestFlags)
@@ -130,6 +233,7 @@ bool FTDGPrototypeMapSetupTest::RunTest(const FString& Parameters)
 	TArray<const ATDGCameraZone*> Zones;
 	TArray<const ATDGPrototypeDoor*> Doors;
 	TArray<const ULocalLightComponent*> ShadowLights;
+	int32 Targets = 0;
 	for (const AActor* Actor : World->PersistentLevel->Actors)
 	{
 		if (!Actor)
@@ -156,9 +260,11 @@ bool FTDGPrototypeMapSetupTest::RunTest(const FString& Parameters)
 			Door->GetRootComponent()->ConditionalUpdateComponentToWorld();
 			Doors.Add(Door);
 		}
+		Targets += Actor->IsA<ATDGPrototypeTarget>() ? 1 : 0;
 	}
 	TestTrue(FString::Printf(TEXT("Há pelo menos cinco zonas (há %d)"), Zones.Num()), Zones.Num() >= 5);
 	TestEqual(TEXT("Há duas portas"), Doors.Num(), 2);
+	TestEqual(TEXT("Há cinco alvos"), Targets, 5);
 
 	// Uma porta onde duas zonas se sobrepõem cortaria a câmera bem no batente.
 	constexpr double BodyRadius = 32.0;
@@ -224,9 +330,10 @@ bool FTDGPlayRouteCommand::Update()
 
 	Run.Elapsed += World->GetDeltaSeconds();
 	const FVector Location = Body->GetActorLocation();
-	if (Run.Elapsed > 60.f)
+	if (Run.Elapsed > 90.f)
 	{
-		Test->AddError(FString::Printf(TEXT("%s: o percurso travou em X=%.0f Y=%.0f, antes do ponto %d."), *Name, Location.X, Location.Y, Run.Waypoint));
+		Test->AddError(FString::Printf(TEXT("%s: o percurso travou em X=%.0f Y=%.0f, antes do ponto %d. Mirando: %d, travado em: %s."), *Name, Location.X, Location.Y, Run.Waypoint,
+			Body->GetCombat()->IsAiming(), *GetNameSafe(Body->GetCombat()->GetLockedTarget())));
 		return true;
 	}
 
@@ -236,8 +343,11 @@ bool FTDGPlayRouteCommand::Update()
 		{
 			return false;
 		}
+		// Um quadro com a tecla solta. Apertá-la de novo já neste quadro não contaria
+		// como outro toque.
 		SendKey(*Player, Run.TappedKey, IE_Released);
 		Run.TappedKey = FKey();
+		return false;
 	}
 
 	// Uma captura por enquadramento, para conferir a composição. Só com -TDGShots.
@@ -259,10 +369,16 @@ bool FTDGPlayRouteCommand::Update()
 
 	const FPoint& Point = Route[Run.Waypoint];
 	const FVector2D ToPoint = Point.Location - FVector2D(Location);
-	if (ToPoint.Size() > 25.0)
+	if (ToPoint.Size() > 25.0 && !Run.bAimHeld && !Run.bAtPoint)
 	{
 		const float TargetYaw = static_cast<float>(FMath::RadiansToDegrees(FMath::Atan2(ToPoint.Y, ToPoint.X)));
 		HoldOnly(*Player, Run, ChooseKeys(Run.Setup, TargetYaw, Body->GetActorRotation().Yaw, Player->GetCameraDirector()->GetViewYaw()));
+		return false;
+	}
+
+	Run.bAtPoint = true; // Virar para o alvo pode tirar o corpo alguns centímetros do ponto.
+	if (Point.Target && !AttackTarget(*Player, *Body, Run, Point, bTakeShots))
+	{
 		return false;
 	}
 
@@ -271,7 +387,7 @@ bool FTDGPlayRouteCommand::Update()
 		if (!Body->GetInteraction()->GetFocus())
 		{
 			// Chegou de lado: vira para o objeto, como faria quem joga.
-			const float FacingYaw = Run.Waypoint == 0 ? 0.f : (Run.Waypoint == 3 ? 90.f : 180.f);
+			const float FacingYaw = Run.Waypoint == 1 ? 0.f : (Run.Waypoint == 5 ? 90.f : 180.f);
 			HoldOnly(*Player, Run, ChooseKeys(Run.Setup, FacingYaw, Body->GetActorRotation().Yaw, Player->GetCameraDirector()->GetViewYaw()));
 			return false;
 		}
@@ -282,6 +398,7 @@ bool FTDGPlayRouteCommand::Update()
 	}
 
 	Run.bInteracted = false;
+	Run.bAtPoint = false;
 	if (++Run.Waypoint < Route.Num())
 	{
 		return false;
@@ -291,6 +408,10 @@ bool FTDGPlayRouteCommand::Update()
 	{
 		Test->AddError(Name + TEXT(": o interruptor foi usado, mas o percurso não foi concluído."));
 		return true;
+	}
+	for (TActorIterator<ATDGPrototypeTarget> It(World); It; ++It)
+	{
+		Test->TestFalse(FString::Printf(TEXT("%s: %s caiu"), *Name, *It->GetActorNameOrLabel()), It->CanBeTargeted());
 	}
 	Test->TestTrue(Name + TEXT(": a opção certa foi jogada até o fim"), Player->GetSetup() == Run.Setup);
 	Test->AddInfo(FString::Printf(TEXT("%s: percurso concluído em %.1f s"), *Name, Player->GetRecorder()->GetElapsedSeconds()));

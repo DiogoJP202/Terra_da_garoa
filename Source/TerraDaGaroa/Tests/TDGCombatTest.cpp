@@ -4,8 +4,10 @@
 #include "Combat/TDGCombatComponent.h"
 #include "Combat/TDGWeaponConfig.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/DamageEvents.h"
 #include "Engine/StaticMesh.h"
 #include "Misc/AutomationTest.h"
+#include "Prototype/TDGFrame.h"
 #include "Prototype/TDGPrototypeDoor.h"
 #include "Prototype/TDGPrototypeTarget.h"
 #include "Tests/TDGTestWorld.h"
@@ -139,6 +141,70 @@ bool FTDGKnifeReachTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("Nem através da parede"), Stab(FVector(95, 0, 0)));
 
 	World.ForwardErrorMessages(this);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGApproachTest, "TerraDaGaroa.Combat.TargetApproaches", TDGTestFlags)
+
+bool FTDGApproachTest::RunTest(const FString& Parameters)
+{
+	FTDGTestWorld World;
+	const FTransform Start(FRotator::ZeroRotator, FVector(600, 0, 87));
+	ATDGPrototypeTarget* Target = World.GetTestWorld()->SpawnActorDeferred<ATDGPrototypeTarget>(ATDGPrototypeTarget::StaticClass(), Start);
+	Target->SetupApproach(150.f, FVector(500, 0, 150), FVector(300, 300, 150));
+	Target->FinishSpawning(Start);
+	int32 Touches = 0;
+	Target->OnTouch.AddLambda([&Touches]() { ++Touches; });
+
+	ATDGCharacter* Character = World.SpawnPlayer();
+	World.Advance(1.f);
+	TestTrue(TEXT("Fora da área, o alvo espera"), Target->GetActorLocation().Equals(Start.GetLocation(), 0.1));
+
+	Character->SetActorLocation(FVector(260, 0, 90));
+	AActor* Wall = World.SpawnBlock(FVector(450, 0, 150), FVector(10, 200, 150));
+	World.Advance(3.f);
+	TestTrue(TEXT("Uma parede no caminho o segura"), Target->GetActorLocation().X > 460.0);
+	TestEqual(TEXT("Sem encostar no jogador"), Touches, 0);
+
+	Wall->Destroy();
+	World.Advance(2.f);
+	TestEqual(TEXT("Sem ela, encosta uma vez"), Touches, 1);
+	const double Gap = Target->GetDistanceTo(Character);
+	World.Advance(0.5f);
+	TestTrue(TEXT("E recua"), Target->GetDistanceTo(Character) > Gap + 20.0 || Gap > 100.0);
+
+	Target->TakeDamage(1.f, FDamageEvent(), nullptr, nullptr);
+	const FVector Fallen = Target->GetActorLocation();
+	World.Advance(1.f);
+	TestTrue(TEXT("Caído, para de andar"), Target->GetActorLocation().Equals(Fallen, 0.1));
+
+	Character->SetActorLocation(FVector(-300, 0, 90));
+	Target->Reset();
+	World.Advance(1.f);
+	TestTrue(TEXT("Reiniciar o devolve ao lugar, à espera"), Target->GetActorLocation().Equals(Start.GetLocation(), 0.1) && Target->CanBeTargeted());
+
+	Character->SetActorLocation(FVector(260, 0, 90));
+	World.Advance(1.f);
+	TestTrue(TEXT("E ele avança de novo quando o jogador volta"), Target->GetActorLocation().X < 500.0);
+
+	World.ForwardErrorMessages(this);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGFrameTest, "TerraDaGaroa.Combat.TargetInFrame", TDGTestFlags)
+
+bool FTDGFrameTest::RunTest(const FString& Parameters)
+{
+	const auto Project = [](const FVector& Point) { return TDGProjectToFrame(FVector::ZeroVector, FRotator::ZeroRotator, 90.f, 16.f / 9.f, Point); };
+
+	TestTrue(TEXT("À frente está no centro do quadro"), Project(FVector(500, 0, 0)).bInside && Project(FVector(500, 0, 0)).Position.IsNearlyZero());
+	TestTrue(TEXT("Mais alto aparece mais acima"), Project(FVector(500, 0, 100)).Position.Y < 0.0);
+	TestFalse(TEXT("A 50° para o lado está fora de um campo de 90°"), Project(FVector(500, 596, 0)).bInside);
+	TestTrue(TEXT("E a seta vai para a direita"), FMath::IsNearlyEqual(Project(FVector(500, 596, 0)).Position.X, 1.0, 0.001));
+
+	const FTDGFramePoint Behind = Project(FVector(-500, 100, 0));
+	TestFalse(TEXT("Atrás da câmera está fora"), Behind.bInside);
+	TestTrue(TEXT("E a seta não aponta para o lado trocado"), Behind.Position.X > 0.0);
 	return true;
 }
 

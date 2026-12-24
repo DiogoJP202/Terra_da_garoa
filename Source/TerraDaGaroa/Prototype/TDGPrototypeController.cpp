@@ -5,9 +5,11 @@
 #include "Camera/TDGCameraDirectorComponent.h"
 #include "Character/TDGCharacter.h"
 #include "Character/TDGLocomotionComponent.h"
+#include "EngineUtils.h"
 #include "EnhancedInputComponent.h"
 #include "GameFramework/PawnMovementComponent.h"
 #include "Prototype/TDGPlaytestRecorder.h"
+#include "Prototype/TDGPrototypeTarget.h"
 
 ATDGPrototypeController::ATDGPrototypeController()
 {
@@ -62,6 +64,10 @@ void ATDGPrototypeController::RestartRun()
 	Body->GetMovementComponent()->StopMovementImmediately();
 	Body->SetActorTransform(StartTransform, false, nullptr, ETeleportType::TeleportPhysics);
 	SetControlRotation(FRotator(GetControlRotation().Pitch, StartTransform.Rotator().Yaw, 0.0));
+	for (TActorIterator<ATDGPrototypeTarget> It(GetWorld()); It; ++It)
+	{
+		It->Reset();
+	}
 	Recorder->Prepare(Setup);
 }
 
