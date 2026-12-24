@@ -499,11 +499,12 @@ bool FTDGPlayRouteCommand::Update()
 	const FTDGRunCounters& Counters = Player->GetRecorder()->GetCounters();
 	Test->TestEqual(Name + TEXT(": o registro conta os cinco"), Counters.TargetsDown, 5);
 	Test->TestTrue(Name + TEXT(": e o disparo no alvo que a câmera não mostrava"), Counters.ShotsOffFrame >= 1);
-	Test->AddInfo(FString::Printf(TEXT("%s: %d disparos, %d acertos, %d facadas, %d fora do quadro, %d toques, %.0f ms até o acerto"), *Name, Counters.Shots, Counters.ShotHits,
+	Test->AddInfo(FString::Printf(TEXT("%s: %d disparos, %d acertos (%d na cabeça), %d facadas, %d fora do quadro, %d toques, %.0f ms até o acerto"), *Name, Counters.Shots, Counters.ShotHits, Counters.HeadHits,
 		Counters.Stabs, Counters.ShotsOffFrame, Counters.Touches, Counters.AimsWithHit > 0 ? Counters.AimToHitSeconds * 1000.0 / Counters.AimsWithHit : 0.0));
 	Test->TestTrue(Name + TEXT(": a opção certa foi jogada até o fim"), Player->GetSetup() == Run.Setup && Player->IsLockOn() == Run.bLockOn);
 	Test->TestTrue(Name + TEXT(": o mouse ajustou a mira, e só na mira pelo corpo"), (Run.MouseAdjust > 2.0) == !Run.bLockOn);
 	Test->TestEqual(Name + TEXT(": a facada forte derruba em um golpe, a rápida em dois"), Counters.Stabs, Run.UsesStrongStab() ? 1 : 2);
+	Test->TestTrue(Name + TEXT(": só a mira pelo corpo acerta a cabeça"), (Counters.HeadHits > 0) == !Run.bLockOn);
 	if (Run.bLockOn)
 	{
 		Test->TestTrue(FString::Printf(TEXT("%s: mirar na cabeça gasta menos tiros que a trava (%d contra %d)"), *Name, Run.BodyAimShots, Counters.Shots), Run.BodyAimShots < Counters.Shots);

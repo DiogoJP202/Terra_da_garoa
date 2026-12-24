@@ -6,10 +6,15 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Camera/CameraActor.h"
+#include "Camera/PlayerCameraManager.h"
+#include "Camera/TDGFrame.h"
 #include "Character/TDGCharacter.h"
+#include "Combat/TDGCombatComponent.h"
 #include "Components/BoxComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
+#include "Player/TDGPlayerController.h"
 
 inline constexpr EAutomationTestFlags TDGTestFlags =
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter;
@@ -54,6 +59,23 @@ struct FTDGTestWorld : public FTestWorldWrapper
 		Controller->SetAsLocalPlayerController();
 		Controller->Possess(Character);
 		return Character;
+	}
+
+	/** Câmera fixa olhando para um ponto, como as das zonas. */
+	void LookFrom(ATDGPlayerController& Player, const FVector& Location, const FVector& Focus)
+	{
+		// Sem um jogador local, a Unreal espera a câmera vir da rede e não a atualiza.
+		Player.PlayerCameraManager->bUseClientSideCameraUpdates = false;
+		Player.SetViewTarget(GetTestWorld()->SpawnActor<ACameraActor>(Location, (Focus - Location).Rotation()));
+		Advance(0.05f);
+	}
+
+	/** Leva o cursor da mira até onde um ponto do mundo aparece na tela. */
+	void PointAt(ATDGPlayerController& Player, const UTDGCombatComponent& Combat, const FVector& Point)
+	{
+		const FTDGFrameView View = Player.GetFrameView();
+		Player.MoveAimCursor(View.Project(Point).Position - View.Project(Combat.GetAimPoint()).Position);
+		Advance(0.05f);
 	}
 
 	void Advance(float Seconds)

@@ -39,7 +39,7 @@ UTDGPlaytestRecorder::UTDGPlaytestRecorder()
 	PrimaryComponentTick.bCanEverTick = true;
 	PrimaryComponentTick.TickGroup = TG_PostPhysics;
 	Setup = ETDGPrototypeSetup::A;
-	OutputFile = FPaths::ProjectSavedDir() / TEXT("Playtests") / TEXT("playtest_mira.csv");
+	OutputFile = FPaths::ProjectSavedDir() / TEXT("Playtests") / TEXT("playtest_mira_v2.csv");
 }
 
 void UTDGPlaytestRecorder::BeginPlay()
@@ -59,6 +59,7 @@ void UTDGPlaytestRecorder::BeginPlay()
 	for (TActorIterator<ATDGPrototypeTarget> It(GetWorld()); It; ++It)
 	{
 		It->OnDown.AddUObject(this, &UTDGPlaytestRecorder::HandleTargetDown);
+		It->OnHeadHit.AddUObject(this, &UTDGPlaytestRecorder::HandleHeadHit);
 		It->OnTouch.AddUObject(this, &UTDGPlaytestRecorder::HandleTargetTouch);
 	}
 }
@@ -69,11 +70,12 @@ void UTDGPlaytestRecorder::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	Super::EndPlay(EndPlayReason);
 }
 
-void UTDGPlaytestRecorder::Prepare(ETDGPrototypeSetup InSetup)
+void UTDGPlaytestRecorder::Prepare(ETDGPrototypeSetup InSetup, bool bInLockOn)
 {
 	Interrupt();
 
 	Setup = InSetup;
+	bLockOn = bInLockOn;
 	State = ETDGRunState::Ready;
 	Counters = FTDGRunCounters();
 	AimStart = -1.0;
@@ -208,6 +210,7 @@ void UTDGPlaytestRecorder::HandleAttack(const FTDGAttackResult& Result)
 	if (!Result.bAimed)
 	{
 		++Counters.Stabs;
+		Counters.StrongStabs += Result.bHeavy ? 1 : 0;
 		Counters.StabHits += Result.bHitTarget ? 1 : 0;
 		return;
 	}
@@ -230,6 +233,11 @@ void UTDGPlaytestRecorder::HandleTargetDown()
 	Counters.TargetsDown += State == ETDGRunState::Running ? 1 : 0;
 }
 
+void UTDGPlaytestRecorder::HandleHeadHit()
+{
+	Counters.HeadHits += State == ETDGRunState::Running ? 1 : 0;
+}
+
 void UTDGPlaytestRecorder::HandleTargetTouch()
 {
 	Counters.Touches += State == ETDGRunState::Running ? 1 : 0;
@@ -243,14 +251,14 @@ void UTDGPlaytestRecorder::WriteRow() const
 	if (!IFileManager::Get().FileExists(*OutputFile))
 	{
 		Text = TEXT("sessao;build;opcao;concluido;tempo_ms;contatos_parede;cortes;inversoes_apos_corte;"
-			"disparos;acertos;facadas;facadas_certas;alvos_derrubados;tempo_ate_acerto_ms;disparos_fora_do_quadro;toques_do_alvo\n");
+			"disparos;acertos;facadas;facadas_certas;alvos_derrubados;tempo_ate_acerto_ms;disparos_fora_do_quadro;toques_do_alvo;mira;acertos_cabeca;facadas_fortes\n");
 	}
 
 	// Ponto e vírgula e tempo em milissegundos inteiros: o Excel em português abre
 	// sem confundir separadores.
 	// O tempo até o acerto fica vazio sem acertos: zero pareceria uma mira instantânea.
 	const FString AimToHit = Counters.AimsWithHit > 0 ? FString::FromInt(FMath::RoundToInt32(Counters.AimToHitSeconds * 1000.0 / Counters.AimsWithHit)) : FString();
-	Text += FString::Printf(TEXT("%s;%s;%s;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%s;%d;%d\n"),
+	Text += FString::Printf(TEXT("%s;%s;%s;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%s;%d;%d;%s;%d;%d\n"),
 		*Session,
 		*GetBuildLabel(),
 		*StaticEnum<ETDGPrototypeSetup>()->GetNameStringByValue(static_cast<int64>(Setup)),
@@ -258,7 +266,8 @@ void UTDGPlaytestRecorder::WriteRow() const
 		FMath::RoundToInt32(GetElapsedSeconds() * 1000.0),
 		Counters.WallContacts, Counters.Cuts, Counters.Reversals,
 		Counters.Shots, Counters.ShotHits, Counters.Stabs, Counters.StabHits, Counters.TargetsDown,
-		*AimToHit, Counters.ShotsOffFrame, Counters.Touches);
+		*AimToHit, Counters.ShotsOffFrame, Counters.Touches,
+		bLockOn ? TEXT("trava") : TEXT("corpo"), Counters.HeadHits, Counters.StrongStabs);
 
 	if (!FFileHelper::SaveStringToFile(Text, *OutputFile, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM, &IFileManager::Get(), FILEWRITE_Append))
 	{

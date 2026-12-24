@@ -99,6 +99,10 @@ float ATDGPrototypeTarget::TakeDamage(float Damage, const FDamageEvent& DamageEv
 	SetHighlight(1.f, bHead ? 1.f : 0.f);
 	GetWorldTimerManager().SetTimer(FlashTimer, FTimerDelegate::CreateUObject(this, &ATDGPrototypeTarget::SetHighlight, 0.f, 0.f), FlashSeconds, false);
 
+	if (bHead)
+	{
+		OnHeadHit.Broadcast();
+	}
 	if (!CanBeTargeted())
 	{
 		// Caído não bloqueia passagem nem tiro.

@@ -12,6 +12,7 @@ class UStaticMeshComponent;
 
 DECLARE_MULTICAST_DELEGATE(FTDGOnTargetDown);
 DECLARE_MULTICAST_DELEGATE(FTDGOnTargetTouch);
+DECLARE_MULTICAST_DELEGATE(FTDGOnTargetHeadHit);
 
 /**
  * Alvo do teste de mira. Pisca ao ser atingido e tomba depois de alguns acertos. Um
@@ -39,6 +40,7 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 
 	FTDGOnTargetDown OnDown;
+	FTDGOnTargetHeadHit OnHeadHit;
 
 	/** Encostou no jogador. */
 	FTDGOnTargetTouch OnTouch;

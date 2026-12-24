@@ -54,7 +54,7 @@ void ATDGPrototypeController::ChangeSetup()
 	// percurso misturaria duas opções e não serve para comparar.
 	if (Recorder->GetState() == ETDGRunState::Ready)
 	{
-		Recorder->Prepare(Setup);
+		Recorder->Prepare(Setup, bLockOn);
 	}
 	else
 	{
@@ -78,7 +78,7 @@ void ATDGPrototypeController::RestartRun()
 	{
 		It->Reset();
 	}
-	Recorder->Prepare(Setup);
+	Recorder->Prepare(Setup, bLockOn);
 }
 
 void ATDGPrototypeController::ApplySetup()

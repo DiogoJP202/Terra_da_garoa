@@ -16,7 +16,7 @@ enum class ETDGRunState : uint8
 	Ready,
 	Running,
 	Completed,
-	/** A opção mudou no meio do percurso, e a medição não valeria para nenhuma das duas. */
+	/** A opção ou a mira mudou no meio do percurso, e a medição não valeria para nenhuma das duas. */
 	Interrupted
 };
 
@@ -29,7 +29,11 @@ struct FTDGRunCounters
 
 	int32 Shots = 0;
 	int32 ShotHits = 0;
+	int32 HeadHits = 0;
+
+	/** Todas as facadas. As fortes também são contadas à parte. */
 	int32 Stabs = 0;
+	int32 StrongStabs = 0;
 	int32 StabHits = 0;
 	int32 TargetsDown = 0;
 
@@ -45,7 +49,7 @@ struct FTDGRunCounters
 };
 
 /**
- * Registra cada percurso do playtest em uma linha de Saved/Playtests/playtest_mira.csv.
+ * Registra cada percurso do playtest em uma linha de Saved/Playtests/playtest_mira_v2.csv.
  *
  * O percurso vai da primeira ação até o uso do interruptor na Sala 2. Não grava
  * nada que identifique a pessoa: a sessão é só o horário em que o jogo foi aberto.
@@ -59,9 +63,9 @@ public:
 	UTDGPlaytestRecorder();
 
 	/** Prepara uma medição nova. O personagem já deve estar no início do percurso. */
-	void Prepare(ETDGPrototypeSetup InSetup);
+	void Prepare(ETDGPrototypeSetup InSetup, bool bInLockOn);
 
-	/** Encerra a medição atual sem concluir, por exemplo quando a opção muda no meio. */
+	/** Encerra a medição atual sem concluir, por exemplo quando a opção ou a mira muda no meio. */
 	void Interrupt();
 
 	void Complete();
@@ -91,6 +95,7 @@ private:
 	void HandleAimChanged(bool bAiming);
 	void HandleAttack(const FTDGAttackResult& Result);
 	void HandleTargetDown();
+	void HandleHeadHit();
 	void HandleTargetTouch();
 
 	/** Começa a contar, se o percurso ainda não começou. */
@@ -103,6 +108,7 @@ private:
 
 	ETDGRunState State = ETDGRunState::Ready;
 	ETDGPrototypeSetup Setup;
+	bool bLockOn = false;
 	FString OutputFile;
 
 	double StartTime = 0.0;

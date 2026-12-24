@@ -1,8 +1,5 @@
 // Terra da Garoa
 
-#include "Camera/CameraActor.h"
-#include "Camera/PlayerCameraManager.h"
-#include "Camera/TDGFrame.h"
 #include "Character/TDGLocomotionComponent.h"
 #include "Combat/TDGAimRules.h"
 #include "Combat/TDGCombatComponent.h"
@@ -44,23 +41,6 @@ namespace TDGAimTest
 		Target->SetMaxHealth(Health);
 		Target->FinishSpawning(Place);
 		return Target;
-	}
-
-	/** Câmera fixa olhando para um ponto, como as das zonas. */
-	void LookFrom(FTDGTestWorld& World, ATDGPlayerController& Player, const FVector& Location, const FVector& Focus)
-	{
-		// Sem um jogador local, a Unreal espera a câmera vir da rede e não a atualiza.
-		Player.PlayerCameraManager->bUseClientSideCameraUpdates = false;
-		Player.SetViewTarget(World.GetTestWorld()->SpawnActor<ACameraActor>(Location, (Focus - Location).Rotation()));
-		World.Advance(0.05f);
-	}
-
-	/** Leva o cursor até onde um ponto do mundo aparece na tela. */
-	void PointAt(FTDGTestWorld& World, ATDGPlayerController& Player, const UTDGCombatComponent& Combat, const FVector& Point)
-	{
-		const FTDGFrameView View = Player.GetFrameView();
-		Player.MoveAimCursor(View.Project(Point).Position - View.Project(Combat.GetAimPoint()).Position);
-		World.Advance(0.05f);
 	}
 
 	/** Para onde sairia um disparo, em graus à direita da frente do corpo. */
@@ -107,7 +87,7 @@ bool FTDGAimCursorTest::RunTest(const FString& Parameters)
 			FTDGTestWorld World;
 			const ATDGCharacter* Character = TDGAimTest::SpawnShooter(World, Setup);
 			ATDGPlayerController* Player = CastChecked<ATDGPlayerController>(Character->GetController());
-			TDGAimTest::LookFrom(World, *Player, Case.Camera, FVector(200, 0, 130));
+			World.LookFrom(*Player, Case.Camera, FVector(200, 0, 130));
 
 			Player->SetAiming(true);
 			World.Advance(0.4f);
@@ -149,21 +129,21 @@ bool FTDGAimHeightTest::RunTest(const FString& Parameters)
 	const ATDGCharacter* Character = TDGAimTest::SpawnShooter(World, ETDGPrototypeSetup::A);
 	const UTDGCombatComponent* Combat = Character->GetCombat();
 	ATDGPlayerController* Player = CastChecked<ATDGPlayerController>(Character->GetController());
-	TDGAimTest::LookFrom(World, *Player, FVector(-300, 350, 380), FVector(300, 0, 100));
+	World.LookFrom(*Player, FVector(-300, 350, 380), FVector(300, 0, 100));
 	Player->SetAiming(true);
 	World.Advance(0.4f);
 
 	const FVector Center = Target->GetActorLocation();
-	TDGAimTest::PointAt(World, *Player, *Combat, Center + FVector(0, 0, 75));
+	World.PointAt(*Player, *Combat, Center + FVector(0, 0, 75));
 	const FTDGAttackResult High = Combat->PreviewShot();
 	TestTrue(FString::Printf(TEXT("Cursor no alto do alvo leva o tiro para lá (%.0f cm acima do centro)"), High.End.Z - Center.Z), High.bHitTarget && High.End.Z > Center.Z + 60.0);
 
-	TDGAimTest::PointAt(World, *Player, *Combat, Center - FVector(0, 0, 40));
+	World.PointAt(*Player, *Combat, Center - FVector(0, 0, 40));
 	const FTDGAttackResult Low = Combat->PreviewShot();
 	TestTrue(TEXT("Cursor embaixo, para baixo"), Low.bHitTarget && Low.End.Z < Center.Z);
 
 	// O chão ao lado do alvo, bem abaixo da altura da arma.
-	TDGAimTest::PointAt(World, *Player, *Combat, FVector(400, 100, 5));
+	World.PointAt(*Player, *Combat, FVector(400, 100, 5));
 	const FTDGAttackResult Aside = Combat->PreviewShot();
 	TestFalse(TEXT("Ao lado dele, não acerta"), Aside.bHitTarget);
 	TestTrue(TEXT("E o tiro sai reto, em vez de ir ao chão"), FMath::IsNearlyEqual(Aside.Start.Z, Aside.End.Z, 0.1));
@@ -186,10 +166,10 @@ bool FTDGHeadShotTest::RunTest(const FString& Parameters)
 		const ATDGCharacter* Character = TDGAimTest::SpawnShooter(World, ETDGPrototypeSetup::A, bLockOn);
 		UTDGCombatComponent* Combat = Character->GetCombat();
 		ATDGPlayerController* Player = CastChecked<ATDGPlayerController>(Character->GetController());
-		TDGAimTest::LookFrom(World, *Player, FVector(-300, 350, 380), FVector(300, 0, 100));
+		World.LookFrom(*Player, FVector(-300, 350, 380), FVector(300, 0, 100));
 		Player->SetAiming(true);
 		World.Advance(0.4f);
-		TDGAimTest::PointAt(World, *Player, *Combat, Target->GetActorLocation() + FVector(0, 0, Height));
+		World.PointAt(*Player, *Combat, Target->GetActorLocation() + FVector(0, 0, Height));
 
 		int32 Shots = 0;
 		while (Target->CanBeTargeted() && Shots < 5)
