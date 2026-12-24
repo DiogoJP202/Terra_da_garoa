@@ -5,6 +5,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Components/PostProcessComponent.h"
+#include "MaterialCachedData.h"
+#include "Materials/Material.h"
 #include "Materials/MaterialParameterCollection.h"
 #include "Materials/MaterialParameterCollectionInstance.h"
 #include "Tests/TDGTestWorld.h"
@@ -35,6 +37,14 @@ bool FTDGVisualStyleTest::RunTest(const FString& Parameters)
 	if (!TestNotNull(TEXT("BP_VisualStyle existe"), ActorClass) || !TestNotNull(TEXT("MPC_VisualStyle existe"), Collection))
 	{
 		return false;
+	}
+
+	// Um material fora da coleção ignoraria o estilo em silêncio.
+	for (const TCHAR* Path : { TEXT("/Game/TDG/Materials/M_PostPSX.M_PostPSX"), TEXT("/Game/TDG/Materials/M_PSX.M_PSX"), TEXT("/Game/TDG/Prototypes/Camera/M_Greybox.M_Greybox") })
+	{
+		const UMaterial* Material = LoadObject<UMaterial>(nullptr, Path);
+		TestTrue(FString::Printf(TEXT("%s lê os parâmetros do estilo"), Path), Material && Material->GetCachedExpressionData().ParameterCollectionInfos.ContainsByPredicate(
+			[Collection](const FMaterialParameterCollectionInfo& Info) { return Info.ParameterCollection == Collection; }));
 	}
 
 	FTDGTestWorld World;
