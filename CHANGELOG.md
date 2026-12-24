@@ -8,10 +8,13 @@ Teste de mira da Fase 2b. Está implementado e aguarda playtest. A câmera fixa 
 
 ### Adicionado
 
-- Mira, disparo e golpe de faca, com as mesmas regras nos dois esquemas de controle. A arma trava sozinha no alvo à frente.
+- Mira pelo corpo, com as mesmas regras nos dois esquemas de controle: as teclas viram o personagem e o mouse ajusta a mira. Uma linha mostra onde o tiro vai bater.
+- Trava automática na tecla `T`, para comparar com a mira pelo corpo.
+- Disparo, facada rápida (um toque) e facada forte (segurar e soltar), que empurra o alvo que avança.
+- Cabeça nos alvos, com o dobro do dano.
 - Quatro alvos parados e um que avança, no mapa `L_Prototype_Camera`. `R` recoloca todos.
-- Marcador do alvo na tela, com seta na borda quando ele está fora do quadro.
-- Dados de mira no registro de playtest, agora em `playtest_mira.csv`.
+- Marcador do alvo travado na tela, com seta na borda quando ele está fora do quadro.
+- Dados de mira no registro de playtest, agora em `playtest_mira_v2.csv`.
 
 ### Alterado
 

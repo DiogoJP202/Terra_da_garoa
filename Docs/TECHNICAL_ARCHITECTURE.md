@@ -32,7 +32,7 @@ flowchart LR
   Zone[ATDGCameraZone] -- entrou / saiu --> Dir[UTDGCameraDirectorComponent]
   Dir -- OnCameraCut --> PC
   Dir --> VT[View Target]
-  PC -- mirar, atacar --> Combat[UTDGCombatComponent]
+  PC -- mirar, atacar, ponto sob o cursor --> Combat[UTDGCombatComponent]
   Combat -- parar e virar o corpo --> Loco
   Combat -- dano --> Target[Alvo: ITDGCombatTarget]
   Combat -. OnAttack .-> HUD
@@ -43,19 +43,19 @@ flowchart LR
 
 | Peça | Vive em | Responsabilidade | Não faz |
 |---|---|---|---|
-| `ATDGPlayerController` | n/a | Traduz input em intenção; repassa o corte ao personagem | Mover o personagem |
+| `ATDGPlayerController` | n/a | Traduz input em intenção; repassa o corte ao personagem; converte o cursor da mira em um ponto do mundo | Mover o personagem ou decidir até onde a mira vai |
 | `UTDGLocomotionComponent` | Personagem | Intenção + ângulo da visão → movimento e rotação | Conhecer câmeras concretas |
 | `UTDGCameraDirectorComponent` | Controller | Escolhe a câmera ativa; emite `OnCameraCut` | Ler input |
 | `ATDGCameraZone` | Mapa | Volume com câmera associada e prioridade | Decidir a troca sozinho |
-| `UTDGCombatComponent` | Personagem | Estados da arma, escolha de alvo, golpe e dano; avisa por `OnAttack` | Saber qual câmera está ativa |
-| `UTDGWeaponConfig` | Data Asset | Números de um ataque: dano, alcance, raio e tempos | Ter lógica |
-| `ITDGCombatTarget` | Alvos | Ainda pode ser alvo? | Receber dano: isso é `TakeDamage`, da Unreal |
+| `UTDGCombatComponent` | Personagem | Estados da arma, limite da mira, escolha de alvo na trava, golpe e dano; avisa por `OnAttack` | Saber qual câmera está ativa |
+| `UTDGWeaponConfig` | Data Asset | Números de um ataque: dano, alcance, raio, tempos, carga e empurrão | Ter lógica |
+| `ITDGCombatTarget` | Alvos | Ainda pode ser alvo? Como reage a um empurrão? | Receber dano: isso é `TakeDamage`, da Unreal, que também diz ao alvo onde o golpe bateu |
 | `UTDGInteractionComponent` | Personagem | Seleciona o alvo por distância e direção do personagem | Usar o centro da tela |
 | `ITDGInteractable` | Objetos | Pode interagir? Qual texto? Execute | Conhecer o jogador concreto |
 
 O GameMode apenas define classes padrão. Regras de porta, dano ou pista nunca ficam nele.
 
-**Regras sem mundo.** `TDGMovementRules.h`, `TDGZoneSelector.h`, `TDGTargetRules.h`, `TDGAttackState.h` e `TDGAimRules.h` recebem valores e devolvem valores. Os componentes só fazem a ligação com a Unreal. Isso permite testar a regra sem abrir mapa.
+**Regras sem mundo.** `TDGMovementRules.h`, `TDGZoneSelector.h`, `TDGTargetRules.h`, `TDGAttackState.h`, `TDGAimRules.h` e `TDGFrame.h` recebem valores e devolvem valores. Os componentes só fazem a ligação com a Unreal. Isso permite testar a regra sem abrir mapa.
 
 **Dependência proibida.** Nada fora de `Prototype/` inclui arquivos de `Prototype/`. Essa pasta será apagada. Do mesmo modo, `Combat/` não inclui nada de `Camera/` nem de `Player/` ([D-009](DECISIONS.md)).
 
@@ -69,7 +69,15 @@ Com câmera fixa, o centro da tela não indica para onde o personagem olha. Sele
 
 ### Por que o combate não conhece a câmera
 
-O combate trava no alvo à frente do **corpo**, então a câmera não entra na conta. Quando o jogador pede outro alvo, o lado pedido vem do locomotion como uma direção no mundo: ele já converteu o direcional, pelo corpo em A ou pela tela em B. O golpe sai do corpo e para no primeiro obstáculo.
+A base da mira é a frente do **corpo**. O cursor só a desvia, e quem entende de tela é o controller:
+
+1. O controller soma o movimento do mouse à posição do cursor no quadro e acha o que está ali: um alvo ou, fora dele, um ponto na altura da arma.
+2. Entrega esse ponto do mundo ao combate, por `SetAimPoint`.
+3. O combate o limita ao cone em volta da frente do corpo e guarda o desvio.
+
+O cursor não tem posição própria. Ele é o ponto da mira visto pela câmera, então acompanha o corpo quando as teclas o viram e nunca fica esquecido atrás do personagem.
+
+Na trava automática a câmera nem entra na conta. Quando o jogador pede outro alvo, o lado pedido vem do locomotion como uma direção no mundo: ele já converteu o direcional, pelo corpo em A ou pela tela em B. O golpe sai do corpo e para no primeiro obstáculo.
 
 A ordem em cada quadro é controller, combate, locomotion e CharacterMovement. Assim o corpo vira para o alvo no mesmo quadro em que ele foi escolhido.
 
@@ -106,7 +114,7 @@ Source/TerraDaGaroa/
 ├── TerraDaGaroa.h / .cpp      # módulo e LogTDG
 ├── Player/                    # controller e input
 ├── Character/                 # personagem e movimento
-├── Camera/                    # zonas e diretor
+├── Camera/                    # zonas, diretor e conversão entre mundo e quadro
 ├── Combat/                    # arma, estados, mira e contrato de alvo
 ├── Interaction/               # contrato e seleção do objeto
 ├── Targeting/                 # pontuação de alvo, usada por interação e combate

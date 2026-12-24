@@ -72,8 +72,10 @@ Abra o projeto e aperte Play, ou execute um pacote gerado. O objetivo é derruba
 | `WASD` | Andar |
 | `Shift` | Correr |
 | `E` | Interagir |
-| Botão direito, segurado | Mirar. O personagem para de andar |
-| Botão esquerdo | Disparar ao mirar; golpe de faca sem mirar |
+| Botão direito, segurado | Mirar. O personagem para de andar, as teclas viram o corpo e o mouse ajusta a mira |
+| Botão esquerdo, mirando | Disparar |
+| Botão esquerdo, sem mirar | Faca: um toque é rápido, segurar e soltar é forte |
+| `T` | Alternar entre a mira pelo corpo e a trava automática |
 | `1` `2` | Trocar entre os controles A (tanque) e B (movimento pela tela) |
 | `R` | Voltar ao início e medir de novo |
 

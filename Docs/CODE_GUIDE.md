@@ -1,6 +1,6 @@
 # Guia de leitura do código
 
-Para quem vai manter o projeto. Leia nesta ordem: cada passo usa apenas o que veio antes. Os commits da Fase 1 trazem as mesmas peças na ordem em que foram construídas: movimento, zonas, terceira pessoa, interação e playtest. Os da Fase 2b seguem com arma, mira, alvos e registro. A terceira pessoa foi removida depois, então só aparece no histórico.
+Para quem vai manter o projeto. Leia nesta ordem: cada passo usa apenas o que veio antes. Os commits da Fase 1 trazem as mesmas peças na ordem em que foram construídas: movimento, zonas, terceira pessoa, interação e playtest. Os da Fase 2b seguem com arma, mira, alvos e registro, e depois a mira pelo corpo, a cabeça e as duas facadas. A terceira pessoa foi removida, então só aparece no histórico.
 
 ## O quadro em uma linha
 
@@ -72,30 +72,33 @@ Leia cada uma junto com o teste correspondente em `Tests/`. Os testes descrevem 
 `Combat/TDGCombatComponent.cpp`. Leia nesta ordem:
 
 1. `SetAiming`: ergue a arma, prende os pés e, no modo de trava, escolhe o alvo.
-2. `TickComponent`: avança o relógio de `FTDGAttackState` e mantém o corpo virado para o alvo.
-3. O golpe: um traçado a partir do corpo, dano no que ele encontrar e o aviso `OnAttack`.
+2. `SetAimPoint`: recebe o ponto do mundo sob o cursor e guarda só o **desvio** em relação à frente do corpo, já limitado por `TDGAimRules::LimitAim`. Por guardar o desvio, e não o ponto, a mira acompanha o corpo quando as teclas o viram.
+3. `Attack` e `ReleaseAttack`: o tiro sai ao apertar; a facada, ao soltar, porque só então dá para saber se foi um toque ou uma carga.
+4. `TickComponent`: avança o relógio de `FTDGAttackState`, conta a carga e, na trava, mantém o corpo virado para o alvo.
+5. `Strike` e `TraceAttack`: um traçado a partir do corpo, dano no que ele encontrar e o aviso `OnAttack`. A linha de mira usa o mesmo `TraceAttack`, então nunca mostra uma coisa e faz outra.
 
-Tiro e faca passam pelo mesmo caminho. O que muda é o Data Asset: a faca tem alcance curto, raio e um atraso antes do golpe.
+Tiro e facadas passam pelo mesmo caminho. O que muda é o Data Asset: as facadas têm alcance curto, raio e um atraso antes do golpe, e a forte tem carga e empurrão.
 
-O combate não sabe que existe câmera: procure por "Camera/" nos includes de `Combat/` e não vai achar nenhum. Em B, o "lado da tela" chega pronto do locomotion, que já converteu o direcional.
+O combate não sabe que existe câmera: procure por "Camera/" nos includes de `Combat/` e não vai achar nenhum. Quem conhece a tela é o controller: `ATDGPlayerController::UpdateAimCursor` converte o mouse em um ponto do mundo. Em B, o "lado da tela" das teclas chega pronto do locomotion, que já converteu o direcional.
 
-**Experimente:** troque `Range` de `DA_Knife` para 300 e jogue. Depois veja qual frase do teste `KnifeReach` descreve o que mudou.
+**Experimente:** no componente `Combat` de `BP_PrototypeCharacter`, troque `Aim Side Limit` de 15 para 45 e jogue. Depois veja qual frase do teste `CursorOnlyAdjusts` descreve o limite.
 
 ## 7. Protótipo (descartável)
 
-Tudo em `Prototype/` será apagado ou refeito. Nada fora dessa pasta pode incluir arquivos dela. A diferença inteira entre A e B cabe em `ATDGPrototypeController::ApplySetup`: é uma linha, que escolhe o esquema de movimento.
+Tudo em `Prototype/` será apagado ou refeito. Nada fora dessa pasta pode incluir arquivos dela. A diferença inteira entre A e B cabe em `ATDGPrototypeController::ApplySetup`: é a linha que escolhe o esquema de movimento. A outra escolhe a mira.
 
 ## Onde mexer para
 
 | Quero | Vou em |
 |---|---|
-| Mudar velocidade, giro ou o ângulo da trava | Asset `DA_Locomotion`, sem recompilar |
+| Mudar velocidade, giro andando ou giro mirando (`Aim Turn Rate`) | Asset `DA_Locomotion`, sem recompilar |
 | Mudar uma tecla | Asset `IMC_Prototype` |
 | Criar uma zona de câmera | Arraste `TDGCameraZone` para o mapa, ajuste `Extent` e escolha a `Camera` |
 | Criar um objeto interativo | Classe que implemente `ITDGInteractable`. Use `TDGPrototypeSwitch` como exemplo |
-| Mudar dano, alcance ou cadência | Assets `DA_Pistol` e `DA_Knife`, sem recompilar |
-| Mudar o ângulo da trava ou o tempo de erguer a arma | Componente `Combat` em `BP_PrototypeCharacter` |
-| Mudar um alvo | Atores da pasta `Alvos` no mapa: `Max Health` e `Approach Speed` |
+| Mudar dano, alcance, cadência, tempo de carga ou empurrão | Assets `DA_Pistol`, `DA_Knife` e `DA_KnifeHeavy`, sem recompilar |
+| Mudar o quanto o mouse desvia a mira, o ângulo da trava ou o tempo de erguer a arma | Componente `Combat` em `BP_PrototypeCharacter` |
+| Mudar a velocidade do cursor da mira | `Aim Cursor Speed` em `BP_PrototypeController` |
+| Mudar a vida dos alvos, a altura do pescoço ou o dano na cabeça | `BP_PrototypeTarget`. O alvo que avança tem vida própria no mapa |
 | Mudar alcance ou ângulo da interação | Componente `Interaction` em `BP_PrototypeCharacter` |
 
 ## O que estudar em cada passo
@@ -107,4 +110,4 @@ Tudo em `Prototype/` será apagado ou refeito. Nada fora dessa pasta pode inclui
 | 3 | Eventos de overlap, View Target, tempo de vida de atores e `TWeakObjectPtr` |
 | 4 | Input Action, Mapping Context, Triggers e Modifiers |
 | 5 | Interfaces em C++ na Unreal, canais de colisão e line trace |
-| 6 | Máquina de estados, sweep com raio, `TakeDamage` e delegates com vários ouvintes |
+| 6 | Máquina de estados, sweep com raio, `TakeDamage`, delegates com vários ouvintes e projeção de um ponto 3D na tela |

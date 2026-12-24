@@ -59,7 +59,7 @@ flowchart LR
 
 - **Objetivo:** dar base para escolher a perspectiva. Com a câmera fixa confirmada, falta escolher o controle.
 - **Depende de:** Fase 1.
-- **Entregáveis:** alvos parados, um alvo que avança, um disparo e um golpe de faca nas câmeras candidatas. O alvo que avança não estava na proposta inicial e entrou para testar mira sob pressão ([D-015](DECISIONS.md)).
+- **Entregáveis:** alvos parados, um alvo que avança, um disparo e um golpe de faca nas câmeras candidatas. O alvo que avança não estava na proposta inicial e entrou para testar mira sob pressão ([D-015](DECISIONS.md)). Depois do primeiro teste interno entraram a mira pelo corpo, a cabeça e a facada forte ([D-016](DECISIONS.md)).
 - **Aceite:** playtest com pessoas de fora do desenvolvimento, registrado.
 - **Não implementar:** munição, recarga, dano ao jogador, inimigos com IA, animação final.
 - **Situação:** implementada, aguardando playtest.

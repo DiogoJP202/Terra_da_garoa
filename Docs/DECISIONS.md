@@ -20,7 +20,8 @@ Estados: `Aceita`, `Provisória`, `Aberta`, `Substituída`.
 | [D-012](#d-012-sem-gameplay-ability-system-e-sem-gameplay-cameras) | Sem GAS e sem Gameplay Cameras | Aceita |
 | [D-013](#d-013-zona-de-câmera-com-duas-caixas) | Zona de câmera com duas caixas | Aceita |
 | [D-014](#d-014-resolução-nativa-em-telas-com-escala) | Resolução nativa em telas com escala | Aceita |
-| [D-015](#d-015-regras-do-teste-de-mira) | Regras do teste de mira | Provisória |
+| [D-015](#d-015-regras-do-teste-de-mira) | Regras do teste de mira | Provisória, em parte substituída |
+| [D-016](#d-016-mira-pelo-corpo-com-ajuste-do-cursor) | Mira pelo corpo, com ajuste do cursor | Provisória |
 
 ---
 
@@ -181,4 +182,21 @@ O quadro inteiro, com CPU, ficou entre 5,4 e 6,4 ms a 640x360 no pacote. Medir p
   - Um dos alvos avança até o jogador, sem causar dano.
 - **Justificativa:** se só a opção C andasse mirando, o teste compararia duas regras de combate. O alvo que avança mostra se dá para mirar e fugir em cada câmera, o que um alvo parado não mostra.
 - **Consequências:** a trava acerta quase sempre, então a taxa de acerto não compara C com as outras duas. Ver [TESTING.md](TESTING.md#playtests).
-- **Estado:** provisória. Vale para o teste. As regras do combate definitivo saem do portão G1. O que trata da opção C ficou como histórico, porque ela foi removida.
+- **Estado:** provisória. Vale para o teste. As regras do combate definitivo saem do portão G1. O que trata da opção C ficou como histórico, porque ela foi removida. A trava automática deixou de ser a mira padrão: ver [D-016](#d-016-mira-pelo-corpo-com-ajuste-do-cursor).
+
+## D-016: Mira pelo corpo, com ajuste do cursor
+
+- **Data:** 23/12/2026
+- **Problema:** ao jogar o teste, Diogo apontou que a mira estava automática ([D-015](#d-015-regras-do-teste-de-mira)), e que a ideia é o jogador ter mais controle sobre ela. Isso sem abandonar a câmera fixa.
+- **Alternativas:** cursor livre, com o corpo virando para ele, mais preciso, mas ruim com alvos distantes em 640x360; só o corpo, lento; câmera por cima do ombro ao mirar, que reabriria a [D-010](#d-010-perspectiva-e-esquema-de-controle).
+- **Decisão:**
+  - As teclas viram o corpo, e o mouse desvia a mira até 15° para os lados e 20° na altura. É igual em A e B.
+  - A altura só vale com o cursor sobre um alvo. Fora dele o tiro sai reto.
+  - O cursor acompanha o corpo quando as teclas o viram, e volta à frente cada vez que a arma sobe.
+  - Mirando, o corpo vira a 110°/s nos dois controles.
+  - Um golpe na cabeça causa o dobro do dano. Os alvos parados têm vida 2, e o que avança, 4.
+  - A faca tem dois golpes, que saem ao soltar o botão: toque, rápido; segurar 0,5 s, forte e com empurrão.
+  - A trava continua na tecla `T`, só para comparar.
+- **Justificativa:** o corpo como base mantém o peso dos clássicos e alcança alvos que a câmera não mostra. O cursor dá precisão e um motivo para arriscar a cabeça. A trava mira no centro do corpo e nunca acerta a cabeça: é segura, mas gasta mais tiros.
+- **Consequências:** em B, o giro mirando caiu de 600°/s para 110°/s. O teclado só tem oito direções, e no giro rápido o corpo saltava entre elas. A taxa de acerto volta a dizer algo no playtest, porque acertar depende da pessoa.
+- **Estado:** provisória. Falta jogar e ajustar os valores. As regras do combate definitivo saem do portão G1.

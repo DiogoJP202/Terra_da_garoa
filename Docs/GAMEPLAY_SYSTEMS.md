@@ -55,20 +55,30 @@ Estados: `Implementado e validado`, `Implementado e não validado`, `Planejado`,
 
 ## Fase 2b: mira e ataque de teste
 
-**Mapa:** o mesmo da Fase 1, com quatro alvos parados e um que avança. Os parados caem com um acerto; o que avança, com três.
+**Mapa:** o mesmo da Fase 1, com quatro alvos parados, de vida 2, e um que avança, de vida 4. Um tiro no corpo tira 1 e na cabeça, 2.
 
 **Regras de mira**
 
 - Segurar a mira ergue a arma e prende os pés, nas duas opções. O disparo só sai com a arma no alto.
+- As teclas viram o corpo, devagar: em A, `A` e `D` pelo corpo; em B, `WASD` pela tela.
+- O mouse desvia a mira em volta da frente do corpo, até 15° para os lados e 20° na altura. Além disso é preciso virar o corpo.
+- A altura só vale com o cursor sobre um alvo. Fora dele o tiro sai reto.
+- Uma linha vai da arma até onde o tiro bateria, e fica amarela sobre um alvo.
+- Um alvo que a câmera não mostra pode ser atingido virando o corpo para ele.
+
+**Trava automática (tecla `T`, só para comparação)**
+
 - A arma trava no alvo mais próximo à frente do corpo. Alvo atrás do corpo, atrás de parede ou já caído não conta.
 - `A` e `D` passam para outro alvo daquele lado: o lado do corpo na opção A, o lado da tela na opção B. Sem alvo, o direcional vira o corpo.
+- Mira no centro do corpo, então nunca acerta a cabeça.
 - Se o alvo travado estiver fora do quadro, uma seta na borda aponta para ele.
 
 **Regras de ataque**
 
 - O golpe sai do corpo. Parede e porta fechada bloqueiam, mesmo que a câmera enxergue o alvo.
-- Sem mirar, o ataque é um golpe de faca para a frente do corpo.
-- Dano, alcance, raio e tempos ficam em `DA_Pistol` e `DA_Knife`.
+- Sem mirar, o ataque é uma facada para a frente do corpo, que sai ao soltar o botão. Um toque é rápido e tira 1. Segurar 0,5 s é forte: tira 2, demora mais para se recuperar e empurra o alvo que avança.
+- Erguer a arma desiste da carga. A recuperação de um golpe não carrega o próximo.
+- Dano, alcance, raio, tempos, carga e empurrão ficam em `DA_Pistol`, `DA_Knife` e `DA_KnifeHeavy`.
 
 **Regras do alvo que avança**
 
@@ -77,8 +87,10 @@ Estados: `Implementado e validado`, `Implementado e não validado`, `Planejado`,
 **Critérios de aceite**
 
 - [ ] O mesmo alvo recebe o mesmo dano em A e B, sem código de combate por câmera.
-- [ ] A troca de alvo vai para o lado pedido, inclusive com a câmera de frente para o personagem.
-- [ ] Os cinco alvos podem ser derrubados nas duas opções.
+- [ ] O mouse leva a mira para o lado certo da tela, inclusive com a câmera de frente para o personagem, e não passa do limite.
+- [ ] Um tiro na cabeça derruba um alvo parado; no corpo são dois.
+- [ ] Na trava, a troca de alvo vai para o lado pedido.
+- [ ] Os cinco alvos podem ser derrubados nas duas opções, com as duas miras.
 - [ ] Observações de playtest registradas em [DECISIONS.md](DECISIONS.md).
 
 ## Fases seguintes
