@@ -23,6 +23,10 @@ Estados: `Aceita`, `Provisória`, `Aberta`, `Substituída`.
 | [D-015](#d-015-regras-do-teste-de-mira) | Regras do teste de mira | Provisória, em parte substituída |
 | [D-016](#d-016-mira-pelo-corpo-com-ajuste-do-cursor) | Mira pelo corpo, com ajuste do cursor | Provisória |
 | [D-017](#d-017-visual-psx-por-estilos) | Visual PSX por estilos | Provisória |
+| [D-018](#d-018-som-em-metros-com-audição-própria) | Som em metros, com audição própria | Provisória |
+| [D-019](#d-019-estados-da-criatura-em-c) | Estados da criatura em C++ | Provisória |
+| [D-020](#d-020-indício-sem-autor) | Indício sem autor | Provisória |
+| [D-021](#d-021-protótipo-da-criatura-antes-de-inventário-e-combate) | Protótipo da criatura antes de inventário e combate | Provisória |
 
 ---
 
@@ -231,3 +235,43 @@ O limite da [D-006](#d-006-renderer-forward-sem-lumen) é 8 ms. O quadro inteiro
   - Em janela cuja altura não é múltipla do pixel, sobra uma emenda fina. Em tela cheia a 720p, 1080p, 1440p e 4K não acontece.
   - O reflexo nas poças só mostra o que foi copiado à mão. Personagem e objetos comuns não aparecem nele.
 - **Estado:** provisória. A equipe decide 360 ou 270 linhas, PS1 ou Suave como padrão, paleta, 64 px por metro e se a rua transmite o clima do jogo.
+
+## D-018: Som em metros, com audição própria
+
+- **Data:** 24/12/2026
+- **Problema:** a criatura precisa ouvir pela porta aberta e não pela parede, e a chuva precisa cobrir passos sem calar um tiro.
+- **Alternativas:** audição nativa da Unreal, que mede em linha reta, ignora paredes e entrega quem fez o som; esfera de alcance; raio até a criatura; multiplicador global por clima; acústica física.
+- **Decisão:** salas ligadas por aberturas. Cada ruído tem um alcance em metros, e a margem é o alcance vezes a audição, menos o caminho, as portas e o ruído de fundo. A chuva é um ruído que nasce na rua e entra pelas aberturas. A mesma conta define o volume que o jogador ouve.
+- **Justificativa:** dá para calcular de cabeça, funciona dentro e fora de casa sem exceção e diz por qual porta o som chegou.
+- **Consequências:** cada cenário precisa marcar salas e aberturas. Serve para interiores e ruas curtas, não para uma cidade aberta. Regras completas em [AI/SOUND](AI/SOUND.md).
+- **Estado:** provisória, em implementação no M1. Vira aceita se o protótipo do Ouvinte passar no teste com jogadores.
+
+## D-019: Estados da criatura em C++
+
+- **Data:** 24/12/2026
+- **Problema:** escolher como a criatura decide o que fazer.
+- **Alternativas:** StateTree com Utility, que era a hipótese inicial; Behavior Tree; GOAP e HTN; só notas.
+- **Decisão:** cinco estados explícitos em C++. Uma nota escolhe só qual indício seguir. A decisão fica no controller, separada de som, memória e corpo.
+- **Justificativa:** com cinco estados, as regras cabem em testes rápidos e aparecem no diff do Git. StateTree custaria dois plugins e um asset binário.
+- **Consequências:** o game designer ajusta números, mas não o fluxo. Trocar por StateTree se houver mais de 8 estados, se o designer precisar editar o fluxo ou se outra criatura pedir outra estrutura. Comparação em [AI/ARCHITECTURE](AI/ARCHITECTURE.md#comparação-dos-modelos).
+- **Estado:** provisória, em implementação no M1.
+
+## D-020: Indício sem autor
+
+- **Data:** 24/12/2026
+- **Problema:** a criatura não pode saber onde o jogador está sem ter percebido algo, nem por engano de programação.
+- **Alternativas:** passar o autor do ruído e confiar que ninguém vai usar; filtrar depois.
+- **Decisão:** a criatura recebe só lugar aproximado, incerteza, hora, força e tipo. O autor não sai do sistema de som. `Enemy/` não inclui código do jogador, da câmera nem do protótipo, e um teste confere os `#include`.
+- **Justificativa:** o dado que não existe do lado dela não vaza.
+- **Consequências:** o ataque usa contato com o que estiver ao alcance, e não a posição do jogador. Depurar exige o painel que mostra a conta.
+- **Estado:** provisória, em implementação no M1.
+
+## D-021: Protótipo da criatura antes de inventário e combate
+
+- **Data:** 24/12/2026
+- **Problema:** o inimigo estava na Fase 6, atrás de três fases que esperam decisões da equipe. A entrega é em até 3 meses.
+- **Alternativas:** manter na Fase 6; fazer depois da interação.
+- **Decisão:** um protótipo pequeno do Ouvinte, em caixas cinza e sem combate, é a próxima etapa (Fase 2c).
+- **Justificativa:** ele não depende de nada bloqueado e responde cedo se a ideia central funciona. Também dá base para a [D-011](#d-011-mecânica-central).
+- **Consequências:** a porta e o objetivo do teste são provisórios e serão refeitos na Fase 2. Inventário, combate, escritório mental e sanidade precisam encolher para caber no prazo; o corte proposto está no [roadmap](ROADMAP.md#proposta-de-corte-para-o-prazo).
+- **Estado:** provisória. A ordem foi aprovada pelo responsável técnico; o corte espera a equipe.

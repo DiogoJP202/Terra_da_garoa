@@ -1,0 +1,193 @@
+# Protótipo: O Último Telefone da Rua
+
+> **Proposta. A versão mínima (M1) está em implementação,** com plano aprovado em 24/12/2026. O que já funciona está em [GAMEPLAY_SYSTEMS](../GAMEPLAY_SYSTEMS.md).
+
+## A pergunta
+
+**O jogador entende que o barulho da cidade o esconde, e usa isso de propósito?**
+
+Se a resposta for não, a IA não é o diferencial do jogo, e é melhor saber disso antes de produzir arte.
+
+## Versão mínima (M1)
+
+Madrugada em São Paulo. Você entra em um prédio, pega um documento no escritório e sai. Uma criatura cega ronda lá dentro.
+
+```
+y
+10 ┌─────────────────┬─────────────┐
+   │ Área de serviço │ Escritório  │
+ 8 │                 P             │
+   │                 │   documento │
+ 6 ├─────P─────┐     │             │
+   │ Recepção  │█████│             │
+   │ TV        │█████│             │
+ 3 │           ├─────┴───P─────────┤
+ 2 │           ○ Corredor          │
+ 0 ├─────P─────┴─────────────J─────┤
+   │ Rua                           │
+-6 └───────────────────────────────┘
+   0     3     6     9   11  13   16  x (metros)
+
+P porta   ○ vão aberto   J janela   █ parede cheia
+```
+
+| Item | Posição | Observação |
+|---|---|---|
+| Porta da rua | (3, 0) | Fechada no início |
+| Vão da recepção | (6, 2) | Sem porta |
+| Porta do escritório | (11, 3) | Fechada no início |
+| Porta de serviço, escritório | (9, 8) | Fechada no início |
+| Porta de serviço, recepção | (3, 6) | Fechada no início |
+| Janela do corredor | (13, 0) | Abre e fecha; passa som, não passa gente |
+| TV | (1, 5) | Liga e desliga |
+| Documento | (14, 8) | Interação que já existe |
+
+As salas de dentro formam uma volta, e nenhuma fica sem saída. A criatura não sai do prédio, então a rua é segura.
+
+**Regras do teste**
+
+- Objetivo: pegar o documento e voltar à rua. Ser pego recomeça a partida.
+- Sem arma. O jogador anda, corre, anda leve e interage.
+- As portas só ficam abertas ou fechadas, e nenhuma fecha sozinha. O jeito de andar define a força: 4 m de ruído no passo leve, 6 m andando e 18 m correndo.
+- A criatura deixa abertas as portas que atravessa.
+- Controle B, relativo à câmera. Trocar o controle no meio mediria duas coisas.
+- Duas condições: seco e chuva forte, com um relâmpago uns 2 s antes de cada trovão.
+- Caixas cinza e estilo Limpo, para a imagem não interferir.
+- Sons provisórios feitos por script.
+
+**Fora:** visão, combate, animação, telefone, escada, armário, poça, inventário, legendas de som e arte final.
+
+**O registro** grava em CSV, por partida: clima, cada ruído, cada indício com a conta, cada troca de estado, portas e janelas mexidas, TV, fim e motivo.
+
+## Teste com jogadores
+
+Cinco pessoas que não conhecem o projeto. Fone obrigatório, sala quieta, uma por vez.
+
+**Preparação**
+1. Rodar o pacote, não o editor. Conferir volume e fone.
+2. Três pessoas começam pelo seco e duas pela chuva. Assim a ordem não decide o resultado.
+3. A criatura tem os mesmos valores nas duas partidas. Em Halo, só deixar o inimigo mais resistente já o fez parecer mais inteligente.
+
+**Roteiro, cerca de 20 minutos por pessoa**
+1. Dizer só: "Pegue o documento no escritório e volte para a rua. Tem alguém no prédio." Mostrar as teclas.
+2. Deixar jogar até 3 tentativas na primeira condição. Não ajudar nem comentar.
+3. Fazer as perguntas 1 a 3.
+4. Repetir na segunda condição.
+5. Fazer as perguntas 4 a 7.
+
+**Perguntas**
+1. Por que ela foi até você, da última vez?
+2. O que ela consegue perceber?
+3. O que você faria diferente?
+4. Mudou alguma coisa entre as duas partidas?
+5. Você usou algo do cenário de propósito? O quê?
+6. Teve algum momento injusto?
+7. De 1 a 5, o quanto ela pareceu esperta? E o quanto deu medo?
+
+Não perguntar "a chuva ajudou?" antes da pergunta 4. Isso entregaria a resposta.
+
+**Aceite**
+
+| Critério | Mínimo | Como medir |
+|---|---|---|
+| Explica certo por que ela foi até ali | 4 de 5 | Pergunta 1, comparada com o último indício do registro |
+| Usa porta, janela, TV ou trovão de propósito | 3 de 5 | Pergunta 5, confirmada no registro da segunda partida |
+| Nota sozinho que a chuva mudou o jogo | 3 de 5 | Pergunta 4 |
+| Nenhuma morte sem aviso | Todas | Registro e pergunta 6 |
+
+Cinco pessoas mostram problemas grandes de compreensão. Não provam preferência nem permitem estatística, e o texto do TCC deve dizer isso.
+
+**Depois do teste**
+
+| Resultado | Próximo passo |
+|---|---|
+| Passou | M2, e a equipe decide se o barulho da cidade é a mecânica central |
+| Falhou em um critério | Ajustar e repetir com outras pessoas, no máximo duas vezes |
+| Falhou de novo | A chuva vira só atmosfera, e a criatura fica mais simples |
+
+## Versão expandida (M2)
+
+Entra só depois de o M1 passar. É a versão que dá nome ao protótipo.
+
+| Novidade | Para que serve |
+|---|---|
+| Orelhão na rua e telefone na recepção | Isca à distância. Fora do gancho, une as duas salas pelo som |
+| Trem que passa em horário fixo | Janela previsível para agir |
+| Chuva que diminui e para | Acaba com a vantagem de esperar |
+| Poça na rua e sapato molhado | Chegar da chuva tem um custo dentro |
+| Piso de carpete e caco de vidro | Escolha de caminho |
+| Criatura que lembra das portas | A gaveta aberta do documento original, na versão barata |
+| Um puzzle do Luiz ligado ao telefone | Investigar rende uma ferramenta |
+
+O Zelador, previsto no documento original, fica para depois do TCC. Ele pede visão, animação e objetos com estado. Em [CREATURES](CREATURES.md), a Vizinha de Cima cumpre o papel de segunda ameaça por uma fração do custo.
+
+**As dez possibilidades do documento original**
+
+| Possibilidade | Onde entra |
+|---|---|
+| Usar a chuva para cobrir passos | M1, com a janela |
+| Ficar em silêncio e evitar pisos barulhentos | M1 e M2 |
+| TV como distração | M1 |
+| Trovão para mascarar uma ação | M1 |
+| Usar uma porta para provocar investigação | M1 |
+| Deixar ou evitar rastros de água | M2, como som |
+| Atrair uma criatura para a área de outra | M5 |
+| Aprender por documentos | M2, com o Luiz |
+| Puzzle do telefone | M2 |
+| Escapar com informação, sem confronto | M1 |
+
+## Simulação antes do código
+
+Para achar regras ruins cedo, rodei a regra do som em uma simulação em Python, nesta planta. **Os resultados mostram o comportamento das regras, não a diversão.**
+
+**Jogadores simulados**
+
+| Tipo | O que faz |
+|---|---|
+| Só corre | Vai direto, correndo |
+| Só anda | Vai direto, andando |
+| Só passo leve | Vai direto, no passo leve |
+| Cuidadoso | Anda; para quando ela para; desvia da sala em que a ouviu; recua se ela chega a menos de 5 m; corre se for caçado |
+
+**Quantos escapam,** em 150 partidas por célula, com 1,2 s para fugir no primeiro encontrão:
+
+| Jogador | Seco | Chuva forte, janela fechada | Chuva forte, janela aberta | Seco, TV ligada |
+|---|---|---|---|---|
+| Só corre | 24% | 24% | 59% | 35% |
+| Só anda | 77% | 79% | 82% | 85% |
+| Só passo leve | 59% | 58% | 64% | 63% |
+| Cuidadoso | 99% | 99% | 52% | 100% |
+
+**O que mudou no desenho por causa dela**
+
+| Achado | Mudança |
+|---|---|
+| Sem folga, o cuidadoso era pego em 45% das partidas secas, sempre por esbarrão durante a ronda | O primeiro encontrão dá 1,2 s para fugir |
+| Com a janela aberta, a chuva escondia a criatura do cuidadoso | Ela ganhou um chamado que vence a chuva |
+| Só passo leve é pior que só andar: demora mais, e a ronda alcança | Não é preciso punir o passo leve |
+| Correr perde 3 em cada 4 partidas no seco, mas melhora muito com cobertura | A chuva vira ferramenta, como queríamos |
+
+**O chamado resolve?** Em 400 partidas por linha, com um cuidadoso que lembra por 4 s onde a ouviu:
+
+| Condição | Escapa |
+|---|---|
+| Seco, sem chamado | 99% |
+| Chuva forte, janela aberta, sem chamado | 74% |
+| Chuva forte, janela aberta, com chamado | 100% |
+
+### Portas que ficam como foram deixadas
+
+As tabelas acima usam portas sempre fechadas, que abrem na hora e com o mesmo ruído. No planejamento do M1, refiz a conta com portas que guardam o estado, levam tempo para abrir e fazem mais ou menos ruído conforme o jeito de andar. São 600 partidas por célula, e a criatura deixa abertas as portas que atravessa.
+
+| Jogador | Seco | Chuva forte, janela aberta |
+|---|---|---|
+| Só corre | 7% | 58% |
+| Só anda | 64% | 92% |
+| Cuidadoso | 87% | 97% |
+| Cuidadoso que fecha as portas | 87% | 81% |
+
+- **Fechar portas não ajudou o robô.** Ele não sabe aproveitar a porta fechada para fugir, então isso é uma pergunta para quem jogar a primeira build, não uma conclusão.
+- **Deixar a porta encostada quase não mudou nada:** o cuidadoso escapa em 83% das partidas no seco e em 97% na chuva. Por isso o M1 só tem porta aberta ou fechada.
+- **Se ela fechasse as portas ao passar,** o cuidadoso cairia para 77% no seco. Por isso ela as deixa abertas.
+
+**Limites:** o jogador simulado não erra, não se assusta e ouve sempre certo. A ronda escolhe salas ao acaso. Os números reais serão outros.

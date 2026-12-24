@@ -1,0 +1,242 @@
+# Som e clima
+
+> **Proposta. O M1 está em implementação,** com direção e plano aprovados em 24/12/2026. O que já funciona está em [GAMEPLAY_SYSTEMS](../GAMEPLAY_SYSTEMS.md). Os números são pontos de partida, para ajustar jogando.
+
+Para quem programa, faz áudio ou desenha cenário. As outras peças estão em [ARCHITECTURE](ARCHITECTURE.md).
+
+## A regra
+
+Um ruído é ouvido quando o alcance dele vence a distância, as portas no caminho e o barulho de fundo.
+
+```
+margem = alcance × audição − caminho − barreiras − ruído de fundo
+```
+
+Tudo é medido em metros, para caber na cabeça: "porta fechada custa 6 metros", "chuva forte apaga 9 metros de qualquer som".
+
+**Alcance do ruído**
+
+| Ação | Alcance | Etapa |
+|---|---|---|
+| Respirar, parado | 1 | M1 |
+| Passo leve | 2 | M1 |
+| Abrir porta no passo leve | 4 | M1 |
+| Andar | 5 | M1 |
+| Abrir porta | 6 | M1 |
+| Passo da criatura | 9 | M1 |
+| TV ligada | 10 | M1 |
+| Correr | 12 | M1 |
+| Porta batida | 18 | M1 |
+| Telefone tocando | 20 | M2 |
+| Chamado da criatura | 28 | M1 |
+| Trovão | 30 por uns 2 s | M1 |
+| Tiro | 60 | M3 |
+
+**Audição da criatura:** 1,0 andando; 1,5 parada escutando; 0,8 caçando.
+
+**Barreiras**
+
+| Abertura | Aberta | Encostada | Fechada |
+|---|---|---|---|
+| Porta | 0 | 2 | 6 |
+| Janela | 0 | – | 8 |
+| Escada | 3 | – | – |
+
+No M1 a porta só fica aberta ou fechada. A encostada e a escada ficam para depois.
+
+**Reação**
+
+| Margem | O que ela faz |
+|---|---|
+| 0 ou menos | Não ouviu |
+| Até 3 m | Para, vira para o som e escuta |
+| Até 8 m | Vai investigar |
+| Acima de 8 m | Corre até o lugar do ruído |
+
+Nenhuma margem confirma o jogador. Mesmo a mais alta só diz "algo fez barulho ali".
+
+O documento original usava seis faixas, em uma escala de 0 a 100. Quatro bastam, porque cada faixa precisa de uma reação que o jogador consiga distinguir.
+
+## Contas prontas
+
+A planta é a do [protótipo](PROTOTYPE.md#versão-mínima-m1). Ela está parada escutando, com audição 1,5.
+
+| Situação | Conta | Margem | Reação |
+|---|---|---|---|
+| Correr no escritório, ela no corredor, porta fechada | 12 × 1,5 − 5,4 − 6 − 0 | 6,6 | Investiga |
+| O mesmo, porta encostada | 12 × 1,5 − 5,4 − 2 − 0 | 10,6 | Corre até lá |
+| O mesmo, porta aberta | 12 × 1,5 − 5,4 − 0 − 0 | 12,6 | Corre até lá |
+| Andar no corredor a 2,5 m dela, chuva forte, janela fechada | 5 × 1,5 − 2,5 − 0 − 0 | 5,0 | Investiga |
+| O mesmo, janela aberta | 5 × 1,5 − 2,5 − 0 − 7 | −2,0 | Não ouviu |
+| Correr no corredor a 2,5 m dela, chuva forte, janela aberta | 12 × 1,5 − 2,5 − 0 − 7 | 8,5 | Corre até lá |
+| Bater a outra porta do escritório | 18 × 1,5 − 7,6 − 6 − 0 | 13,4 | Corre até lá |
+| O mesmo, durante um trovão | 18 × 1,5 − 7,6 − 6 − 20 | −6,6 | Não ouviu |
+| Correr no corredor, ela na recepção | 12 × 1,5 − 6,5 − 0 − 0 | 11,5 | Corre até lá |
+| O mesmo, com a TV ligada a 1,4 m dela | 12 × 1,5 − 6,5 − 0 − 8,6 | 2,9 | Para e escuta |
+| Andar na rua a 4 m dela, seco | 5 × 1,5 − 4 − 0 − 0 | 3,5 | Investiga |
+| O mesmo, com garoa | 5 × 1,5 − 4 − 0 − 2 | 1,5 | Para e escuta |
+| O mesmo, com chuva moderada | 5 × 1,5 − 4 − 0 − 5 | −1,5 | Não ouviu |
+| Tiro no escritório, tempestade, janela aberta | 60 × 1,5 − 5,4 − 6 − 11 | 67,6 | Corre até lá |
+
+Posições usadas, em metros: ela em (9, 2) no corredor, você em (12, 6) no escritório e a porta batida em (9, 8). No corredor, você fica em (11,5, 2). Nas linhas da TV, ela está em (2, 4), você em (8, 2) e a TV em (1, 5).
+
+As três linhas da rua mostram a regra ao ar livre. No M1 a criatura não sai do prédio.
+
+## Do ruído ao indício
+
+"Indício" é o que a criatura fica sabendo. A palavra evita confusão com as pistas da investigação.
+
+**Diagrama: percepção**
+
+```mermaid
+flowchart TD
+  N["Ruído: lugar, alcance, tipo"] --> S{"Mesma sala?"}
+  S -- sim --> L["Caminho em linha reta"]
+  S -- não --> P["Menor caminho pelas aberturas"]
+  L --> M["Margem"]
+  P --> M
+  B["Ruído de fundo na sala dela"] --> M
+  E["Audição no estado atual"] --> M
+  M -- "0 ou menos" --> X["Descarta"]
+  M -- "maior que 0" --> I["Indício: lugar aproximado, incerteza, hora, força"]
+```
+
+- **Na mesma sala,** ela sabe o lugar com erro. O erro vai de 3 m, no limite da audição, a 0,3 m, bem perto: `erro = maior entre 0,3 e (3 − margem ÷ 3)`.
+- **Em outra sala,** ela só sabe de qual porta veio o som. Vai até a porta, escuta de novo e só então entra.
+- **O tipo do ruído** só é reconhecido com margem de 3 m ou mais. Abaixo disso é "algum barulho".
+- **Quem fez o ruído nunca é informado.** O sistema de som usa um número interno para a criatura não ouvir a si mesma, e esse número não sai dele.
+
+## Salas e aberturas
+
+Cada cômodo é uma caixa. Cada porta, janela, escada ou linha telefônica é uma **abertura**, que liga duas salas e cobra uma perda em metros.
+
+**Diagrama: propagação sonora**
+
+```mermaid
+flowchart LR
+  Rua -- "porta da rua: 6" --- Recepcao["Recepção"]
+  Recepcao -- "vão aberto: 0" --- Corredor
+  Corredor -- "porta: 6" --- Escritorio["Escritório"]
+  Escritorio -- "porta: 6" --- Servico["Área de serviço"]
+  Servico -- "porta: 6" --- Recepcao
+  Rua -. "janela: 8, só passa som" .- Corredor
+```
+
+```
+ao receber um ruído:
+    para cada abertura da sala do ruído:
+        custo = distância até ela + perda
+    da abertura mais barata para a mais cara:
+        se custo > alcance × maior audição: parar
+        para cada outra abertura da sala seguinte:
+            custo novo = custo + distância + perda, se for menor
+    para cada criatura: menor custo até ela, e por qual abertura chegou
+```
+
+Isso é a busca de Dijkstra sobre as aberturas. O protótipo tem 5 salas e 6 aberturas, então cada ruído custa poucas dezenas de somas.
+
+- **Caminho do som não é caminho de andar.** A janela deixa passar som, mas não a criatura.
+- **Uma abertura tem duas pontas.** Em uma porta, elas ficam no mesmo lugar. Em uma escada ou linha telefônica, não.
+- **Sem cache no começo.** Ele passa a valer com muitas aberturas ou muitos ruídos por segundo, e a medição é quem decide. Aí se guarda a distância entre salas e se refaz a conta quando uma porta mexe.
+
+**Alternativas avaliadas**
+
+| Opção | O que acerta | O que erra | Custo |
+|---|---|---|---|
+| Esfera de alcance | Simples | Atravessa parede | Mínimo |
+| Raio até a criatura | Parede bloqueia | Ignora a porta aberta ao lado | Um raio por criatura |
+| Audição nativa da Unreal | Pronta, com depurador | Linha reta, ignora parede e entrega o autor do som | Mínimo |
+| Volumes com nível de som | Fácil de desenhar | Não soma o caminho | Baixo |
+| **Salas e aberturas** | Contorna, soma e diz a porta | Exige marcar salas; fraca em área aberta | Baixo |
+| Acústica física | Realista | Cara e difícil de explicar | Alto |
+
+Splinter Cell: Blacklist e Thief usaram salas ligadas entre si para o som. Fontes em [RESEARCH](RESEARCH.md).
+
+## Clima
+
+A chuva não é um multiplicador. É um ruído que nasce na rua e entra pelas aberturas, como qualquer outro.
+
+```
+fundo da sala = nível da chuva − perdas até a rua − 2 m por sala atravessada
+```
+
+| Clima | Nível na rua | Corredor, janela fechada | Corredor, janela aberta |
+|---|---|---|---|
+| Seco | 0 | 0 | 0 |
+| Garoa | 2 | 0 | 0 |
+| Moderada | 5 | 0 | 3 |
+| Forte | 9 | 0 | 7 |
+| Tempestade | 13 | 3 | 11 |
+| Trovão | 30 | 20 | 28 |
+
+- **O fundo só é recalculado** quando o clima, uma porta ou uma janela muda.
+- **Fontes de fundo locais** usam a mesma peça: TV, rádio, calha, telhado de zinco, vazamento. Perto delas, a criatura ouve menos.
+- **Uma fonte que se liga atrai uma vez.** Cada vez que a TV é ligada, a criatura pode ir até ela. Depois de conferir, a TV só encobre os passos por perto. Sem isso, a atração não acabaria nunca.
+- **Neblina não entra na conta.** Ela só vale para criaturas que enxergam.
+- **O relâmpago vem uns 2 s antes do trovão.** É o aviso para o jogador preparar a ação barulhenta.
+- **O nível muda aos poucos,** em cerca de 10 s, e não reavalia ruídos antigos. Assim a criatura não fica trocando de estado.
+
+**Por que não usar os multiplicadores do documento original** (de 100% a 25%): eles cortariam o tiro e o passo por igual e valeriam também dentro de casa. Somar metros resolve os dois casos sem exceção.
+
+**A chuva ajuda e atrapalha**
+
+| Ajuda o jogador | Atrapalha o jogador |
+|---|---|
+| Esconde passos na rua | Esconde os passos da criatura |
+| Com a janela aberta, esconde passos dentro | No M2, molha o sapato: cada passo ganha 2 m de alcance por 20 s |
+| O trovão cobre uma ação barulhenta | No M2, ela acaba, e a cobertura some |
+
+Na [simulação](PROTOTYPE.md#simulação-antes-do-código), a chuva com janela aberta ajudou quem corria e prejudicou quem andava com cuidado. Por isso o chamado da criatura precisa vencer a chuva.
+
+## O que o jogador ouve
+
+A mesma conta decide a audição da criatura e o volume no fone. Se as duas divergirem, a regra deixa de ser justa.
+
+- **Um evento, dois destinos.** O passo toca o som e emite o ruído no mesmo lugar do código.
+- **Volume e abafamento** seguem o caminho pelas aberturas. Porta fechada abafa.
+- **O volume sai da margem, não da engine.** Com câmera fixa, a Unreal mediria a distância a partir da câmera. `UTDGEarComponent` desliga essa atenuação e usa a nossa conta, com o ouvido no personagem.
+- **O lado do som continua vindo da câmera,** para combinar com a imagem.
+
+## Superfícies (M2)
+
+Uma tabela única por piso e jeito de andar. Não há multiplicador, então nada é contado duas vezes.
+
+| Piso | Leve | Andar | Correr |
+|---|---|---|---|
+| Carpete | 1 | 3 | 8 |
+| Comum | 2 | 5 | 12 |
+| Água | 4 | 8 | 15 |
+| Caco de vidro | 6 | 10 | 18 |
+
+## Sons do protótipo
+
+Doze sons bastam. Os provisórios serão gerados por script, até chegarem os do Felipe.
+
+1. Passo leve
+2. Passo andando
+3. Passo correndo
+4. Porta abrindo
+5. Porta batendo
+6. TV
+7. Chuva na rua
+8. Chuva abafada, dentro
+9. Trovão
+10. Chamado da criatura
+11. Passo da criatura
+12. Aviso de ataque
+
+## Para quem desenha o cenário
+
+- Uma caixa por cômodo. Toda abertura encosta em exatamente duas caixas.
+- Toda sala interna tem pelo menos duas saídas por onde se anda.
+- A TV fica longe do caminho principal. Se ela estiver na rota, distrair não abre passagem.
+- Uma janela no ponto de passagem mais tenso dá ao jogador uma escolha: abrir e se cobrir, ou ouvir a criatura.
+- Em cada enquadramento, o jogador vê ou ouve a criatura antes de ela chegar perto.
+
+Um teste automático confere as duas primeiras regras (T31 em [TESTS](TESTS.md)).
+
+## Limites conhecidos
+
+- **Área aberta:** a rua inteira é uma sala só, com som em linha reta. Serve para um quarteirão pequeno.
+- **Não é física.** Na realidade, a chuva reduziria o alcance de outra forma. Aqui vale o que o jogador consegue aprender.
+- **Eco e absorção** ficam só no áudio, sem efeito na criatura.
