@@ -15,7 +15,7 @@ Estados: `Aceita`, `Provisória`, `Aberta`, `Substituída`.
 | [D-007](#d-007-git-com-lfs-e-github-privado) | Git com LFS e GitHub privado | Aceita |
 | [D-008](#d-008-visualstudiotools-é-opcional-e-não-versionado) | VisualStudioTools opcional | Aceita |
 | [D-009](#d-009-combate-único-entre-perspectivas) | Combate único entre perspectivas | Aceita |
-| [D-010](#d-010-perspectiva-e-esquema-de-controle) | Perspectiva e controles | Aberta |
+| [D-010](#d-010-perspectiva-e-esquema-de-controle) | Câmera fixa; controles em aberto | Parcial |
 | [D-011](#d-011-mecânica-central) | Mecânica central | Aberta |
 | [D-012](#d-012-sem-gameplay-ability-system-e-sem-gameplay-cameras) | Sem GAS e sem Gameplay Cameras | Aceita |
 | [D-013](#d-013-zona-de-câmera-com-duas-caixas) | Zona de câmera com duas caixas | Aceita |
@@ -134,8 +134,10 @@ O quadro inteiro, com CPU, ficou entre 5,4 e 6,4 ms a 640x360 no pacote. Medir p
 
 - **Data:** aberta em 23/12/2026
 - **Alternativas:** A, câmera fixa com tanque; B, câmera fixa com movimento relativo; C, terceira pessoa; ou combinação.
-- **Decisão:** aberta. A Fase 1 gera uma recomendação e a Fase 2b, com mira e ataque, permite decidir.
-- **Justificativa:** a equipe pediu comparação de movimento, interação e combate no mesmo trecho.
+- **Decisão sobre a câmera:** fixa, por zonas. Confirmada em 23/12/2026 pelo desenvolvedor responsável, antes do playtest com pessoas de fora. A terceira pessoa está descartada.
+- **Decisão sobre o controle:** aberta entre A (tanque) e B (movimento relativo à câmera). As fases 1 e 2b permitem compará-los com movimento, interação e combate no mesmo trecho.
+- **Justificativa:** a registrar pela equipe. Ela fará falta ao explicar a escolha no TCC.
+- **Consequências:** a opção C ainda existe no protótipo e será removida em uma etapa própria: câmera, mira central e aproximação ao mirar. O playtest passa a comparar só A e B.
 
 ## D-011: Mecânica central
 
@@ -179,4 +181,4 @@ O quadro inteiro, com CPU, ficou entre 5,4 e 6,4 ms a 640x360 no pacote. Medir p
   - Um dos alvos avança até o jogador, sem causar dano.
 - **Justificativa:** se só a opção C andasse mirando, o teste compararia duas regras de combate. O alvo que avança mostra se dá para mirar e fugir em cada câmera, o que um alvo parado não mostra.
 - **Consequências:** a trava acerta quase sempre, então a taxa de acerto não compara C com as outras duas. Ver [TESTING.md](TESTING.md#playtests).
-- **Estado:** provisória. Vale para o teste. As regras do combate definitivo saem do portão G1.
+- **Estado:** provisória. Vale para o teste. As regras do combate definitivo saem do portão G1. A parte da opção C perde o efeito quando ela for removida.

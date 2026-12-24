@@ -4,7 +4,7 @@ Formato inspirado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/)
 
 ## [Não lançado]
 
-Teste de mira da Fase 2b. Está implementado e aguarda playtest: a perspectiva continua em aberto.
+Teste de mira da Fase 2b. Está implementado e aguarda playtest. A câmera fixa foi confirmada; a escolha entre os controles A e B continua em aberto.
 
 ### Adicionado
 

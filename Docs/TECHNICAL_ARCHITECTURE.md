@@ -2,7 +2,7 @@
 
 ## Estado atual
 
-**Implementado na Fase 1:** movimento, câmera por zonas, câmera de terceira pessoa e interação de teste, no mapa `L_Prototype_Camera`. **Na Fase 2b:** mira, disparo e faca de teste. As duas aguardam playtest: a perspectiva definitiva continua aberta ([D-010](DECISIONS.md)).
+**Implementado na Fase 1:** movimento, câmera por zonas, câmera de terceira pessoa e interação de teste, no mapa `L_Prototype_Camera`. **Na Fase 2b:** mira, disparo e faca de teste. As duas aguardam playtest. A câmera fixa está confirmada, e a terceira pessoa, ainda descrita aqui, será removida. Falta escolher entre os controles A e B ([D-010](DECISIONS.md)).
 
 Para entender o código, comece pelo [guia de leitura](CODE_GUIDE.md).
 

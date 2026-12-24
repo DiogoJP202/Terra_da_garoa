@@ -2,7 +2,7 @@
 
 Survival horror autoral com estética PSX, desenvolvido como TCC de um curso de desenvolvimento de jogos. Nome provisório.
 
-**Fase atual:** pré-produção. Existe um protótipo jogável de câmera, movimentação e mira, em geometria simples, à espera de playtest. A perspectiva do jogo ainda não foi escolhida.
+**Fase atual:** pré-produção. Existe um protótipo jogável de câmera, movimentação e mira, em geometria simples, à espera de playtest. A câmera será fixa. O esquema de controle ainda não foi escolhido.
 
 ## Objetivos
 

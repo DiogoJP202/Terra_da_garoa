@@ -12,10 +12,11 @@ O desenvolvedor responsável precisa conseguir manter e explicar todo o código 
 
 - Unreal Engine 5.7.4, um módulo C++, projeto Blank.
 - C++ para regras e contratos; Blueprints derivados para configuração e apresentação.
+- Câmera fixa, por zonas. A terceira pessoa foi descartada e sai do protótipo em etapa própria.
 - Um único sistema de combate para qualquer câmera.
 - Referência de desempenho: GPU integrada.
 
-Perspectiva, mecânica central, sanidade, escritório mental e finais **estão em aberto**. Não os trate como requisitos. Detalhes em [DECISIONS](Docs/DECISIONS.md).
+Esquema de controle (tanque ou relativo à câmera), mecânica central, sanidade, escritório mental e finais **estão em aberto**. Não os trate como requisitos. Detalhes em [DECISIONS](Docs/DECISIONS.md).
 
 ## Comandos validados
 

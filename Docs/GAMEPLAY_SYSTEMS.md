@@ -2,19 +2,19 @@
 
 Atualize a coluna de estado no mesmo commit que mudar o sistema. Os sistemas das fases 1 e 2b são protótipo: passam nos testes, mas ainda não foram avaliados por jogadores.
 
-Estados: `Implementado e validado`, `Implementado e não validado`, `Planejado`, `Bloqueado`, `Aguardando decisão`.
+Estados: `Implementado e validado`, `Implementado e não validado`, `Planejado`, `Bloqueado`, `Aguardando decisão`, `Descartado`.
 
 | Sistema | Estado | Fase | Depende de |
 |---|---|---|---|
 | Movimentação | Implementado, aguardando playtest | 1 | n/a |
 | Câmera por zonas | Implementado, aguardando playtest | 1 | Movimentação |
-| Câmera de terceira pessoa | Implementado, aguardando playtest | 1 | Movimentação |
+| Câmera de terceira pessoa | Descartado, com remoção pendente ([D-010](DECISIONS.md)) | 1 | Movimentação |
 | Interação de teste | Implementado, aguardando playtest | 1 | Movimentação |
 | Interação unificada | Bloqueado | 2 | Especificação de um puzzle |
 | Mira e ataque de teste | Implementado, aguardando playtest | 2b | Câmera |
 | Inventário e recursos | Aguardando decisão | 4 | Mecânica central, regras de cura e recarga |
 | Persistência (save) | Planejado | 4 | IDs estáveis nos objetos |
-| Combate | Aguardando decisão | 5 | Perspectiva definitiva |
+| Combate | Aguardando decisão | 5 | Esquema de controle, A ou B |
 | Inimigo comum | Planejado | 6 | Combate |
 | Investigação e escritório mental | Aguardando decisão | 7 | Design do escritório, mecânica central |
 | Sanidade e ramificação | Aguardando decisão | 8 | Aprovação da equipe |

@@ -51,24 +51,22 @@ Registre aqui o que o teste automatizado não cobre: passos, resultado esperado 
 
 **Protocolo de movimento e mira (fases 1 e 2b)**
 
+Compara A e B. A terceira pessoa foi descartada ([D-010](DECISIONS.md)): espere a versão sem ela antes de convidar alguém.
+
 Teclado e mouse. Convide pessoas de fora do desenvolvimento. Não explique nada além das teclas, que aparecem na tela.
 
 1. Abra o jogo de novo para cada participante. Cada abertura vira uma `sessao` nos dados.
-2. Escolha a primeira opção com `1`, `2` ou `3`, seguindo a tabela abaixo.
+2. Escolha a primeira opção com `1` ou `2`, seguindo a tabela abaixo.
 3. Diga apenas: "derrube os alvos que encontrar e use o interruptor da última sala". O tempo conta sozinho.
-4. Aperte `R` para voltar ao início, troque a opção e repita até completar as três.
+4. Aperte `R` para voltar ao início, troque a opção e repita.
 5. Faça as quatro perguntas: onde você se perdeu? Quando o personagem não fez o que você queria? Em que momento você não entendeu em quem estava mirando? Qual versão causou mais tensão e qual causou mais irritação?
 
 | Participante | Ordem |
 |---|---|
-| 1 | A, B, C |
-| 2 | B, C, A |
-| 3 | C, A, B |
-| 4 | C, B, A |
-| 5 | A, C, B |
-| 6 | B, A, C |
+| Ímpar (1, 3, 5...) | A, B |
+| Par (2, 4, 6...) | B, A |
 
-A ordem muda porque quem repete o percurso já conhece o caminho, e a última opção sempre pareceria melhor.
+Use um número par de pessoas, para as duas ordens pesarem igual. A ordem muda porque quem repete o percurso já conhece o caminho, e a última opção sempre pareceria melhor.
 
 **Antes do primeiro participante,** combine com a equipe o que pesa mais na escolha: tensão, conforto ou precisão. Decidir isso depois de ver os números abre espaço para escolher o critério que favorece a opção preferida.
 
@@ -81,12 +79,12 @@ A ordem muda porque quem repete o percurso já conhece o caminho, e a última op
 | `facadas`, `facadas_certas` | Noção de distância em cada câmera |
 | `alvos_derrubados` | Se a pessoa percebeu os cinco alvos |
 | `tempo_ate_acerto_ms` | Média entre erguer a arma e o primeiro acerto. Vazio se não houve acerto |
-| `disparos_fora_do_quadro` | Tiros em alvo travado que a câmera não mostrava. Sempre 0 em C, que não trava |
+| `disparos_fora_do_quadro` | Tiros em alvo travado que a câmera não mostrava |
 | `toques_do_alvo` | Vezes em que o alvo que avança alcançou a pessoa |
 
-**Cuidado ao comparar:** em A e B a arma trava sozinha, e quase todo tiro acerta. Em C, depende da pontaria. Por isso `acertos` não compara C com as outras duas. Para isso, use o tempo até o acerto, os toques e o que a pessoa relata. E `disparos_fora_do_quadro` só olha os limites da tela: um alvo atrás de um pilar conta como visível.
+**Cuidado ao comparar:** a arma trava sozinha, e quase todo tiro acerta nas duas opções. Por isso `acertos` diz pouco. Valem mais o tempo até o acerto, os toques e o que a pessoa relata. E `disparos_fora_do_quadro` só olha os limites da tela: um alvo atrás de um pilar conta como visível.
 
-**Antes de convidar alguém,** jogue você mesmo as três opções e ajuste os valores em `DA_Locomotion`, `DA_Pistol` e `DA_Knife`. Um controle ruim por falta de ajuste não diz nada sobre a perspectiva.
+**Antes de convidar alguém,** jogue você mesmo as duas opções e ajuste os valores em `DA_Locomotion`, `DA_Pistol` e `DA_Knife`. Um controle ruim por falta de ajuste não diz nada sobre o esquema de controle.
 
 **Relatório curto:** build testada, participantes sem dados pessoais, observações, decisão (manter, revisar ou descartar).
 
