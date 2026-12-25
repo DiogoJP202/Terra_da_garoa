@@ -1,7 +1,7 @@
 // Terra da Garoa
 
 #include "Misc/AutomationTest.h"
-#include "Prototype/TDGPrototypePhone.h"
+#include "Prototype/TDGPrototypeRoomPhone.h"
 #include "Tests/TDGCreatureStage.h"
 #include "Tests/TDGTestBuilding.h"
 
@@ -13,13 +13,13 @@ namespace TDGPhoneTest
 	struct FPhoneBuilding : public FTDGTestBuilding
 	{
 		TArray<FTDGNoise> Noises;
-		TArray<ETDGPhoneState> Changes;
-		ATDGPrototypePhone* Phone = nullptr;
+		TArray<ETDGRoomPhoneState> Changes;
+		ATDGPrototypeRoomPhone* Phone = nullptr;
 
 		FPhoneBuilding()
 		{
-			Phone = GetTestWorld()->SpawnActor<ATDGPrototypePhone>(At(3, 6.2), FRotator(0, 90, 0));
-			Phone->OnChanged.AddLambda([this](ETDGPhoneState State) { Changes.Add(State); });
+			Phone = GetTestWorld()->SpawnActor<ATDGPrototypeRoomPhone>(At(3, 6.2), FRotator(0, 90, 0));
+			Phone->OnChanged.AddLambda([this](ETDGRoomPhoneState State) { Changes.Add(State); });
 			Sound->OnNoise.AddLambda([this](const FTDGNoise& Noise) { Noises.Add(Noise); });
 		}
 
@@ -36,46 +36,46 @@ bool FTDGPhoneRingsTest::RunTest(const FString& Parameters)
 {
 	const auto At = &FTDGTestBuilding::At;
 	TDGPhoneTest::FPhoneBuilding World;
-	ATDGPrototypePhone& Phone = *World.Phone;
+	ATDGPrototypeRoomPhone& Phone = *World.Phone;
 
-	TestTrue(TEXT("Livre, ele toca"), Phone.StartRinging() && Phone.GetState() == ETDGPhoneState::Ringing);
+	TestTrue(TEXT("Livre, ele toca"), Phone.StartRinging() && Phone.GetState() == ETDGRoomPhoneState::Ringing);
 	TestFalse(TEXT("Tocando, está ocupado"), Phone.StartRinging());
 	World.Advance(24.f);
 	TestTrue(TEXT("Em 24 s, cinco toques"), World.Count(ETDGNoiseKind::PhoneRing) == 5 && World.Noises.Num() == 5);
 	TestTrue(TEXT("Todos são o mesmo barulho"), World.Noises[0].OriginId == World.Noises.Last().OriginId);
 	World.Advance(10.f);
-	TestTrue(TEXT("Sem ninguém, ele cansa e fica livre"), World.Noises.Num() == 5 && Phone.GetState() == ETDGPhoneState::OnHook && World.Changes.Last() == ETDGPhoneState::OnHook);
+	TestTrue(TEXT("Sem ninguém, ele cansa e fica livre"), World.Noises.Num() == 5 && Phone.GetState() == ETDGRoomPhoneState::OnHook && World.Changes.Last() == ETDGRoomPhoneState::OnHook);
 
 	// Quem joga pode ficar ao lado, e alguém atrás da parede não alcança.
 	ATDGCharacter* Player = World.SpawnPlayer(At(3, 7));
 	ATDGCharacter* Someone = World.GetTestWorld()->SpawnActor<ATDGCharacter>(At(3, 5.4), FRotator::ZeroRotator);
 	Phone.StartRinging();
 	World.Advance(3.f);
-	TestTrue(TEXT("Quem joga não esbarra no fone, nem quem está do outro lado da parede"), Phone.GetState() == ETDGPhoneState::Ringing);
+	TestTrue(TEXT("Quem joga não esbarra no fone, nem quem está do outro lado da parede"), Phone.GetState() == ETDGRoomPhoneState::Ringing);
 	TestFalse(TEXT("No gancho, não há o que usar"), Phone.CanInteract());
 	Phone.StopRinging();
 	World.Noises.Reset();
 	World.Advance(6.f);
-	TestTrue(TEXT("Quando quem ligou desiste, ele se cala"), World.Noises.IsEmpty() && Phone.GetState() == ETDGPhoneState::OnHook);
+	TestTrue(TEXT("Quando quem ligou desiste, ele se cala"), World.Noises.IsEmpty() && Phone.GetState() == ETDGRoomPhoneState::OnHook);
 
 	Player->Destroy();
 	Someone->SetActorLocation(At(4, 6.8));
 	Phone.StartRinging();
 	const int32 LastCall = World.Noises[0].OriginId;
 	World.Advance(0.8f);
-	TestTrue(TEXT("Mesmo com alguém ao lado, o primeiro toque se ouve inteiro"), Phone.GetState() == ETDGPhoneState::Ringing);
+	TestTrue(TEXT("Mesmo com alguém ao lado, o primeiro toque se ouve inteiro"), Phone.GetState() == ETDGRoomPhoneState::Ringing);
 	World.Advance(0.5f);
-	TestTrue(TEXT("Depois, quem está ao lado derruba o fone"), Phone.GetState() == ETDGPhoneState::OffHook && World.Changes.Last() == ETDGPhoneState::OffHook);
+	TestTrue(TEXT("Depois, quem está ao lado derruba o fone"), Phone.GetState() == ETDGRoomPhoneState::OffHook && World.Changes.Last() == ETDGRoomPhoneState::OffHook);
 	TestTrue(TEXT("O barulho é de quem derrubou"), World.Noises.Last().Kind == ETDGNoiseKind::HandsetDrop && World.Noises.Last().EmitterId == Someone->GetUniqueID());
 	World.Noises.Reset();
 	World.Advance(10.f);
 	TestTrue(TEXT("Fora do gancho, não toca mais e dá ocupado"), World.Noises.IsEmpty() && !Phone.StartRinging());
 	Phone.StopRinging();
-	TestTrue(TEXT("Quem ligou não consegue pôr o fone no gancho de longe"), Phone.GetState() == ETDGPhoneState::OffHook);
+	TestTrue(TEXT("Quem ligou não consegue pôr o fone no gancho de longe"), Phone.GetState() == ETDGRoomPhoneState::OffHook);
 
 	TestTrue(TEXT("Quem joga põe o fone no gancho"), Phone.CanInteract());
 	Phone.Interact(nullptr);
-	TestTrue(TEXT("e ele volta a ficar livre"), Phone.GetState() == ETDGPhoneState::OnHook && World.Count(ETDGNoiseKind::PhoneHook) == 1 && Phone.StartRinging());
+	TestTrue(TEXT("e ele volta a ficar livre"), Phone.GetState() == ETDGRoomPhoneState::OnHook && World.Count(ETDGNoiseKind::PhoneHook) == 1 && Phone.StartRinging());
 	TestTrue(TEXT("Outra ligação é outro barulho"), World.Noises.Last().OriginId != LastCall);
 	return true;
 }
@@ -86,7 +86,7 @@ namespace TDGPhoneTest
 	struct FAnswerScene : public FTDGCreatureScene
 	{
 		const TArray<FVector2D> Starts = { { 1450, 150 }, { 1250, 800 }, { 300, 150 }, { 750, 850 } };
-		ATDGPrototypePhone* Phone = nullptr;
+		ATDGPrototypeRoomPhone* Phone = nullptr;
 		int32 Turn = -1;
 		float RangAt = 0.f;
 		float AnsweredAt = 0.f;
@@ -94,7 +94,7 @@ namespace TDGPhoneTest
 
 		virtual void Start(FAutomationTestBase& Test) override
 		{
-			Phone = Stage.World->SpawnActor<ATDGPrototypePhone>(FVector(10, 940, 130), FRotator::ZeroRotator);
+			Phone = Stage.World->SpawnActor<ATDGPrototypeRoomPhone>(FVector(10, 940, 130), FRotator::ZeroRotator);
 			Stage.Sound->OnNoise.AddLambda([this](const FTDGNoise& Noise) { Rings += Noise.Kind == ETDGNoiseKind::PhoneRing ? 1 : 0; });
 			Stage.MovePlayer(FVector2D(1500, -300));
 			Next();
@@ -127,12 +127,12 @@ namespace TDGPhoneTest
 			}
 			if (AnsweredAt == 0.f)
 			{
-				if (Phone->GetState() == ETDGPhoneState::Ringing)
+				if (Phone->GetState() == ETDGRoomPhoneState::Ringing)
 				{
 					return false;
 				}
 				AnsweredAt = Elapsed;
-				Test.TestTrue(FString::Printf(TEXT("%s, ela derrubou o fone em %.1f s, no toque %d"), *Where, Elapsed + RangAt, Rings), Phone->GetState() == ETDGPhoneState::OffHook);
+				Test.TestTrue(FString::Printf(TEXT("%s, ela derrubou o fone em %.1f s, no toque %d"), *Where, Elapsed + RangAt, Rings), Phone->GetState() == ETDGRoomPhoneState::OffHook);
 				Test.AddInfo(FString::Printf(TEXT("%s: %.1f s, %d toques"), *Where, Elapsed + RangAt, Rings));
 				Rings = 0;
 				return false;

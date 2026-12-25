@@ -185,4 +185,35 @@ bool FTDGNestedZoneDoesNotFlickerTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGCloseUpTest, "TerraDaGaroa.Camera.CloseUpHoldsTheView", TDGTestFlags)
+
+bool FTDGCloseUpTest::RunTest(const FString& Parameters)
+{
+	TDGExpectMissingInputAssets(*this);
+	FTDGTestWorld World;
+	const ATDGCameraZone* First = TDGCameraZoneTest::SpawnZone(World, 0, 0.f);
+	const ATDGCameraZone* Second = TDGCameraZoneTest::SpawnZone(World, 400, 180.f);
+	ATDGCharacter* Character = World.SpawnPlayer<ATDGPlayerController>();
+	const ATDGPlayerController* Player = CastChecked<ATDGPlayerController>(Character->GetController());
+	UTDGCameraDirectorComponent* Director = Player->GetCameraDirector();
+	World.Advance(0.1f);
+
+	AActor* Phone = World.SpawnBlock(FVector(100, 100, 0), FVector(10));
+	Director->EnterCloseUp(*Phone);
+	TestTrue(TEXT("O close mostra o objeto"), Player->GetViewTarget() == Phone);
+	TestEqual(TEXT("As teclas de andar continuam medidas pela câmera da zona"), static_cast<double>(Director->GetViewYaw()), First->GetCamera()->GetActorRotation().Yaw, 0.01);
+	Director->LeaveCloseUp();
+	TestTrue(TEXT("Ao sair, volta a câmera de antes"), Player->GetViewTarget() == First->GetCamera());
+
+	Director->EnterCloseUp(*Phone);
+	Character->SetActorLocation(FVector(400, 0, 90));
+	World.Advance(0.1f);
+	TestTrue(TEXT("Mudar de zona não interrompe o close"), Player->GetViewTarget() == Phone);
+	Director->LeaveCloseUp();
+	TestTrue(TEXT("Ao sair, vale a zona em que o corpo está"), Player->GetViewTarget() == Second->GetCamera());
+
+	World.ForwardErrorMessages(this);
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS
