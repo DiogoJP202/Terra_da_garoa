@@ -235,8 +235,9 @@ const UTDGPortalComponent* UTDGSoundSubsystem::FindDoorway(const FVector& Locati
 {
 	for (const UTDGPortalComponent* Portal : GetPortals())
 	{
+		// Um telefone tocando não é um vão. Sem isto, o toque pareceria vir de quem ligou.
 		const FVector Offset = Location - Portal->GetComponentLocation();
-		if (FMath::Abs(Offset | Portal->GetForwardVector()) <= DoorwayDepth && Offset.Size2D() <= DoorwayWidth)
+		if (!Portal->IsHandset() && FMath::Abs(Offset | Portal->GetForwardVector()) <= DoorwayDepth && Offset.Size2D() <= DoorwayWidth)
 		{
 			return Portal;
 		}
@@ -285,7 +286,19 @@ TArray<FTDGOpening> UTDGSoundSubsystem::GetOpenings() const
 	{
 		// Uma abertura inválida ocupa a posição dela, para os índices continuarem iguais aos de Portals.
 		FTDGOpening& Opening = Openings.AddDefaulted_GetRef();
-		if (Portal.IsValid())
+		if (Portal.IsValid() && Portal->IsHandset())
+		{
+			// Cada fone é a saída do outro. Assim, quem ouve sempre encontra o que está no próprio cômodo.
+			if (const UTDGPortalComponent* FarEnd = Portal->GetFarEnd())
+			{
+				Opening.Location = FarEnd->GetComponentLocation();
+				Opening.Exit = Portal->GetComponentLocation();
+				Opening.RoomA = FindNearestRoom(Opening.Location);
+				Opening.RoomB = FindNearestRoom(*Opening.Exit);
+				Opening.Loss = Portal->GetLoss();
+			}
+		}
+		else if (Portal.IsValid())
 		{
 			const FVector Side = Portal->GetForwardVector() * SideDistance;
 			Opening.Location = Portal->GetComponentLocation();

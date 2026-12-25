@@ -41,6 +41,9 @@ public:
 	/** Como este ruído soa aqui, agora. De uma fonte ligada, o volume é o barulho de fundo que ela faz aqui. */
 	FTDGCue MakeCue(const FTDGNoise& Noise) const;
 
+	/** Encosta um fone no ouvido: o que sai dele não disputa com o barulho em volta. Nulo ao largar. */
+	void SetHandset(const UTDGPortalComponent* InHandset) { Handset = InHandset; }
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
@@ -62,6 +65,8 @@ private:
 	/** Manda a Unreal escolher o lado e não mexer no volume. */
 	UPROPERTY(Transient)
 	TObjectPtr<USoundAttenuation> SideOnly;
+
+	TWeakObjectPtr<const UTDGPortalComponent> Handset;
 
 	/** O áudio de cada fonte contínua, pelo número dela. */
 	UPROPERTY(Transient)

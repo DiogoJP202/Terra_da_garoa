@@ -13,6 +13,9 @@ struct FTDGOpening
 
 	/** Quanto ela cobra de quem passa, em metros. */
 	float Loss = 0.f;
+
+	/** Só em uma linha de telefone, em que o som sai longe de onde entrou. Ela leva de A para B, e outra traz de volta. */
+	TOptional<FVector> Exit;
 };
 
 /** Por onde um som chegou. Distâncias em metros. */
@@ -67,7 +70,9 @@ namespace TDGSoundPath
 			for (int32 Index = 0; Index < Openings.Num(); ++Index)
 			{
 				const FTDGOpening& Opening = Openings[Index];
-				if (Index == SoFar.LastOpening || (Opening.RoomA != Room && Opening.RoomB != Room))
+				const bool bFromA = Opening.RoomA == Room;
+				const bool bFromB = Opening.RoomB == Room && !Opening.Exit;
+				if (Index == SoFar.LastOpening || (!bFromA && !bFromB))
 				{
 					continue;
 				}
@@ -76,7 +81,7 @@ namespace TDGSoundPath
 				Step.Path.Barriers = SoFar.Barriers + Opening.Loss;
 				Step.Path.LastOpening = Index;
 				Step.Path.LastRoom = Room;
-				Step.Room = Opening.RoomA == Room ? Opening.RoomB : Opening.RoomA;
+				Step.Room = bFromA ? Opening.RoomB : Opening.RoomA;
 				Next.HeapPush(Step, Cheaper);
 			}
 		};
@@ -104,7 +109,8 @@ namespace TDGSoundPath
 				continue;
 			}
 
-			const FVector& Here = Openings[Step.Path.LastOpening].Location;
+			const FTDGOpening& Last = Openings[Step.Path.LastOpening];
+			const FVector& Here = Last.Exit.Get(Last.Location);
 			if (ToRooms.Contains(Step.Room))
 			{
 				Step.Path.Length += CostInRoom(Step.Room, Here, To);

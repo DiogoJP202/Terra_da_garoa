@@ -69,6 +69,14 @@ bool FTDGSoundPathTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("Sem ligação, não há caminho"), TDGSoundPath::Find(Openings, Left, From, Alone, To).IsSet());
 	Path = TDGSoundPath::Find(Openings, Left, From, Left, To);
 	TestTrue(TEXT("No mesmo cômodo, vale a linha reta"), Path && Path->LastOpening == INDEX_NONE && FMath::IsNearlyEqual(Path->Length, 10.f, 0.01f));
+
+	// Uma linha de telefone: entra a 1 m de quem fala e sai a 2 m de quem ouve, no cômodo 3.
+	FTDGOpening& Line = Openings.Add_GetRef({ FVector(100, 0, 0), 0, 3, 2.f });
+	Line.Exit = FVector(9000, 0, 0);
+	const FVector Far(9200, 0, 0);
+	Path = TDGSoundPath::Find(Openings, Left, From, Alone, Far);
+	TestTrue(TEXT("Pela linha, só conta a distância até cada fone"), Path && Path->LastOpening == 3 && Path->LastRoom == 0 && FMath::IsNearlyEqual(Path->Length, 3.f, 0.01f) && Path->Barriers == 2.f);
+	TestFalse(TEXT("Uma linha só leva em um sentido. A volta é a do outro fone"), TDGSoundPath::Find(Openings, Alone, Far, Left, From).IsSet());
 	return true;
 }
 
@@ -222,6 +230,78 @@ bool FTDGSoundEarTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("De outro cômodo, o som vem da porta"), Cue.Place, At(11, 3));
 	Building.Sound->MakeNoise(ETDGNoiseKind::DoorSlam, At(14, 2), nullptr);
 	TestEqual(TEXT("No mesmo cômodo, vem de onde foi"), Cue.Place, At(14, 2));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGPhoneLineTest, "TerraDaGaroa.Sound.PhoneJoinsTwoRooms", TDGTestFlags)
+
+bool FTDGPhoneLineTest::RunTest(const FString& Parameters)
+{
+	const auto At = &FTDGTestBuilding::At;
+	const FVector InService = At(4, 8);
+	const FVector InStreet = At(7.2, -1.4);
+	FTDGTestBuilding Building(InService);
+	UTDGTestListener& Listener = *Building.Listener;
+	UTDGPortalComponent& Inside = *Building.SpawnHandset(2, 8);
+	UTDGPortalComponent& Outside = *Building.SpawnHandset(7.2, -0.4);
+	const ATDGRoomVolume* Service = Building.Sound->GetRoomAt(InService);
+	const ATDGRoomVolume* Street = Building.Sound->GetRoomAt(InStreet);
+
+	TestEqual(TEXT("T35: no gancho, um passo na rua não chega ao serviço"), Building.Hear(ETDGNoiseKind::Step, InStreet), 0.f);
+
+	// 5 x 1,5 - (1 até o orelhão + 2 do aparelho até ela) - 2 da linha.
+	Inside.Connect(Outside);
+	TestNearlyEqual(TEXT("T35: com a linha aberta, o mesmo passo chega com 2,5 m"), Building.Hear(ETDGNoiseKind::Step, InStreet), 2.5f, 0.01f);
+	TestTrue(TEXT("T35: parece vir do aparelho, e ela sabe que foi na rua"), Listener.Heard.Num() == 1 && Listener.Heard[0].Place.Equals(Inside.GetComponentLocation()) && Listener.Heard[0].Room == Street);
+	TestTrue(TEXT("T35: pelo fone ninguém passa"), Listener.Heard.Num() == 1 && Listener.Heard[0].Sum.Via == &Inside && !Inside.IsWalkable());
+
+	Listener.Ear->SetActorLocation(InStreet);
+	TestNearlyEqual(TEXT("T35: na outra ponta, a mesma conta"), Building.Hear(ETDGNoiseKind::Step, InService), 2.5f, 0.01f);
+	TestTrue(TEXT("T35: na rua, parece vir do orelhão, e do serviço"), Listener.Heard.Num() == 1 && Listener.Heard[0].Place.Equals(Outside.GetComponentLocation()) && Listener.Heard[0].Room == Service);
+
+	// O aparelho tocando é um ruído daquela sala, com ou sem linha.
+	for (const bool bConnected : { true, false })
+	{
+		if (!bConnected)
+		{
+			Outside.Disconnect();
+			TestNull(TEXT("T35: quem desliga solta as duas pontas"), Inside.GetFarEnd());
+		}
+		Listener.Ear->SetActorLocation(InService);
+		Building.Hear(ETDGNoiseKind::TV, Inside.GetComponentLocation());
+		TestTrue(TEXT("Na mesma sala, o toque não parece vir da rua"), Listener.Heard.Num() == 1 && Listener.Heard[0].Room == Service && !Listener.Heard[0].Sum.Via.IsValid());
+		Listener.Ear->SetActorLocation(At(3, 5));
+		Building.Hear(ETDGNoiseKind::TV, Inside.GetComponentLocation());
+		TestTrue(TEXT("Da recepção, ele parece vir da porta do serviço"), Listener.Heard.Num() == 1 && Listener.Heard[0].Room == Service && Listener.Heard[0].Place.Equals(At(3, 6)));
+	}
+	Listener.Ear->SetActorLocation(InService);
+	TestEqual(TEXT("T35: desligado, o passo na rua some de novo"), Building.Hear(ETDGNoiseKind::Step, InStreet), 0.f);
+
+	// 9 da chuva - 2 da linha - 2 da sala.
+	Building.Sound->StartOutdoors(ETDGNoiseKind::Rain);
+	TestEqual(TEXT("Com tudo fechado, a chuva não entra no serviço"), Building.Sound->GetBackground(InService), 0.f);
+	Inside.Connect(Outside);
+	TestNearlyEqual(TEXT("Pela linha, ela entra com 5 m"), Building.Sound->GetBackground(InService), 5.f, 0.01f);
+
+	// Quem joga, de pé no orelhão, com 9 m de chuva em volta.
+	Listener.Ear->SetActorLocation(InStreet);
+	UTDGEarComponent* Ear = NewObject<UTDGEarComponent>(Listener.Ear);
+	Ear->RegisterComponent();
+	FTDGCue FromService;
+	FTDGCue FromStreet;
+	Building.Sound->OnNoise.AddLambda([&, Ear](const FTDGNoise& Noise) { (Noise.Location.Y > 0.0 ? FromService : FromStreet) = Ear->MakeCue(Noise); });
+	const auto PlayBoth = [&]()
+	{
+		Building.Sound->MakeNoise(ETDGNoiseKind::EnemyStep, At(3, 8), nullptr);
+		Building.Sound->MakeNoise(ETDGNoiseKind::Step, At(7.2, -3), nullptr);
+	};
+	PlayBoth();
+	TestTrue(TEXT("Longe do ouvido, a chuva encobre o fone"), FromService.Sum.Via == &Outside && FromService.Volume == 0.f);
+	Ear->SetHandset(&Outside);
+	PlayBoth();
+	TestNearlyEqual(TEXT("Com o fone no ouvido, os passos dela chegam com 9 - 1 - 1 - 2 m"), FromService.Sum.GetMargin(), 5.f, 0.01f);
+	TestTrue(TEXT("e saem abafados, como em um telefone"), FromService.Volume > 0.1f && FromService.Cutoff < 3400.f && FromService.Place.Equals(Outside.GetComponentLocation()));
+	TestEqual(TEXT("mas o que acontece na rua continua encoberto"), FromStreet.Volume, 0.f);
 	return true;
 }
 

@@ -72,6 +72,14 @@ struct FTDGTestBuilding : public FTDGTestWorld
 		return Portal;
 	}
 
+	/** O fone de um telefone, virado para +X. */
+	UTDGPortalComponent* SpawnHandset(double X, double Y)
+	{
+		UTDGPortalComponent* Handset = SpawnPortal(X, Y, 0.f, false);
+		Handset->SetupHandset(2.f);
+		return Handset;
+	}
+
 	/** Faz um ruído e devolve a margem com que o ouvinte o ouviu, ou zero. */
 	float Hear(ETDGNoiseKind Kind, const FVector& Location)
 	{

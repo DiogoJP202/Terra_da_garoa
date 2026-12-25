@@ -51,9 +51,12 @@ FTDGCue UTDGEarComponent::MakeCue(const FTDGNoise& Noise) const
 	const FVector Here = GetOwner()->GetActorLocation();
 	FTDGCue Cue;
 	Cue.Sum = GetWorld()->GetSubsystem<UTDGSoundSubsystem>()->Measure(Noise, Here, 1.f);
-	if (Noise.bContinuous)
+
+	// Chuva e TV se misturam no ouvido. Se uma descontasse a outra, as duas sumiriam juntas.
+	const bool bInHandset = Handset.IsValid() && (Cue.Sum.Via == Handset || Noise.Location.Equals(Handset->GetComponentLocation(), 1.0));
+	if (Noise.bContinuous || bInHandset)
 	{
-		Cue.Sum.Background = 0.f; // Chuva e TV se misturam no ouvido. Se uma descontasse a outra, as duas sumiriam juntas.
+		Cue.Sum.Background = 0.f;
 	}
 	Cue.Place = Cue.Sum.Via.IsValid() ? Cue.Sum.Via->GetComponentLocation() : Noise.bOutdoors ? Here : Noise.Location;
 	Cue.Volume = FMath::Max(TDGSoundRules::Volume(Cue.Sum.GetMargin()), Noise.bOutdoors ? TDGSoundRules::OutdoorsMinVolume : 0.f);

@@ -71,7 +71,7 @@ public:
 	/** Cômodo de um ponto, ou o mais próximo. Nulo se o mapa não tem cômodos. */
 	const ATDGRoomVolume* GetRoomAt(const FVector& Location) const;
 
-	/** Os dois cômodos que uma abertura liga. O primeiro fica atrás dela; o segundo, à frente. */
+	/** Os dois cômodos que uma abertura na parede liga. O primeiro fica atrás dela; o segundo, à frente. */
 	TPair<const ATDGRoomVolume*, const ATDGRoomVolume*> GetRoomsOf(const UTDGPortalComponent& Portal) const;
 
 	/** Cômodos aonde se chega andando, atravessando uma única abertura. */

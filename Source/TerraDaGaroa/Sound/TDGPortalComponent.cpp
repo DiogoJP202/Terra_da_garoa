@@ -12,6 +12,30 @@ void UTDGPortalComponent::Setup(bool bInWalkable, float InClosedLoss, bool bInOp
 	bOpen = bInOpen;
 }
 
+void UTDGPortalComponent::SetupHandset(float InLoss)
+{
+	Setup(false, InLoss, false);
+	bHandset = true;
+}
+
+void UTDGPortalComponent::Connect(UTDGPortalComponent& Other)
+{
+	check(bHandset && Other.bHandset);
+	Disconnect();
+	Other.Disconnect();
+	FarEnd = &Other;
+	Other.FarEnd = this;
+}
+
+void UTDGPortalComponent::Disconnect()
+{
+	if (UTDGPortalComponent* Other = FarEnd.Get())
+	{
+		Other->FarEnd.Reset();
+	}
+	FarEnd.Reset();
+}
+
 void UTDGPortalComponent::SetOpen(bool bInOpen)
 {
 	if (bOpen != bInOpen)
@@ -29,6 +53,7 @@ void UTDGPortalComponent::BeginPlay()
 
 void UTDGPortalComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	Disconnect();
 	GetWorld()->GetSubsystem<UTDGSoundSubsystem>()->RemovePortal(*this);
 	Super::EndPlay(EndPlayReason);
 }

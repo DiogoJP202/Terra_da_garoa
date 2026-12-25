@@ -16,6 +16,10 @@ DECLARE_MULTICAST_DELEGATE_TwoParams(FTDGOnOpenRequested, AActor* /*By*/, float 
  *
  * Guarda só o estado e quanto ele cobra do som. Quem gira a folha e bloqueia a passagem
  * é o dono do componente.
+ *
+ * O fone de um telefone também é uma, com a diferença de que o outro lado fica longe: o que
+ * soa perto de um fone sai pelo outro enquanto a linha está aberta. O eixo X dele aponta
+ * para dentro do cômodo.
  */
 UCLASS(ClassGroup = (TDG), meta = (BlueprintSpawnableComponent))
 class UTDGPortalComponent : public USceneComponent
@@ -36,6 +40,17 @@ public:
 
 	/** Usado por quem monta a abertura em código. */
 	void Setup(bool bInWalkable, float InClosedLoss, bool bInOpen);
+
+	/** Faz dela o fone de um telefone, que tira isto do som. */
+	void SetupHandset(float InLoss);
+	bool IsHandset() const { return bHandset; }
+
+	/** Abre a linha entre dois fones. Quem estava ligado a um deles fica sem ninguém. */
+	void Connect(UTDGPortalComponent& Other);
+	void Disconnect();
+
+	/** O fone do outro lado. Nulo sem ligação. */
+	const UTDGPortalComponent* GetFarEnd() const { return FarEnd.Get(); }
 
 	/** Pede ao dono que abra, neste tempo. É como uma criatura usa a porta sem conhecê-la. */
 	void RequestOpen(AActor* By, float Seconds) { OnOpenRequested.Broadcast(By, Seconds); }
@@ -61,4 +76,7 @@ private:
 	/** Um vão sem porta fica sempre aberto. */
 	UPROPERTY(EditAnywhere, Category = "TDG")
 	bool bOpen = true;
+
+	bool bHandset = false;
+	TWeakObjectPtr<UTDGPortalComponent> FarEnd;
 };
