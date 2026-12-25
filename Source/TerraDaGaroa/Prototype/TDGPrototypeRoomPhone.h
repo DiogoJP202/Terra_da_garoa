@@ -44,6 +44,7 @@ public:
 	void StopRinging();
 
 	const FString& GetExtension() const { return Extension; }
+	void SetExtension(const FString& InExtension) { Extension = InExtension; }
 	ETDGRoomPhoneState GetState() const { return State; }
 
 	FTDGOnRoomPhoneChanged OnChanged;

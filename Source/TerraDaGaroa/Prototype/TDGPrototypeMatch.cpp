@@ -19,6 +19,8 @@
 #include "TimerManager.h"
 #include "Weather/TDGWeatherActor.h"
 
+#define LOCTEXT_NAMESPACE "TDGPrototype"
+
 namespace
 {
 	TAutoConsoleVariable<int32> WeatherChoice(TEXT("TDG.Weather"), 0, TEXT("Clima das próximas partidas no mapa da criatura: 0 é seco e 1 é chuva forte, com trovões."));
@@ -35,6 +37,9 @@ ATDGPrototypeMatch::ATDGPrototypeMatch()
 	SetRootComponent(Exit);
 
 	Recorder = CreateDefaultSubobject<UTDGMatchRecorder>(TEXT("Recorder"));
+
+	Objective = LOCTEXT("Objective", "Pegue o documento no escritório e volte para a rua. Tem alguém no prédio.");
+	ReturnObjective = LOCTEXT("ReturnObjective", "Você tem o documento. Volte para a rua.");
 }
 
 void ATDGPrototypeMatch::BeginPlay()
@@ -187,3 +192,5 @@ void ATDGPrototypeMatch::Finish(ETDGMatchState Result)
 		Recorder->Finish(Result == ETDGMatchState::Won ? TEXT("ganhou") : TEXT("pego"));
 	}
 }
+
+#undef LOCTEXT_NAMESPACE

@@ -8,9 +8,11 @@
 class APawn;
 class ATDGEnemyController;
 class ATDGPrototypeMatch;
+class ATDGPrototypePayphone;
 class ATDGWeatherActor;
 class UTDGPortalComponent;
 class UTDGSoundSubsystem;
+enum class ETDGCallState : uint8;
 enum class ETDGEnemyState : uint8;
 struct FTDGEvidence;
 struct FTDGNoise;
@@ -101,6 +103,8 @@ private:
 	void HandleTouched(bool bFirst);
 	void HandleGaveUp(const UTDGPortalComponent* NearestDoor);
 	void HandleDocument();
+	void HandleNote();
+	void HandleCall(ETDGCallState State, const ATDGPrototypePayphone* Phone);
 	void HandleLightning();
 	void HandleThunder(bool bStarted);
 

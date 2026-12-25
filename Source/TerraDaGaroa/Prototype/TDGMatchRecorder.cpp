@@ -7,12 +7,16 @@
 #include "CoreGlobals.h"
 #include "Enemy/TDGEnemyController.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "Misc/Paths.h"
 #include "Prototype/TDGCreatureText.h"
+#include "Prototype/TDGPhoneCallComponent.h"
 #include "Prototype/TDGPlaytestFile.h"
 #include "Prototype/TDGPrototypeDocument.h"
 #include "Prototype/TDGPrototypeMatch.h"
+#include "Prototype/TDGPrototypeNote.h"
+#include "Prototype/TDGPrototypePayphone.h"
 #include "Sound/TDGPortalComponent.h"
 #include "Sound/TDGSoundSubsystem.h"
 #include "TerraDaGaroa.h"
@@ -63,6 +67,14 @@ void UTDGMatchRecorder::Begin(const ATDGPrototypeMatch& InMatch)
 	if (ATDGPrototypeDocument* Document = InMatch.GetDocument())
 	{
 		Document->OnTaken.AddUObject(this, &UTDGMatchRecorder::HandleDocument);
+	}
+	for (TActorIterator<ATDGPrototypeNote> It(GetWorld()); It; ++It)
+	{
+		It->OnRead.AddUObject(this, &UTDGMatchRecorder::HandleNote);
+	}
+	for (TActorIterator<ATDGPrototypePayphone> It(GetWorld()); It; ++It)
+	{
+		It->GetCall().OnChanged.AddUObject(this, &UTDGMatchRecorder::HandleCall, static_cast<const ATDGPrototypePayphone*>(*It));
 	}
 	if (ATDGWeatherActor* Sky = InMatch.GetWeather())
 	{
@@ -139,6 +151,10 @@ void UTDGMatchRecorder::TickComponent(float DeltaTime, ELevelTick TickType, FAct
 
 void UTDGMatchRecorder::HandleNoise(const FTDGNoise& Noise)
 {
+	if (Noise.Kind == ETDGNoiseKind::DialTurn || Noise.Kind == ETDGNoiseKind::DialClick)
+	{
+		return; // Uma ligação daria dezenas de linhas. O número discado já aparece em "orelhão".
+	}
 	Write(TEXT("ruído"), FString::Printf(TEXT("%s nº %d em %s"), *TDGCreatureText::Describe(Noise.Kind), Noise.OriginId, *Noise.Location.ToCompactString()));
 
 	const APawn* Player = GetPlayer();
@@ -236,6 +252,17 @@ void UTDGMatchRecorder::HandleGaveUp(const UTDGPortalComponent* NearestDoor)
 void UTDGMatchRecorder::HandleDocument()
 {
 	Write(TEXT("documento"), TEXT("pego"));
+}
+
+void UTDGMatchRecorder::HandleNote()
+{
+	Write(TEXT("bilhete"), TEXT("lido"));
+}
+
+void UTDGMatchRecorder::HandleCall(ETDGCallState State, const ATDGPrototypePayphone* Phone)
+{
+	const bool bNumbered = State == ETDGCallState::Ringing || State == ETDGCallState::Open || State == ETDGCallState::Busy;
+	Write(TEXT("orelhão"), TDGCreatureText::Describe(State) + (bNumbered ? TEXT(" ") + Phone->GetTyped() : FString()));
 }
 
 void UTDGMatchRecorder::HandleLightning()

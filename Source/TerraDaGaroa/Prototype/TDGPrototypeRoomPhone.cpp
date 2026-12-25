@@ -66,8 +66,9 @@ void ATDGPrototypeRoomPhone::NoticeSomeone()
 		const APawn* Someone = Cast<APawn>(Overlap.GetActor());
 		if (Someone && !Someone->IsPlayerControlled() && Sound->GetRoomAt(Someone->GetActorLocation()) == Sound->GetRoomAt(Handset->GetComponentLocation()))
 		{
-			MakeNoise(ETDGNoiseKind::HandsetDrop, Someone);
+			// Nesta ordem: fora do gancho, a linha já está aberta, e quem ligou ouve o fone cair.
 			SetState(ETDGRoomPhoneState::OffHook);
+			MakeNoise(ETDGNoiseKind::HandsetDrop, Someone);
 			return;
 		}
 	}

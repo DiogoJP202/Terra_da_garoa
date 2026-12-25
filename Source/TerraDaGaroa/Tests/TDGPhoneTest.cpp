@@ -1,7 +1,12 @@
 // Terra da Garoa
 
 #include "Misc/AutomationTest.h"
+#include "Prototype/TDGPhoneCallComponent.h"
+#include "Prototype/TDGPrototypeNote.h"
+#include "Prototype/TDGPrototypePayphone.h"
 #include "Prototype/TDGPrototypeRoomPhone.h"
+#include "Prototype/TDGPrototypeVisitor.h"
+#include "Sound/TDGEarComponent.h"
 #include "Tests/TDGCreatureStage.h"
 #include "Tests/TDGTestBuilding.h"
 
@@ -82,10 +87,174 @@ bool FTDGPhoneRingsTest::RunTest(const FString& Parameters)
 
 namespace TDGPhoneTest
 {
-	/** Ela vai até um telefone que toca na sala de serviço, saindo de cada ponta do prédio, e depois segue a vida. */
+	/** A mesma planta com dois telefones, um orelhão na rua e alguém para usá-lo. */
+	struct FCallBuilding : public FPhoneBuilding
+	{
+		ATDGPrototypeRoomPhone* Reception = nullptr;
+		ATDGPrototypePayphone* Payphone = nullptr;
+		ATDGPrototypeVisitor* Body = nullptr;
+		UTDGEarComponent* Ear = nullptr;
+
+		FCallBuilding()
+		{
+			Phone->SetExtension(TEXT("2131"));
+			Reception = GetTestWorld()->SpawnActor<ATDGPrototypeRoomPhone>(At(4.6, 5.8), FRotator(0, -90, 0));
+			Reception->SetExtension(TEXT("2114"));
+			const FTransform Place(FRotator(0, -90, 0), FVector(720, -60, 0));
+			Payphone = GetTestWorld()->SpawnActorDeferred<ATDGPrototypePayphone>(ATDGPrototypePayphone::StaticClass(), Place);
+			Payphone->GetCall().SetPhones({ Phone, Reception });
+			Payphone->FinishSpawning(Place);
+			Body = SpawnPlayer<ATDGPlayerController, ATDGPrototypeVisitor>(FVector(720, -160, 90), 90.f);
+			Ear = Body->FindComponentByClass<UTDGEarComponent>();
+			Advance(0.1f);
+		}
+
+		ETDGCallState GetCall() const { return Payphone->GetCall().GetState(); }
+
+		/** Digita tudo de uma vez e espera a mão terminar. */
+		void Dial(const TCHAR* Number)
+		{
+			for (const TCHAR* Digit = Number; *Digit; ++Digit)
+			{
+				Payphone->Press(*Digit - TEXT('0'));
+			}
+			for (float Waited = 0.f; !Payphone->GetMotion().IsIdle() && Waited < 10.f; Waited += FrameTime)
+			{
+				Advance(FrameTime);
+			}
+		}
+
+		/** O tom que está no fone agora. Unknown se nenhum, ou se há mais de um. */
+		ETDGNoiseKind GetTone() const
+		{
+			const TArray<FTDGNoise> Tones = Sound->GetSources().FilterByPredicate([](const FTDGNoise& Source) { return !Source.bOutdoors; });
+			return Tones.Num() == 1 ? Tones[0].Kind : ETDGNoiseKind::Unknown;
+		}
+
+		/** Alguém da casa chega ao telefone e esbarra nele. */
+		AActor* SendSomeoneTo(const ATDGPrototypeRoomPhone& Where)
+		{
+			AActor* Someone = GetTestWorld()->SpawnActor<ATDGCharacter>(Where.GetActorLocation() * FVector(1, 1, 0) + Where.GetActorForwardVector() * 80.0 + FVector(0, 0, 90), FRotator::ZeroRotator);
+			Advance(1.5f);
+			return Someone;
+		}
+
+		/** Volume com que quem usa o orelhão ouve um ruído feito neste ponto. */
+		float HearAt(ETDGNoiseKind Kind, const FVector& Place)
+		{
+			Sound->MakeNoise(Kind, Place, nullptr);
+			return Ear->MakeCue(Noises.Last()).Volume;
+		}
+	};
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGPhoneCallTest, "TerraDaGaroa.Phone.CallOpensALine", TDGTestFlags)
+
+bool FTDGPhoneCallTest::RunTest(const FString& Parameters)
+{
+	const auto At = &FTDGTestBuilding::At;
+	TDGExpectMissingInputAssets(*this);
+	TDGPhoneTest::FCallBuilding World;
+	ATDGPrototypePayphone& Payphone = *World.Payphone;
+	const FVector Service = At(4, 7);
+
+	Payphone.Interact(World.Body);
+	TestTrue(TEXT("Com o fone na mão, tom de linha"), World.GetCall() == ETDGCallState::Ready && World.GetTone() == ETDGNoiseKind::DialTone);
+	Payphone.Press(2);
+	TestTrue(TEXT("O primeiro número cala o tom"), World.GetCall() == ETDGCallState::Dialing && World.GetTone() == ETDGNoiseKind::Unknown);
+	World.Dial(TEXT("13199"));
+	TestEqual(TEXT("O que passa de quatro números não conta"), Payphone.GetTyped(), FString(TEXT("2131")));
+	TestTrue(TEXT("Com quatro, o telefone daquele ramal toca"), World.GetCall() == ETDGCallState::Ringing && World.Phone->GetState() == ETDGRoomPhoneState::Ringing && World.Reception->GetState() == ETDGRoomPhoneState::OnHook);
+	TestTrue(TEXT("e quem liga ouve o tom de chamada"), World.GetTone() == ETDGNoiseKind::RingbackTone);
+	TestTrue(TEXT("Os estalos de um número são um barulho só"), World.Count(ETDGNoiseKind::DialClick) == 7 && World.Noises.FilterByPredicate([&World](const FTDGNoise& Noise) { return Noise.Kind == ETDGNoiseKind::DialClick && Noise.OriginId == World.Noises.FindByPredicate([](const FTDGNoise& First) { return First.Kind == ETDGNoiseKind::DialClick; })->OriginId; }).Num() == 7);
+	TestEqual(TEXT("Tocando, ainda não se ouve a sala"), World.HearAt(ETDGNoiseKind::Step, Service), 0.f);
+
+	Payphone.Leave();
+	World.Noises.Reset();
+	World.Advance(5.2f);
+	TestTrue(TEXT("Largar o fone não encerra a ligação, só cala o tom"), World.GetCall() == ETDGCallState::Ringing && World.Count(ETDGNoiseKind::PhoneRing) == 1 && World.GetTone() == ETDGNoiseKind::Unknown);
+	Payphone.Interact(World.Body);
+	TestTrue(TEXT("Voltar ao fone devolve o tom e o número"), World.GetTone() == ETDGNoiseKind::RingbackTone && Payphone.GetTyped() == TEXT("2131"));
+
+	World.Noises.Reset();
+	AActor* Someone = World.SendSomeoneTo(*World.Phone);
+	TestTrue(TEXT("Alguém derruba o fone, e a linha abre"), World.GetCall() == ETDGCallState::Open && World.GetTone() == ETDGNoiseKind::Unknown);
+	const FTDGNoise* Drop = World.Noises.FindByPredicate([](const FTDGNoise& Noise) { return Noise.Kind == ETDGNoiseKind::HandsetDrop; });
+	TestTrue(TEXT("Quem ligou ouve o fone cair"), Drop && World.Ear->MakeCue(*Drop).Volume > 0.2f && World.Ear->MakeCue(*Drop).Sum.Via == &Payphone.GetHandset());
+	const float Quiet = World.HearAt(ETDGNoiseKind::EnemyStep, Service);
+	TestTrue(FString::Printf(TEXT("e os passos na sala (volume %.2f)"), Quiet), Quiet > 0.1f);
+
+	World.Sound->StartOutdoors(ETDGNoiseKind::Rain);
+	TestEqual(TEXT("A chuva na rua não encobre o que sai do fone"), World.HearAt(ETDGNoiseKind::EnemyStep, Service), Quiet, 0.01f);
+	Payphone.Leave();
+	TestEqual(TEXT("Longe do ouvido, sim"), World.HearAt(ETDGNoiseKind::EnemyStep, Service), 0.f);
+	TestTrue(TEXT("e a linha continua aberta"), World.GetCall() == ETDGCallState::Open);
+
+	Payphone.Interact(World.Body);
+	World.Dial(TEXT("2131"));
+	TestTrue(TEXT("Discar de novo desliga. Com o fone de lá caído, dá ocupado"), World.GetCall() == ETDGCallState::Busy && World.GetTone() == ETDGNoiseKind::BusyTone && !World.Phone->GetHandset().GetFarEnd());
+	Payphone.Leave();
+	TestTrue(TEXT("Largar no ocupado põe o fone no gancho"), World.GetCall() == ETDGCallState::HungUp && Payphone.GetTyped().IsEmpty() && World.GetTone() == ETDGNoiseKind::Unknown);
+
+	Someone->Destroy();
+	World.Phone->Interact(nullptr);
+	Payphone.Interact(World.Body);
+	World.Dial(TEXT("2131"));
+	TestTrue(TEXT("Com o fone de volta no gancho, o ramal atende outra ligação"), World.GetCall() == ETDGCallState::Ringing);
+	Payphone.Press(2);
+	TestTrue(TEXT("Digitar enquanto toca desiste daquela ligação"), World.GetCall() == ETDGCallState::Dialing && World.Phone->GetState() == ETDGRoomPhoneState::OnHook);
+	World.Dial(TEXT("114"));
+	TestTrue(TEXT("e chama o outro ramal"), World.Reception->GetState() == ETDGRoomPhoneState::Ringing && World.Phone->GetState() == ETDGRoomPhoneState::OnHook);
+	World.Advance(26.f);
+	TestTrue(TEXT("Se ninguém atende, a ligação cai"), World.GetCall() == ETDGCallState::Busy && World.GetTone() == ETDGNoiseKind::BusyTone);
+
+	World.Dial(TEXT("2114"));
+	World.SendSomeoneTo(*World.Reception);
+	TestTrue(TEXT("Atenderam na recepção"), World.GetCall() == ETDGCallState::Open);
+	World.Reception->Interact(nullptr);
+	TestTrue(TEXT("Pôr aquele fone no gancho derruba a ligação"), World.GetCall() == ETDGCallState::Busy && !Payphone.GetHandset().GetFarEnd());
+
+	World.Dial(TEXT("9999"));
+	TestTrue(TEXT("Ramal que não existe dá ocupado"), World.GetCall() == ETDGCallState::Busy && World.GetTone() == ETDGNoiseKind::BusyTone);
+	World.ForwardErrorMessages(this);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGNoteTest, "TerraDaGaroa.Phone.NoteIsReadUpClose", TDGTestFlags)
+
+bool FTDGNoteTest::RunTest(const FString& Parameters)
+{
+	FTDGTestWorld World;
+	ATDGPrototypeNote* Note = World.GetTestWorld()->SpawnActor<ATDGPrototypeNote>();
+	int32 Reads = 0;
+	Note->OnRead.AddLambda([&Reads]() { ++Reads; });
+	const FString Before = Note->GetInteractionText().ToString();
+	Note->SetFocused(true);
+	TestFalse(TEXT("Olhar para o bilhete não é ler"), Note->IsBeingRead());
+	Note->Interact(nullptr);
+	TestTrue(TEXT("Usar é ler, e o texto da tecla muda"), Note->IsBeingRead() && Reads == 1 && Note->GetInteractionText().ToString() != Before);
+	Note->Interact(nullptr);
+	TestFalse(TEXT("Usar de novo para de ler"), Note->IsBeingRead());
+	Note->Interact(nullptr);
+	Note->SetFocused(false);
+	TestTrue(TEXT("Afastar-se também"), !Note->IsBeingRead() && Reads == 2);
+	return true;
+}
+
+namespace TDGPhoneTest
+{
+	/** Ela vai até cada telefone do mapa, saindo de cada ponta do prédio, e depois segue a vida. */
 	struct FAnswerScene : public FTDGCreatureScene
 	{
-		const TArray<FVector2D> Starts = { { 1450, 150 }, { 1250, 800 }, { 300, 150 }, { 750, 850 } };
+		struct FStart
+		{
+			FVector2D Place;
+			const TCHAR* Extension;
+		};
+		const TArray<FStart> Starts = {
+			{ { 1450, 150 }, TEXT("2131") }, { { 1250, 800 }, TEXT("2131") }, { { 300, 150 }, TEXT("2131") }, { { 750, 850 }, TEXT("2131") },
+			{ { 1450, 150 }, TEXT("2114") }, { { 750, 850 }, TEXT("2114") },
+		};
 		ATDGPrototypeRoomPhone* Phone = nullptr;
 		int32 Turn = -1;
 		float RangAt = 0.f;
@@ -94,7 +263,6 @@ namespace TDGPhoneTest
 
 		virtual void Start(FAutomationTestBase& Test) override
 		{
-			Phone = Stage.World->SpawnActor<ATDGPrototypeRoomPhone>(FVector(10, 940, 130), FRotator::ZeroRotator);
 			Stage.Sound->OnNoise.AddLambda([this](const FTDGNoise& Noise) { Rings += Noise.Kind == ETDGNoiseKind::PhoneRing ? 1 : 0; });
 			Stage.MovePlayer(FVector2D(1500, -300));
 			Next();
@@ -106,7 +274,11 @@ namespace TDGPhoneTest
 			if (Starts.IsValidIndex(Turn))
 			{
 				Stage.CloseDoors();
-				Stage.Respawn(Starts[Turn], Turn + 1);
+				Stage.Respawn(Starts[Turn].Place, Turn + 1);
+				for (TActorIterator<ATDGPrototypeRoomPhone> It(Stage.World); It; ++It)
+				{
+					Phone = It->GetExtension() == Starts[Turn].Extension ? *It : Phone;
+				}
 				RangAt = Elapsed + 0.5f;
 				AnsweredAt = 0.f;
 				Rings = 0;
@@ -115,7 +287,7 @@ namespace TDGPhoneTest
 
 		virtual bool Tick(FAutomationTestBase& Test) override
 		{
-			const FString Where = FString::Printf(TEXT("Saindo de %s"), *Starts[Turn].ToString());
+			const FString Where = FString::Printf(TEXT("Ramal %s, saindo de %s"), Starts[Turn].Extension, *Starts[Turn].Place.ToString());
 			if (RangAt > 0.f && Elapsed >= RangAt)
 			{
 				Test.TestTrue(Where + TEXT(", o telefone toca"), Phone->StartRinging());
@@ -156,7 +328,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGPhoneAnswerTest, "TerraDaGaroa.Phone.Creatu
 
 bool FTDGPhoneAnswerTest::RunTest(const FString& Parameters)
 {
-	TDGPlayScene<TDGPhoneTest::FAnswerScene>(*this);
+	TDGPlayScene<TDGPhoneTest::FAnswerScene>(*this, TDGPhoneMapPackage);
 	return true;
 }
 

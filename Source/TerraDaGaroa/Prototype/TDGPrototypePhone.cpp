@@ -4,7 +4,6 @@
 
 #include "Components/StaticMeshComponent.h"
 #include "Engine/World.h"
-#include "Materials/MaterialInstanceDynamic.h"
 #include "Sound/TDGPortalComponent.h"
 #include "Sound/TDGSoundSubsystem.h"
 
@@ -30,15 +29,6 @@ ATDGPrototypePhone::ATDGPrototypePhone()
 		Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	}
 	HangingMesh->SetVisibility(false);
-}
-
-void ATDGPrototypePhone::SetFocused(bool bFocused)
-{
-	// O material do estilo PS1 não tem o destaque das caixas cinza, mas sabe brilhar.
-	if (UMaterialInstanceDynamic* Material = Mesh->CreateDynamicMaterialInstance(0))
-	{
-		Material->SetScalarParameterValue(TEXT("Glow"), bFocused ? 0.5f : 0.f);
-	}
 }
 
 void ATDGPrototypePhone::MoveHandset(ETDGHandsetPlace Place)

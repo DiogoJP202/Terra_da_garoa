@@ -29,8 +29,6 @@ class ATDGPrototypePhone : public ATDGPrototypeInteractable
 public:
 	ATDGPrototypePhone();
 
-	virtual void SetFocused(bool bFocused) override;
-
 	/** Por onde a linha entra neste cômodo. */
 	UTDGPortalComponent& GetHandset() const { return *Handset; }
 

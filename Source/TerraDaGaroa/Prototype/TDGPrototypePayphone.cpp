@@ -6,8 +6,15 @@
 #include "Camera/TDGCameraDirectorComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/GameInstance.h"
+#include "Engine/LocalPlayer.h"
+#include "Engine/World.h"
+#include "EnhancedInputComponent.h"
+#include "EnhancedInputSubsystems.h"
 #include "GameFramework/Pawn.h"
 #include "Player/TDGPlayerController.h"
+#include "Prototype/TDGPhoneCallComponent.h"
+#include "Sound/TDGEarComponent.h"
 #include "Sound/TDGNoise.h"
 #include "Sound/TDGPortalComponent.h"
 
@@ -49,30 +56,55 @@ ATDGPrototypePayphone::ATDGPrototypePayphone()
 	Lamp->SetupAttachment(GetRootComponent());
 	Lamp->SetRelativeLocation(DialPlace + FVector(27.0, -8.0, 50.0));
 	Lamp->SetCastShadows(false);
+
+	Call = CreateDefaultSubobject<UTDGPhoneCallComponent>(TEXT("Call"));
 }
 
 void ATDGPrototypePayphone::BeginPlay()
 {
 	Super::BeginPlay();
 	HandPose = Hand->GetRelativeRotation().Quaternion();
+	BindInput();
+}
+
+void ATDGPrototypePayphone::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	// As teclas são de quem joga, e não do mapa. Sem isto, recomeçar com o fone na mão deixaria
+	// as teclas de andar cobertas na partida seguinte.
+	SetKeys(false);
+	Super::EndPlay(EndPlayReason);
+}
+
+void ATDGPrototypePayphone::BindInput()
+{
+	EnableInput(GetWorld()->GetFirstPlayerController());
+	if (UEnhancedInputComponent* Input = Cast<UEnhancedInputComponent>(InputComponent); Input && LeaveAction)
+	{
+		Input->BindAction(LeaveAction, ETriggerEvent::Started, this, &ATDGPrototypePayphone::Leave);
+		for (int32 Digit = 0; Digit < DigitActions.Num(); ++Digit)
+		{
+			Input->BindAction(DigitActions[Digit], ETriggerEvent::Started, this, &ATDGPrototypePayphone::Press, Digit);
+		}
+	}
+}
+
+FText ATDGPrototypePayphone::GetInteractionText() const
+{
+	return Call->GetState() == ETDGCallState::HungUp ? InteractionText : LOCTEXT("BackToPayphone", "Voltar ao fone");
 }
 
 void ATDGPrototypePayphone::Interact(AActor* Interactor)
 {
 	APawn* Body = Cast<APawn>(Interactor);
-	const ATDGPlayerController* Player = Body ? Body->GetController<ATDGPlayerController>() : nullptr;
-	if (!Player || IsInUse())
+	if (!Body || IsInUse())
 	{
 		return;
 	}
 	User = Body;
-	MakeNoise(ETDGNoiseKind::PhoneHook, Body);
+	SetInUse(*Body, true);
 	MoveHandset(ETDGHandsetPlace::InHand);
-	Body->SetActorHiddenInGame(true);
-	Hand->SetVisibility(true);
-	ShowDial();
-	SetActorTickEnabled(true);
-	Player->GetCameraDirector()->EnterCloseUp(*this);
+	MakeNoise(ETDGNoiseKind::PhoneHook, Body);
+	Call->PickUp();
 }
 
 void ATDGPrototypePayphone::Leave()
@@ -82,24 +114,81 @@ void ATDGPrototypePayphone::Leave()
 	{
 		return;
 	}
-	MakeNoise(ETDGNoiseKind::PhoneHook, Body);
-	MoveHandset(ETDGHandsetPlace::OnHook);
-	User.Reset();
-	Motion.Reset();
-	ShowDial();
-	SetActorTickEnabled(false);
-	Hand->SetVisibility(false);
-	Body->SetActorHiddenInGame(false);
-	if (const ATDGPlayerController* Player = Body->GetController<ATDGPlayerController>())
+	Call->PutDown();
+	const bool bHungUp = Call->GetState() == ETDGCallState::HungUp;
+	if (bHungUp)
 	{
-		Player->GetCameraDirector()->LeaveCloseUp();
+		Typed.Reset();
+	}
+	MakeNoise(ETDGNoiseKind::PhoneHook, Body);
+	MoveHandset(bHungUp ? ETDGHandsetPlace::OnHook : ETDGHandsetPlace::Hanging);
+	Motion.Reset();
+	DialOriginId = 0;
+	User.Reset();
+	SetInUse(*Body, false);
+}
+
+void ATDGPrototypePayphone::SetInUse(APawn& Body, bool bInUse)
+{
+	ShowDial();
+	Hand->SetVisibility(bInUse);
+	SetActorTickEnabled(bInUse);
+	Body.SetActorHiddenInGame(bInUse);
+	if (UTDGEarComponent* Ear = Body.FindComponentByClass<UTDGEarComponent>())
+	{
+		Ear->SetHandset(bInUse ? Handset.Get() : nullptr);
+	}
+	SetKeys(bInUse);
+	if (const ATDGPlayerController* Player = Body.GetController<ATDGPlayerController>())
+	{
+		if (bInUse)
+		{
+			Player->GetCameraDirector()->EnterCloseUp(*this);
+		}
+		else
+		{
+			Player->GetCameraDirector()->LeaveCloseUp();
+		}
+	}
+}
+
+void ATDGPrototypePayphone::SetKeys(bool bEnabled) const
+{
+	const UGameInstance* Game = GetGameInstance();
+	UEnhancedInputLocalPlayerSubsystem* Keys = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(Game ? Game->GetFirstGamePlayer() : nullptr);
+	if (!Keys || !PhoneMapping)
+	{
+		return; // Como nos testes sem mapa, que não têm um jogador local.
+	}
+	if (bEnabled)
+	{
+		Keys->AddMappingContext(PhoneMapping, 1); // As do jogo estão no zero.
+	}
+	else
+	{
+		Keys->RemoveMappingContext(PhoneMapping);
 	}
 }
 
 void ATDGPrototypePayphone::Press(int32 Digit)
 {
-	if (IsInUse())
+	if (!IsInUse())
 	{
+		return;
+	}
+	if (Call->GetState() != ETDGCallState::Dialing)
+	{
+		if (Call->GetState() != ETDGCallState::Ready)
+		{
+			MakeNoise(ETDGNoiseKind::PhoneHook, User.Get()); // Um toque no gancho, para a linha voltar.
+		}
+		Call->StartNumber();
+		Typed.Reset();
+		Dialled.Reset();
+	}
+	if (Typed.Len() < ExtensionDigits)
+	{
+		Typed.AppendInt(Digit);
 		Motion.Press(Digit);
 	}
 }
@@ -109,15 +198,24 @@ void ATDGPrototypePayphone::Tick(float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 
 	const FTDGDialEvents Events = Motion.Advance(DeltaSeconds, Pace);
+	ShowDial();
 	for (int32 Notch = 0; Notch < Events.Notches; ++Notch)
 	{
-		MakeNoise(ETDGNoiseKind::DialTurn, User.Get());
+		DialOriginId = MakeNoise(ETDGNoiseKind::DialTurn, User.Get(), DialOriginId);
 	}
 	for (int32 Pulse = 0; Pulse < Events.Pulses; ++Pulse)
 	{
-		MakeNoise(ETDGNoiseKind::DialClick, User.Get());
+		DialOriginId = MakeNoise(ETDGNoiseKind::DialClick, User.Get(), DialOriginId);
 	}
-	ShowDial();
+
+	for (const int32 Digit : Events.Digits)
+	{
+		Dialled.AppendInt(Digit);
+		if (Dialled.Len() == ExtensionDigits)
+		{
+			Call->Call(Dialled);
+		}
+	}
 }
 
 void ATDGPrototypePayphone::ShowDial()

@@ -17,6 +17,9 @@
 
 inline const TCHAR* const TDGCreatureMapPackage = TEXT("/Game/TDG/Prototypes/Creature/L_Prototype_Creature");
 
+/** O mesmo prédio, com o orelhão na rua, dois telefones e o bilhete dos ramais. */
+inline const TCHAR* const TDGPhoneMapPackage = TEXT("/Game/TDG/Prototypes/Phone/L_Prototype_Phone");
+
 /** Porta ou janela pelo nome no mapa. */
 inline ATDGPrototypeOpening* TDGFindOpening(const UWorld& World, const FString& Label)
 {
@@ -131,6 +134,11 @@ inline bool FTDGPlaySceneCommand::Update()
 		}
 		Scene->Start(*Test);
 	}
+	if (AutomationCommon::GetAnyGameWorld() != Scene->Stage.World)
+	{
+		Test->AddError(TEXT("A partida recomeçou no meio da cena."));
+		return true;
+	}
 	Scene->Elapsed += Scene->Stage.World->GetDeltaSeconds();
 	return Scene->Tick(*Test);
 }
@@ -142,17 +150,17 @@ inline void TDGSetNextWeather(bool bRaining)
 }
 
 /** Abre o mapa do zero. Sem isto, a Unreal reaproveitaria o que o teste anterior deixou, com portas abertas e tudo. */
-inline void TDGOpenCreatureMap(bool bRaining = false)
+inline void TDGOpenCreatureMap(bool bRaining = false, const TCHAR* Package = TDGCreatureMapPackage)
 {
 	TDGSetNextWeather(bRaining);
-	AutomationOpenMap(TDGCreatureMapPackage, true);
+	AutomationOpenMap(Package, true);
 }
 
-/** Abre o mapa da criatura e roda uma cena nele. */
+/** Abre o mapa da criatura, ou outro com ela, e roda uma cena nele. */
 template <typename TScene>
-void TDGPlayScene(FAutomationTestBase& Test)
+void TDGPlayScene(FAutomationTestBase& Test, const TCHAR* Package = TDGCreatureMapPackage)
 {
-	TDGOpenCreatureMap();
+	TDGOpenCreatureMap(false, Package);
 	ADD_LATENT_AUTOMATION_COMMAND(FTDGPlaySceneCommand(&Test, MakeShared<TScene>()));
 }
 

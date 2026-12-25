@@ -97,13 +97,19 @@ bool FTDGCheckCreatureMapCommand::Update()
 	const TArray<const ATDGRoomVolume*> Rooms = Sound->GetRooms();
 	const TArray<const UTDGPortalComponent*> Portals = Sound->GetPortals();
 	Test->TestEqual(TEXT("T31: há cinco cômodos"), Rooms.Num(), 5);
-	Test->TestEqual(TEXT("T31: há quatro portas, um vão e uma janela"), Portals.Num(), 6);
+	int32 InWalls = 0;
 	for (const UTDGPortalComponent* Portal : Portals)
 	{
+		if (Portal->IsHandset())
+		{
+			continue; // Um fone não fica em parede. Os testes do telefone cuidam dele.
+		}
+		++InWalls;
 		const TPair<const ATDGRoomVolume*, const ATDGRoomVolume*> Sides = Sound->GetRoomsOf(*Portal);
 		Test->TestTrue(FString::Printf(TEXT("T31: %s liga dois cômodos (%s e %s)"), *Portal->GetDisplayName().ToString(), *GetNameSafe(Sides.Key), *GetNameSafe(Sides.Value)), Sides.Key && Sides.Value && Sides.Key != Sides.Value);
 		Test->TestFalse(TEXT("T31: e tem nome para o painel"), Portal->GetDisplayName().IsEmpty());
 	}
+	Test->TestEqual(TEXT("T31: há quatro portas, um vão e uma janela"), InWalls, 6);
 
 	const UNavigationSystemV1* Navigation = FNavigationSystem::GetCurrent<UNavigationSystemV1>(World);
 	const ANavigationData* NavData = Navigation ? Navigation->GetDefaultNavDataInstance() : nullptr;
@@ -144,6 +150,16 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGCreatureMapTest, "TerraDaGaroa.Creature.Map
 bool FTDGCreatureMapTest::RunTest(const FString& Parameters)
 {
 	TDGOpenCreatureMap();
+	ADD_LATENT_AUTOMATION_COMMAND(FTDGCheckCreatureMapCommand(this));
+	return true;
+}
+
+/** O mapa do telefone é o mesmo prédio com objetos a mais, então passa pelas mesmas provas. */
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGPhoneMapLayoutTest, "TerraDaGaroa.Phone.MapLayout", TDGTestFlags)
+
+bool FTDGPhoneMapLayoutTest::RunTest(const FString& Parameters)
+{
+	TDGOpenCreatureMap(false, TDGPhoneMapPackage);
 	ADD_LATENT_AUTOMATION_COMMAND(FTDGCheckCreatureMapCommand(this));
 	return true;
 }
@@ -274,6 +290,15 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGCreatureMapRouteTest, "TerraDaGaroa.Creatur
 bool FTDGCreatureMapRouteTest::RunTest(const FString& Parameters)
 {
 	TDGOpenCreatureMap();
+	ADD_LATENT_AUTOMATION_COMMAND(FTDGWalkCreatureMapCommand(this, TDGCreatureMapTest::FWalk()));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGPhoneMapRouteTest, "TerraDaGaroa.Phone.MapRoute", TDGTestFlags)
+
+bool FTDGPhoneMapRouteTest::RunTest(const FString& Parameters)
+{
+	TDGOpenCreatureMap(false, TDGPhoneMapPackage);
 	ADD_LATENT_AUTOMATION_COMMAND(FTDGWalkCreatureMapCommand(this, TDGCreatureMapTest::FWalk()));
 	return true;
 }

@@ -28,7 +28,7 @@ public:
 	UStaticMeshComponent* GetMesh() const { return Mesh; }
 
 protected:
-	/** Malha e material são definidos no Blueprint. O material precisa do parâmetro "Highlight". */
+	/** Malha e material são definidos no Blueprint. O material precisa do parâmetro "Highlight" ou "Glow". */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "TDG")
 	TObjectPtr<UStaticMeshComponent> Mesh;
 

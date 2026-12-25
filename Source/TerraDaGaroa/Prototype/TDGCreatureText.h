@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 
+enum class ETDGCallState : uint8;
 enum class ETDGEnemyState : uint8;
 enum class ETDGNoiseKind : uint8;
 struct FTDGHeardNoise;
@@ -18,6 +19,7 @@ namespace TDGCreatureText
 {
 	FString Describe(ETDGEnemyState State);
 	FString Describe(ETDGNoiseKind Kind);
+	FString Describe(ETDGCallState State);
 
 	/** Com vírgula, como em "6,6". */
 	FString Number(float Value);

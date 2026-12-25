@@ -41,6 +41,7 @@ struct FTDGMatchSeries
 
 	TArray<int32> Seeds = { 1 };
 	bool bRaining = false;
+	const TCHAR* Package = TDGCreatureMapPackage;
 	int32 Current = 0;
 	TWeakObjectPtr<ATDGPrototypeMatch> Leaving;
 	float Waiting = 0.f;
@@ -95,7 +96,7 @@ void TDGPlaySeries(FAutomationTestBase& Test)
 {
 	const TSharedRef<TSeries> Series = MakeShared<TSeries>();
 	TDGSetNextSeed(Series->Seeds[0]);
-	TDGOpenCreatureMap(Series->bRaining);
+	TDGOpenCreatureMap(Series->bRaining, Series->Package);
 	ADD_LATENT_AUTOMATION_COMMAND(FTDGPlaySeriesCommand(&Test, Series));
 }
 

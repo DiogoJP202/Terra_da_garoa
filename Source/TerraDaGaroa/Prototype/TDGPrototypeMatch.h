@@ -55,6 +55,9 @@ public:
 
 	bool IsRaining() const;
 
+	/** O que quem joga precisa fazer, em uma frase. */
+	const FText& GetObjective() const { return HasDocument() ? ReturnObjective : Objective; }
+
 	bool IsPanelOpen() const { return bPanelOpen; }
 	ATDGEnemyController* GetMind() const { return Mind.Get(); }
 	ATDGPrototypeDocument* GetDocument() const { return Document.Get(); }
@@ -110,6 +113,13 @@ private:
 	/** Tempo entre ser pego e a partida seguinte. */
 	UPROPERTY(EditDefaultsOnly, Category = "TDG", meta = (ClampMin = "0.1", Units = "s"))
 	float RestartSeconds = 2.5f;
+
+	/** Antes e depois de pegar o documento. */
+	UPROPERTY(EditAnywhere, Category = "TDG")
+	FText Objective;
+
+	UPROPERTY(EditAnywhere, Category = "TDG")
+	FText ReturnObjective;
 
 	/** Marcas no mapa. A criatura começa em uma delas, sorteada. Sem marcas, começa onde foi posta. */
 	UPROPERTY(EditInstanceOnly, Category = "TDG")

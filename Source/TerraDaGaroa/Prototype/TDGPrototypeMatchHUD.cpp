@@ -10,8 +10,11 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
+#include "Interaction/TDGInteractionComponent.h"
 #include "Prototype/TDGCreatureText.h"
 #include "Prototype/TDGPrototypeMatch.h"
+#include "Prototype/TDGPrototypeNote.h"
+#include "Prototype/TDGPrototypePayphone.h"
 
 namespace
 {
@@ -37,20 +40,65 @@ void ATDGPrototypeMatchHUD::DrawHUD()
 		return;
 	}
 
-	// Só as teclas de quem joga. As de quem aplica o teste aparecem no painel.
-	DrawTextLine(TEXT("WASD anda   Shift corre   Ctrl passo leve   E usa"), 32.f, -40.f, 0.9f, Gray);
-	if (Match->GetState() != ETDGMatchState::Playing)
+	// Quem usa um telefone o vê de perto: ele é a câmera.
+	if (const ATDGPrototypePayphone* Phone = Cast<ATDGPrototypePayphone>(GetOwningPlayerController()->GetViewTarget()))
 	{
-		DrawResult(*Match);
+		DrawPhone(*Phone);
 	}
 	else
 	{
-		DrawTextLine(Match->HasDocument() ? TEXT("Você tem o documento. Volte para a rua.") : TEXT("Pegue o documento no escritório e volte para a rua. Tem alguém no prédio."), 32.f, -72.f, 1.1f, Yellow);
-		DrawInteraction(Cast<ATDGCharacter>(GetOwningPawn()), -122.f);
+		DrawPlaying(*Match);
 	}
 	if (Match->IsPanelOpen())
 	{
 		DrawPanel(*Match);
+	}
+}
+
+void ATDGPrototypeMatchHUD::DrawPlaying(const ATDGPrototypeMatch& Match)
+{
+	// Só as teclas de quem joga. As de quem aplica o teste aparecem no painel.
+	DrawTextLine(TEXT("WASD anda   Shift corre   Ctrl passo leve   E usa"), 32.f, -40.f, 0.9f, Gray);
+	if (Match.GetState() != ETDGMatchState::Playing)
+	{
+		DrawResult(Match);
+		return;
+	}
+	DrawTextLine(Match.GetObjective().ToString(), 32.f, -72.f, 1.1f, Yellow);
+
+	const ATDGCharacter* Body = Cast<ATDGCharacter>(GetOwningPawn());
+	DrawInteraction(Body, -122.f);
+	const ATDGPrototypeNote* Note = Body ? Cast<ATDGPrototypeNote>(Body->GetInteraction()->GetFocus()) : nullptr;
+	if (Note && Note->IsBeingRead())
+	{
+		DrawNote(*Note);
+	}
+}
+
+void ATDGPrototypeMatchHUD::DrawPhone(const ATDGPrototypePayphone& Phone)
+{
+	FString Number = TEXT("Ramal ");
+	for (int32 Index = 0; Index < ATDGPrototypePayphone::ExtensionDigits; ++Index)
+	{
+		Number += TEXT(" ") + (Phone.GetTyped().IsValidIndex(Index) ? Phone.GetTyped().Mid(Index, 1) : TEXT("_"));
+	}
+	DrawTextLine(Number, 32.f, -110.f, 2.2f, White);
+	DrawTextLine(TEXT("0 a 9 discam   E larga o fone"), 32.f, -40.f, 0.9f, Gray);
+}
+
+void ATDGPrototypeMatchHUD::DrawNote(const ATDGPrototypeNote& Note)
+{
+	TArray<FString> Lines;
+	Note.GetContents().ToString().ParseIntoArrayLines(Lines, false);
+
+	constexpr float Left = 640.f;
+	constexpr float Top = 300.f;
+	constexpr float LineHeight = 58.f;
+	const float ScreenScale = Canvas->SizeY / 1080.f;
+	DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.8f), (Left - 48.f) * ScreenScale, (Top - 40.f) * ScreenScale, 736.f * ScreenScale, (Lines.Num() * LineHeight + 80.f) * ScreenScale);
+	for (int32 Index = 0; Index < Lines.Num(); ++Index)
+	{
+		DrawTextLine(Lines[Index], Left, Top + Index * LineHeight, 1.9f, White);
 	}
 }
 

@@ -3,6 +3,7 @@
 #include "Prototype/TDGCreatureText.h"
 
 #include "Enemy/TDGEnemyRules.h"
+#include "Prototype/TDGPhoneCallComponent.h"
 #include "Sound/TDGNoise.h"
 #include "Sound/TDGPortalComponent.h"
 #include "Sound/TDGRoomVolume.h"
@@ -79,6 +80,25 @@ FString TDGCreatureText::Describe(ETDGNoiseKind Kind)
 		return TEXT("tom de ocupado");
 	}
 	return TEXT("?");
+}
+
+FString TDGCreatureText::Describe(ETDGCallState State)
+{
+	switch (State)
+	{
+	case ETDGCallState::Ready:
+		return TEXT("linha livre");
+	case ETDGCallState::Dialing:
+		return TEXT("discando");
+	case ETDGCallState::Ringing:
+		return TEXT("chamando");
+	case ETDGCallState::Open:
+		return TEXT("linha aberta");
+	case ETDGCallState::Busy:
+		return TEXT("ocupado");
+	default:
+		return TEXT("no gancho");
+	}
 }
 
 FString TDGCreatureText::Number(float Value)
