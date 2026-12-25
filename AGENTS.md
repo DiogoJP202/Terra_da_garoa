@@ -45,7 +45,7 @@ Só acrescente comandos a esta tabela depois de executá-los com sucesso.
 - Não crie abstração sem dois casos reais de uso.
 - Não adicione plugin, módulo ou framework sem registrar o motivo em [DECISIONS](Docs/DECISIONS.md).
 - Não crie pastas vazias nem código para fases futuras.
-- `Sound/` não inclui nenhuma outra pasta do jogo, e `Enemy/` só inclui `Sound/`: a criatura não pode saber onde o jogador está. Um teste confere.
+- `Sound/` não inclui nenhuma outra pasta do jogo, e `Enemy/` e `Weather/` só incluem `Sound/`: a criatura não pode saber onde o jogador está nem se chove. Um teste confere.
 - Nada fora de `Source/TerraDaGaroa/Prototype/` inclui arquivos dessa pasta. Ela será descartada. Só os testes podem usá-la.
 
 ## Convenções
@@ -103,5 +103,6 @@ Antes de dizer que algo funciona, compile os dois targets e rode os testes. Rela
 | Criatura não passa por uma porta de 0,90 m | A navegação padrão da Unreal exige mais folga | Já ajustado em `Config/DefaultEngine.ini` ([D-022](Docs/DECISIONS.md#d-022-navegação-e-portas-da-criatura)). Não volte ao padrão |
 | O console não abre em teclado brasileiro | Nenhuma tecla do ABNT2 é a que a Unreal espera | Use a tecla à esquerda do `1`. Ela foi acrescentada em `Config/DefaultInput.ini` |
 | Jogo mudo | A Unreal zera o volume quando a janela perde o foco | Clique na janela do jogo |
+| Erro de redefinição que só aparece depois do commit ou em um clone | A Unreal junta vários `.cpp` em um só, menos os que têm mudança sem commit. Dois nomes iguais em namespaces anônimos só se encontram depois | Use nomes diferentes e compile de novo depois do commit |
 | Mudança feita à mão em `Saved/Config/Windows/Engine.ini` do pacote some | A engine apaga o arquivo ao fechar | Use `Config/UserEngine.ini` dentro da pasta do jogo, como faz o `New-Package.ps1 -StartMap` |
 | `Failed to create pipeline state` no log, só no pacote e só na abertura | A engine pré-compila shaders globais que a GPU integrada recusa | Nenhuma ação: some com `r.PSOPrecache.GlobalShaders=0`, e o jogo não usa esses shaders |

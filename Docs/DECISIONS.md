@@ -246,7 +246,7 @@ O limite da [D-006](#d-006-renderer-forward-sem-lumen) é 8 ms. O quadro inteiro
 - **Decisão:** salas ligadas por aberturas. Cada ruído tem um alcance em metros, e a margem é o alcance vezes a audição, menos o caminho, as portas e o ruído de fundo. A chuva é um ruído que nasce na rua e entra pelas aberturas. A mesma conta define o volume que o jogador ouve.
 - **Justificativa:** dá para calcular de cabeça, funciona dentro e fora de casa sem exceção e diz por qual porta o som chegou.
 - **Consequências:** cada cenário precisa marcar salas e aberturas. Serve para interiores e ruas curtas, não para uma cidade aberta. Regras completas em [AI/SOUND](AI/SOUND.md).
-- **Estado:** provisória. No código desde a entrega 1 do M1, sem a chuva. Vira aceita se o protótipo do Ouvinte passar no teste com jogadores.
+- **Estado:** provisória. No código desde 24/12/2026, com a chuva. Vira aceita se o protótipo do Ouvinte passar no teste com jogadores.
 
 ## D-019: Estados da criatura em C++
 
@@ -294,6 +294,6 @@ O limite da [D-006](#d-006-renderer-forward-sem-lumen) é 8 ms. O quadro inteiro
 - **Problema:** a proposta dava 3,2 m/s à criatura e 3,6 m/s ao jogador correndo. No mapa de verdade, sair correndo até o documento e voltar ganhava mais que andar com cuidado, o contrário do que o jogo quer ensinar. E ela parava para avisar o golpe, então bastava continuar correndo: 7 de 8 golpes erraram na primeira partida interna.
 - **Alternativas:** aumentar só o barulho da corrida; cansaço; golpe sem aviso, que seria injusto; aumentar o alcance do braço, que pareceria trapaça.
 - **Decisão:** caçando, ela corre a 4,4 m/s, e o aviso de 0,6 s é dado correndo. O primeiro encontrão da partida continua dando 1,2 s de folga.
-- **Justificativa:** o que deve salvar é o silêncio, uma porta entre os dois ou a rua. No robô que nunca se esconde, correr ganha 18% das partidas, andar, 30%, e andar escutando, 50%.
+- **Justificativa:** o que deve salvar é o silêncio, uma porta entre os dois ou a rua. No robô que nunca se esconde, em 60 partidas de cada, correr ganha 20%, andar, 30%, e andar escutando, 47%.
 - **Consequências:** fugir em linha reta falha, e o jogador precisa perceber isso já no primeiro encontrão. Se os jogadores acharem injusto, o número a mexer é `HuntSpeed`, em `DA_Creature`. Os resultados estão em [AI/PROTOTYPE](AI/PROTOTYPE.md#jogador-robô-no-mapa-de-verdade).
 - **Estado:** provisória. Quem decide é o teste com pessoas.

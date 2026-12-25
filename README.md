@@ -84,7 +84,7 @@ Abra o projeto e aperte Play, ou execute um pacote gerado. No mapa que abre com 
 | `M` | Trocar de mapa: protótipo, rua com garoa ou prédio da criatura |
 | `R` | Voltar ao início e medir de novo |
 
-**No prédio da criatura,** pegue o documento no escritório e volte para a rua. Ela é cega e ouve tudo o que você ouve: jogue com fone. Não há arma, e as teclas `1`, `2` e `T` não valem.
+**No prédio da criatura,** pegue o documento no escritório e volte para a rua. Ela é cega e ouve tudo o que você ouve: jogue com fone. Não há arma, e as teclas `1`, `2` e `T` não valem. A tela mostra só as quatro primeiras teclas; as outras são de quem testa.
 
 | Tecla | Ação |
 |---|---|
@@ -93,6 +93,7 @@ Abra o projeto e aperte Play, ou execute um pacote gerado. No mapa que abre com 
 | `Ctrl` esquerdo, segurado | Passo leve |
 | `E` | Portas, janela, TV e documento |
 | `R` | Recomeçar |
+| `C` | Trocar entre seco e chuva forte, e recomeçar |
 | `P` | Painel que explica o que ela ouviu |
 
 ## Estrutura

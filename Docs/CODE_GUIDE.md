@@ -111,7 +111,9 @@ Siga um passo do jogador até o ouvido da criatura:
 4. `Judge`: se sobrou margem, monta o `FTDGHeardNoise`. **É aqui que o lugar exato vira um lugar aproximado e o autor some.**
 5. `Sound/TDGEarComponent.cpp`, `MakeCue`: a mesma conta, agora para o fone de quem joga.
 
-**Experimente:** em `DA_Noise`, mude o alcance de `RunStep` de 12 para 6, jogue com o painel aberto (`P`) e veja a conta mudar.
+**A chuva usa a mesma conta.** Leia `Weather/TDGWeatherActor.cpp` de cima para baixo: `SetRaining` liga uma fonte de som na rua, e `StrikeLightning`, `StartThunder` e `StopThunder` se chamam em fila, cada um agendando o próximo. O que ela encobre em cada cômodo sai de `GetBackground`, em `TDGSoundSubsystem.cpp`, que mede o caminho da rua até ali.
+
+**Experimente:** em `DA_Noise`, mude o alcance de `RunStep` de 12 para 6, jogue com o painel aberto (`P`) e veja a conta mudar. Depois aperte `C` e compare o último número da conta com a janela aberta e fechada.
 
 ## 10. Criatura
 
@@ -130,7 +132,7 @@ Leia `Enemy/TDGEnemyController.cpp` nesta ordem:
 
 **Experimente:** digite `TDG.Seed 12` no console, aperte `R` e jogue. Repita com a mesma semente: ela começa no mesmo lugar e faz a mesma ronda, até você fazer algo diferente.
 
-O protótipo junta tudo em `Prototype/TDGPrototypeMatch.cpp`: ganhar, ser pego, recomeçar e registrar.
+O protótipo junta tudo em `Prototype/TDGPrototypeMatch.cpp`: ganhar, ser pego, recomeçar e escolher o clima. `Prototype/TDGMatchRecorder.cpp` só assiste e anota, com os avisos que as outras peças já dão. Nenhuma regra depende dele.
 
 ## Onde mexer para
 
@@ -151,6 +153,8 @@ O protótipo junta tudo em `Prototype/TDGPrototypeMatch.cpp`: ganhar, ser pego, 
 | Mudar alcance ou ângulo da interação | Componente `Interaction` em `BP_PrototypeCharacter` |
 | Mudar o alcance ou o áudio de um ruído | Asset `DA_Noise`, sem recompilar |
 | Mudar velocidades, audição, folga, aviso ou memória da criatura | Asset `DA_Creature`, sem recompilar |
+| Mudar o quanto a chuva e o trovão encobrem | `Rain` e `Thunder` em `DA_Noise`, sem recompilar |
+| Mudar o intervalo dos trovões, o tempo do aviso ou o clarão | Ator `Clima`, no mapa da criatura |
 | Criar uma sala | Arraste `TDGRoomVolume` para o mapa e ajuste a caixa. Ela deve encostar nas vizinhas |
 | Ligar duas salas | `BP_Opening_Door`, `BP_Opening_Window` ou, em um vão sem porta, `TDGPassage` |
 | Saber por que a criatura fez algo | Painel (`P`) ou as linhas `Criatura;` do log |

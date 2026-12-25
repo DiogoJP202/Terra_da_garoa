@@ -1,6 +1,6 @@
 # Testes da IA
 
-> **Os testes da entrega 1 do M1 já rodam;** a coluna Situação diz quais. Do M2 em diante, são critérios propostos. O nome de cada teste no código está em [TESTING](../TESTING.md).
+> **Os testes do M1 já rodam;** a coluna Situação diz como. Do M2 em diante, são critérios propostos. O nome de cada teste no código está em [TESTING](../TESTING.md).
 
 T01 a T25 vêm do documento original. T26 em diante são novos. O teste com pessoas está em [PROTOTYPE](PROTOTYPE.md#teste-com-jogadores).
 
@@ -21,26 +21,29 @@ As posições usam a planta do [protótipo](PROTOTYPE.md#versão-mínima-m1). Sa
 |---|---|---|---|---|---|---|
 | T02 Porta fechada reduz o som | Jogador em (12, 6) | Correr | Ela investiga a porta do escritório | Margem 6,6, com erro de até 0,1; lugar do indício é a porta | R, W | Roda |
 | T03 Porta aberta transmite mais | T02 com a porta aberta | Correr | Ela caça | Margem 12,6: exatamente 6 a mais que em T02 | R, W | Roda |
-| T04 Chuva lá fora não afeta dentro | Os dois no corredor, a 2,5 m; janela fechada | Andar no seco e na chuva forte | Mesma reação | Margem 5,0 nos dois casos | R, W | Só a conta. Clima na entrega 2 |
-| T05 Trovão cobre um ruído | Porta batida em (9, 8) | Bater com e sem trovão | Sem trovão ela caça; com ele, nada | Margens 13,4 e −6,6 | R, W | Só a conta. Trovão na entrega 2 |
+| T04 Chuva lá fora não afeta dentro | Os dois no corredor, a 2,5 m; janela fechada | Andar no seco e na chuva forte | Mesma reação | Margem 5,0 nos dois casos | R, W | Roda |
+| T05 Trovão cobre um ruído | Porta batida em (9, 8) | Bater com e sem trovão | Sem trovão ela caça; com ele, nada | Margens 13,4 e −6,6 | R, W | Roda |
 | T06 Usa o último lugar conhecido | Três ruídos: atrás da porta do escritório, no corredor onde ela está e na rua, pela janela. Jogador longe, em silêncio | Deixar ela investigar | Procura só onde ouviu, não onde o jogador está | 3 pontos no cômodo do ruído; nenhum na rua, onde ela não entra | M | Roda |
 | T07 Não segue a posição real | Ela caçando; jogador parado | Mover o jogador sem ruído, 4 vezes | O destino dela não muda | Os destinos são os mesmos da partida em que o jogador ficou parado | M | Roda |
 | T08 Memória enfraquece | Um indício com força 8 | Avançar o tempo | Força 4 em 10 s e 2 em 20 s | Esquecido quando passa de 40 s | R | Roda |
 | T09 Distração não confirma o jogador | Jogador na rua; ela no corredor | Ligar a TV | Ela investiga a TV | O tipo é "TV"; nunca entra em Ataca | M | Roda |
 | T17 Atravessa portas válidas | Ela em cada sala; portas fechadas | Mandar ir à sala vizinha | Abre, faz ruído e passa | Chega em até 15 s; com um objeto bloqueando o vão, desiste e volta à ronda | M | Roda |
-| T21 Câmera não muda os sentidos | Mesma semente, duas partidas | Trocar de câmera a cada segundo em uma delas | Partidas iguais | Registros idênticos | M | Entrega 2 |
-| T22 Clima não faz oscilar | Ela em ronda, sem ruído | Alternar seco e chuva forte a cada 2 s, por 60 s | Ronda normal | Mesmo número de trocas de estado da partida sem alternância | M | Entrega 2 |
-| T24 Fora da tela é igual | Mesma semente, duas partidas | Deixá-la fora do quadro em uma delas | Partidas iguais | Registros idênticos | M | Entrega 2 |
+| T21 Câmera não muda os sentidos | Mesma semente, duas partidas | Trocar de câmera a cada segundo em uma delas | Partidas iguais | Registros idênticos | M | Roda |
+| T22 Clima não faz oscilar | Ela em ronda, sem ruído | Alternar seco e chuva forte a cada 2 s, por 60 s | Ronda normal | Mesmo número de trocas de estado da partida sem alternância | M | Roda |
+| T24 Fora da tela é igual | Mesma semente, duas partidas | Deixá-la fora do quadro em uma delas | Partidas iguais | Registros idênticos | M | Roda |
 | T25 Cabe no orçamento | Pacote Development, uma criatura, trecho com caça | Medir 60 s | IA dentro da meta | Até 0,5 ms de CPU, meta provisória. GPU continua abaixo de 8 ms | P | Entrega 2 |
 | T26 Todo ataque tem aviso | Ela ao alcance do jogador | Provocar 100 ataques | Aviso antes de cada um | Pelo menos 0,5 s entre aviso e golpe, em todos | W | Roda |
-| T27 Nunca fica presa | 20 sementes, 6 min de jogo cada, em tempo acelerado | Jogador simulado faz ruídos ao acaso | Ela circula | Nenhum trecho de 10 s sem sair do lugar fora da escuta e do ataque | M | Roda a versão curta: 1 semente, 3 min. Completo na entrega 2 |
-| T28 O chamado vence a chuva | Chuva forte, janela aberta | Chamar de cada sala vizinha à do jogador, dos cantos mais distantes | O jogador ouve | Margem acima de 0 em todas as combinações. A rua fica de fora: ela não sai do prédio | R, W | Entrega 2 |
+| T27 Nunca fica presa | 20 sementes, 6 min de jogo cada, em tempo acelerado | Jogador simulado faz ruídos ao acaso | Ela circula | Nenhum trecho de 10 s sem sair do lugar fora da escuta e do ataque | M | Roda na suíte com 1 semente e 3 min. Completo, fora dela: 20 de 20 em 24/12/2026, maior parada de 1,7 s |
+| T28 O chamado vence a chuva | Chuva forte, janela aberta | Chamar de cada sala vizinha à do jogador, dos cantos mais distantes | O jogador ouve | Margem acima de 0 em todas as combinações. A rua fica de fora: ela não sai do prédio | R, W | Roda. Pior margem: 1,4 m |
 | T29 O jogador ouve pela mesma conta | 10 pares de posições | Tocar um som em cada par | Volume segue o caminho | O custo do áudio é igual ao custo da criatura | W | Roda |
 | T30 Mesma semente, mesma partida | Jogador simulado com roteiro | Rodar duas vezes | Partidas iguais | Registros idênticos | M | Roda |
 | T31 Mapa válido | O mapa do protótipo | Conferir salas e aberturas | Nada solto | Toda abertura toca duas salas; toda sala interna tem duas saídas por onde se anda | M | Roda |
 | T32 Dependências | Código-fonte | Ler os `#include` | Nenhum proibido | `Sound/` não inclui outras pastas do jogo; `Enemy/` só inclui `Sound/` e não usa nomes que dariam a posição exata de alguém | R | Roda |
 | T33 Primeiro encontrão | Ela em ronda; jogador parado no caminho | Encostar duas vezes | Na primeira, 1,2 s de folga; na segunda, pega | Ninguém é pego durante a folga | W, M | Roda |
 | T34 Costume tem piso | Mesmo ruído, no mesmo lugar, 6 vezes, sem resultado | Avaliar a novidade | 1; 0,6; 0,36; 0,3; 0,3; 0,3 | Nunca abaixo de 0,3; volta a 1 em 3 min | R | Roda |
+| T37 O aviso vence o trovão | Trovão, tudo aberto; ela em 37 lugares do mapa, o jogador ao alcance do braço dela | Gritar e avisar do golpe | O jogador ouve | Margem acima de 5 m em todos | M | Roda |
+| T38 Alcança o que imagina | Cada ponto do prédio, de 50 em 50 cm | Fazer ali um ruído fraco, que ela localiza com erro | Há caminho até o lugar imaginado | Nenhum ponto sem caminho | M | Roda |
+| T39 O registro conta a verdade | Partidas com roteiro, no seco e na chuva | Andar, mexer em portas, ligar a TV, correr no trovão, ser pego, ganhar e recomeçar | Cada coluna bate com o que aconteceu | Uma linha por partida; nada gravado durante os outros testes | M | Roda |
 
 **Se T21, T24 e T30 falharem juntos,** o sorteio não está vindo da semente. Resolva T30 primeiro.
 

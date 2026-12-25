@@ -1,6 +1,6 @@
 # Arquitetura da IA
 
-> **O M1 está em implementação.** A entrega 1, a partida no seco, já está no código. Chuva, registro em CSV e medição vêm na entrega 2. Visão e memória do ambiente continuam propostas. O que funciona hoje está em [GAMEPLAY_SYSTEMS](../GAMEPLAY_SYSTEMS.md).
+> **O M1 está no código** e espera o teste com jogadores. Visão e memória do ambiente continuam propostas. O que funciona hoje está em [GAMEPLAY_SYSTEMS](../GAMEPLAY_SYSTEMS.md).
 
 A regra do som está em [SOUND](SOUND.md). As decisões estão registradas em [DECISIONS](../DECISIONS.md), de D-018 a D-023. As explicações passo a passo estão em [STUDY](STUDY.md), e a ordem para ler o código, em [CODE_GUIDE](../CODE_GUIDE.md#9-som).
 
@@ -36,12 +36,14 @@ flowchart TD
   Prototype --> Enemy
   Prototype --> Character
   Prototype --> Sound
+  Prototype --> Weather
   Enemy --> Sound
-  Weather["Weather (entrega 2)"] --> Sound
+  Weather --> Sound
 ```
 
 - `Sound/` não conhece ninguém.
 - `Enemy/` só conhece `Sound/`. O jogador, a câmera e o protótipo ficam fora do alcance dela.
+- `Weather/` só conhece `Sound/`. A criatura não sabe que chove: ela só ouve menos.
 - `Character/` ainda não conhece o som. Quem junta passos e ouvido ao personagem é `ATDGPrototypeVisitor`, só neste mapa.
 - **Um teste confere (T32).** Ele lê os `#include` e também procura, em `Enemy/`, nomes que entregariam a posição exata de alguém, como `GetPlayerPawn`.
 
@@ -63,7 +65,7 @@ flowchart TD
 | `Enemy/ATDGEnemyController` | Escolhe o que seguir e faz o que cada estado pede | A criatura | Mapa |
 | `Enemy/ATDGEnemy` | Corpo: anda, esbarra em porta, faz som, sente quem está ao alcance | O mapa | Mapa |
 | `Enemy/UTDGEnemyProfile` | Números de cada criatura | Data Asset | Mundo de teste |
-| `Weather/ATDGWeatherActor` | Nível da chuva e trovões. Entrega 2 | O mapa | Mundo de teste |
+| `Weather/ATDGWeatherActor` | Liga a chuva; sorteia relâmpago e trovão; faz o clarão | O mapa | Mundo de teste |
 
 - **Passos ficam em `Sound/`,** não em `Character/` como no plano. A criatura também dá passos, e `Enemy/` não pode incluir `Character/`.
 - **Limpeza:** cada peça se registra no som ao nascer e sai ao morrer. O sistema de som não segura referências fortes.
@@ -98,14 +100,14 @@ Só os que guardam estado. As regras puras e os Data Assets não têm ciclo de v
 | **Dono** | O mundo | A porta ou janela | A criatura | O mapa | O mapa |
 | **Tempo de vida** | O mapa aberto | O da porta | O da criatura | Até o mapa fechar | O mapa aberto |
 | **Depende de** | Nada | Nada | Som, navegação | Som | Som |
-| **Guarda** | Salas, aberturas, ouvintes, fontes ligadas | Estado e perda | Até 8 indícios, estado, alvo, costume | Perfil | Nível, próximo trovão |
-| **Recebe** | Ruídos; fonte que liga ou desliga | Abrir, fechar, pedido para abrir | Indícios, toque, chegada, falha de rota | Ordens | Horários do mapa |
-| **Emite** | Indício para cada ouvinte; ruído exato para o áudio e o registro | "Mudei" e "alguém quer passar" | Troca de estado, encontrão, captura, desistência | Passos, gritos, porta em que esbarrou | Nível, relâmpago, trovão |
-| **Funções públicas** | Emitir ruído, registrar, medir, consultar salas | Mudar estado, ler perda | Receber indício, ler estado, alvo e memória | Velocidade, gritar, sentir quem está perto | Mudar clima |
+| **Guarda** | Salas, aberturas, ouvintes, fontes ligadas | Estado e perda | Até 8 indícios, estado, alvo, costume | Perfil | Se chove, próximo trovão |
+| **Recebe** | Ruídos; fonte que liga ou desliga | Abrir, fechar, pedido para abrir | Indícios, toque, chegada, falha de rota | Ordens | Chove ou não, semente |
+| **Emite** | Indício para cada ouvinte; ruído exato para o áudio e o registro | "Mudei" e "alguém quer passar" | Troca de estado, o que segue, encontrão, captura, desistência | Passos, gritos, porta em que esbarrou | Relâmpago, trovão |
+| **Funções públicas** | Emitir ruído, registrar, medir, consultar salas | Mudar estado, ler perda | Receber indício, ler estado, alvo e memória | Velocidade, gritar, sentir quem está perto | Ligar ou parar a chuva |
 | **Atualiza** | Por evento | Por evento | Por evento e timers. O tato, dez vezes por segundo | Movimento da Unreal | Por timer |
-| **Limpa** | Remove quem se desregistra | Sai do registro ao ser destruída | Para tudo ao perder o corpo | Nada a limpar | Para os timers |
-| **Blueprint** | Nada | Perda por instância | Nada | Aparência e perfil, em classe derivada | Curvas e horários |
-| **Testes** | T02 a T05, T28, T29 | T31 | T06 a T09, T34 | T17, T26, T27, T33 | T22 |
+| **Limpa** | Remove quem se desregistra | Sai do registro ao ser destruída | Para tudo ao perder o corpo | Nada a limpar | Para a chuva e o timer |
+| **Blueprint** | Nada | Perda por instância | Nada | Aparência e perfil, em classe derivada | Intervalos e clarão, no mapa |
+| **Testes** | T02 a T05, T28, T29 | T31 | T06 a T09, T34 | T17, T26, T27, T33 | T04, T05, T22 |
 | **Risco maior** | Sala mal desenhada | Estado diferente do visual | Regra difícil de ler | Travar em porta | Nível que não combina com o áudio |
 | **Manutenção** | Baixa | Baixa | Média | Média | Baixa |
 
@@ -410,6 +412,6 @@ Não chegou até ela
 | Por que mudou de decisão? | Linha `estado` do log, com o que a fez mudar |
 | Por que ficou presa na porta? | Evento "sem progresso", com o nome da porta |
 
-- **Duas saídas hoje:** o painel e o log do jogo, com uma linha `Criatura;` por acontecimento: hora, o que houve e a conta. O CSV por partida vem na entrega 2.
+- **Três saídas:** o painel; o log do jogo, com uma linha `Criatura;` por acontecimento; e dois CSV em `Saved/Playtests`, um com uma linha por partida e outro com os acontecimentos. As colunas estão em [TESTING](../TESTING.md#dados-da-criatura).
 - **Repetição:** a semente aparece no painel e no log. Digite `TDG.Seed <número>` no console e aperte `R` para repetir o sorteio daquela partida.
 - **Fora do jogo final:** painel, semente e registro vivem em `Prototype/`, que será descartada.

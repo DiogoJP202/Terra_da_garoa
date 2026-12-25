@@ -1,6 +1,6 @@
 # Som e clima
 
-> **No código desde 24/12/2026,** no seco: a regra, as salas, as portas, a TV e o que o jogador ouve. A seção [Clima](#clima) vem na entrega 2 do M1, e [Superfícies](#superfícies-m2), no M2. Os números são pontos de partida, para ajustar jogando.
+> **No código desde 24/12/2026:** a regra, as salas, as portas, a TV, a chuva forte, os trovões e o que o jogador ouve. [Superfícies](#superfícies-m2) vem no M2. Os números são pontos de partida, para ajustar jogando.
 
 Para quem programa, faz áudio ou desenha cenário. As outras peças estão em [ARCHITECTURE](ARCHITECTURE.md).
 
@@ -30,7 +30,10 @@ Tudo é medido em metros, para caber na cabeça: "porta fechada custa 6 metros",
 | Telefone tocando | 20 | M2 |
 | Chamado da criatura | 28 | M1 |
 | Trovão | 30 por uns 2 s | M1 |
+| Grito de alerta e aviso de ataque | 40 | M1 |
 | Tiro | 60 | M3 |
+
+O grito e o aviso têm 40 m para vencer o trovão com a janela aberta. Com os 28 m do chamado, o golpe poderia vir sem o jogador ouvir nada antes.
 
 **Audição da criatura:** 1,0 andando; 1,5 parada escutando; 0,8 caçando.
 
@@ -102,6 +105,7 @@ flowchart TD
 ```
 
 - **Na mesma sala,** ela sabe o lugar com erro. O erro vai de 3 m, no limite da audição, a 0,3 m, bem perto: `erro = maior entre 0,3 e (3 − margem ÷ 3)`.
+- **O lugar imaginado fica a pelo menos 45 cm das paredes.** Mais perto que isso, o chão livre mais próximo podia ser o do outro lado, sem caminho até lá, e ela desistia de um ruído que tinha ouvido.
 - **Em outra sala,** ela só sabe de qual porta veio o som. Vai até a porta, escuta de novo e só então entra.
 - **Na própria porta,** o ruído parece vir do outro lado. Quem abre a porta da sala em que ela está a chama até a porta.
 - **O tipo do ruído** só é reconhecido com margem de 3 m ou mais. Abaixo disso é "algum barulho".
@@ -170,12 +174,17 @@ fundo da sala = nível da chuva − perdas até a rua − 2 m por sala atravessa
 | Tempestade | 13 | 3 | 11 |
 | Trovão | 30 | 20 | 28 |
 
-- **O fundo só é recalculado** quando o clima, uma porta ou uma janela muda.
+O M1 só tem dois climas: seco, ou chuva forte com trovões. Os outros são propostas. **A porta da rua também conta:** aberta, com a janela fechada, ela deixa entrar 7 na recepção e 5 no corredor.
+
+- **O fundo é calculado a cada ruído,** pelo mesmo caminho das portas. Guardar o resultado só vale a pena se a medição mostrar que pesa.
+- **Com mais de um barulho de fundo, vale o mais alto.** Eles não se somam.
+- **Chuva e trovão nunca viram indício.** Ela não vai até a janela porque está chovendo.
 - **Fontes de fundo locais** usam a mesma peça: TV, rádio, calha, telhado de zinco, vazamento. Perto delas, a criatura ouve menos.
 - **Uma fonte que se liga atrai uma vez.** Cada vez que a TV é ligada, a criatura pode ir até ela. Depois de conferir, a TV só encobre os passos por perto. Sem isso, a atração não acabaria nunca.
 - **Neblina não entra na conta.** Ela só vale para criaturas que enxergam.
-- **O relâmpago vem uns 2 s antes do trovão.** É o aviso para o jogador preparar a ação barulhenta.
-- **O nível muda aos poucos,** em cerca de 10 s, e não reavalia ruídos antigos. Assim a criatura não fica trocando de estado.
+- **O relâmpago vem 2 s antes do trovão,** que encobre por mais 2 s. É o aviso para o jogador preparar a ação barulhenta. O primeiro vem entre 6 e 12 s de partida, e os outros, de 12 a 25 s depois de cada trovão.
+- **O clarão aparece em qualquer cômodo e é um só,** sem piscar, por causa de quem tem fotossensibilidade.
+- **O clima não muda durante uma partida do M1.** Diminuir aos poucos, em cerca de 10 s, vem no M2, com a chuva que para. Ruídos antigos nunca são reavaliados, então trocar o clima não faz a criatura trocar de estado (T22).
 
 **Por que não usar os multiplicadores do documento original** (de 100% a 25%): eles cortariam o tiro e o passo por igual e valeriam também dentro de casa. Somar metros resolve os dois casos sem exceção.
 
@@ -197,6 +206,8 @@ A mesma conta decide a audição da criatura e o volume no fone. Se as duas dive
 - **O volume sai da margem, não da engine.** Com câmera fixa, a Unreal mediria a distância a partir da câmera. `UTDGEarComponent` desliga essa atenuação e usa a nossa conta, com o ouvido no personagem e audição 1.
 - **Volume cheio só com 28 m de margem,** que é o chamado dela ao pé do ouvido. Assim a distância se ouve em todo o caminho, e não só no fim dele.
 - **Porta fechada abafa:** corta o que passa de cerca de 1.000 Hz. A janela fechada, de 800 Hz.
+- **A chuva é uma gravação só,** a da rua. O jogo a abafa conforme as portas e a janela. Com tudo fechado, sobra um fio de som, para o jogador saber que ainda chove.
+- **A chuva também esconde a criatura do jogador,** na mesma medida em que o esconde dela.
 - **De outra sala,** o som vem da abertura por onde chegou, como para a criatura.
 - **Esquerda e direita são as da tela,** medidas a partir do personagem. A menos de 1,5 m, o som vai para o centro.
 - **O jogo fica mudo sem foco.** É o padrão da Unreal: clique na janela antes de julgar o som.
@@ -214,7 +225,7 @@ Uma tabela única por piso e jeito de andar. Não há multiplicador, então nada
 
 ## Sons do protótipo
 
-São treze. Os provisórios são feitos por script, até chegarem os do Felipe. Dez já estão no jogo, com as fontes em `Art/Creature/`.
+São doze, todos já no jogo. São provisórios, feitos por script até chegarem os do Felipe, e as fontes estão em `Art/Creature/`.
 
 | Som | Situação |
 |---|---|
@@ -222,9 +233,9 @@ São treze. Os provisórios são feitos por script, até chegarem os do Felipe. 
 | Porta abrindo e porta batendo | Prontos |
 | TV | Pronto |
 | Passo, chamado, grito de alerta e aviso de ataque da criatura | Prontos |
-| Chuva na rua, chuva abafada e trovão | Entrega 2 |
+| Chuva e trovão | Prontos |
 
-O grito de alerta não estava na lista inicial. Ele avisa que a caça começou, e por isso precisa ser diferente do chamado.
+O grito de alerta não estava na lista inicial. Ele avisa que a caça começou, e por isso precisa ser diferente do chamado. A chuva abafada saiu dela, porque o jogo já abafa a da rua.
 
 **Para trocar um som:** importe o WAV e escolha-o no tipo de ruído, no asset `DA_Noise`. Não mexa no volume do arquivo para compensar distância: quem cuida disso é a conta.
 

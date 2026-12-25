@@ -7,9 +7,9 @@
 | Pessoa | Primeiro pedido | Por que agora |
 |---|---|---|
 | **Luiz** | Uma planta em que as salas formam uma volta e a ficha do puzzle | A volta é o que torna a criatura justa. O puzzle libera o M2 |
-| **Felipe** | Treze sons, no lugar dos provisórios | O jogo depende do ouvido, e os sons atuais são feitos por script |
+| **Felipe** | Doze sons, no lugar dos provisórios | O jogo depende do ouvido, e os sons atuais são feitos por script |
 | **Thiago** | Um personagem de teste com duas animações | É o primeiro personagem animado do projeto. Melhor achar os problemas com um boneco |
-| **Diogo** | Jogar a entrega 1 com fone e convidar 5 pessoas de fora | Sem os jogadores, não há como saber se funciona |
+| **Diogo** | Jogar com fone, no seco e na chuva, e aplicar o teste com 5 pessoas de fora | Sem os jogadores, não há como saber se funciona |
 
 Nenhum desses pedidos trava o M1. Ele usa caixas cinza e sons feitos por script.
 
@@ -32,10 +32,10 @@ Nenhum desses pedidos trava o M1. Ele usa caixas cinza e sons feitos por script.
 - Escala, nomes e materiais seguem [ART_PIPELINE](../ART_PIPELINE.md).
 
 **Felipe, áudio**
-- Os treze sons de [SOUND](SOUND.md#sons-do-protótipo).
+- Os doze sons de [SOUND](SOUND.md#sons-do-protótipo).
 - O chamado da criatura: curto, grave e diferente de tudo na cidade. É o som mais importante do jogo.
 - Um som por estado: ronda, alerta, caça e aviso de ataque.
-- Chuva em três versões: na rua, dentro com a janela fechada e dentro com a janela aberta.
+- Uma chuva forte gravada ao ar livre, que emende sem corte. Dentro do prédio, o jogo abafa a mesma gravação conforme as portas e a janela.
 - Os números de alcance são da programação. O volume e o caráter do som são seus. Se um som parecer mais alto ou mais baixo do que a tabela diz, avise.
 
 **Diogo, programação**
@@ -148,11 +148,11 @@ Seguem o padrão do quadro: área, prioridade, aceite e evidência antes de conc
 
 ### Áudio
 
-**11. Treze sons provisórios**
+**11. Doze sons provisórios**
 - **Área:** Áudio. **Com:** Diogo. **Prioridade:** P0. **Etapa:** M1
 - **Objetivo:** trocar os sons de script por sons que ajudam a entender.
 - **Descrição:** a lista está em `Docs/AI/SOUND.md`. Qualidade de rascunho.
-- **Checklist:** três passos; porta abrindo e batendo; TV; chuva fora e dentro; trovão; chamado; grito de alerta; passo da criatura; aviso de ataque.
+- **Checklist:** três passos; porta abrindo e batendo; TV; chuva; trovão; chamado; grito de alerta; passo da criatura; aviso de ataque.
 - **Depende de:** nada. **Estimativa:** Felipe define
 - **Aceite:** de olhos fechados, dá para dizer o que a criatura está fazendo. **Evidência:** arquivos WAV e nomes
 

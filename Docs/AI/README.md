@@ -1,6 +1,6 @@
 # IA dos inimigos
 
-> **A primeira criatura já caça no protótipo,** no seco: é a entrega 1 do M1, à espera da sua partida. O resto é planejamento. O que funciona está em [GAMEPLAY_SYSTEMS](../GAMEPLAY_SYSTEMS.md).
+> **A primeira criatura já caça no protótipo,** no seco e na chuva forte. Falta o teste com cinco pessoas, que decide se a ideia continua. O resto é planejamento. O que funciona está em [GAMEPLAY_SYSTEMS](../GAMEPLAY_SYSTEMS.md).
 
 **A ideia em uma frase:** você não se esconde atrás de móveis, você se esconde dentro do barulho da cidade.
 
@@ -22,7 +22,7 @@
 | [ARCHITECTURE](ARCHITECTURE.md) | Peças, memória, decisão, tecnologias, desempenho e depuração |
 | [CREATURES](CREATURES.md) | O Ouvinte, outras nove criaturas, comunicação, ritmo e sanidade |
 | [PROTOTYPE](PROTOTYPE.md) | Versões mínima e expandida, teste com jogadores, simulação e resultados do robô |
-| [TESTS](TESTS.md) | T01 a T36 |
+| [TESTS](TESTS.md) | T01 a T39 |
 | [MILESTONES](MILESTONES.md) | Etapas, prioridades, cortes e riscos |
 | [TEAM](TEAM.md) | Pedidos por pessoa e cartões para o Trello |
 | [STUDY](STUDY.md) | Decisões explicadas e trilha de estudos |
@@ -76,7 +76,7 @@ Para várias criaturas, é uma boa escolha. Para a primeira, é cedo: custa dois
 Sim. O da Unreal mede em linha reta, ignora paredes e entrega quem fez o som.
 
 **5. Como implementar chuva afetando som e visão de maneira eficiente e compreensível?**
-No som, a chuva é um ruído de fundo por sala, que entra pelas aberturas. Só é recalculado quando algo muda. Na visão, no futuro, um limite de distância que vale só ao ar livre.
+No som, a chuva é um ruído de fundo por sala, que entra pelas aberturas. A conta é a mesma dos passos, feita a cada ruído. Na visão, no futuro, um limite de distância que vale só ao ar livre.
 
 **6. Como permitir que criaturas investiguem sem saber a localização real do jogador?**
 Elas recebem só um lugar aproximado, a incerteza, a hora e a força. O autor do ruído não sai do sistema de som, e um teste confere isso.

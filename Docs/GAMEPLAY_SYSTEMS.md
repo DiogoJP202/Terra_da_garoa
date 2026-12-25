@@ -12,9 +12,9 @@ Estados: `Implementado e validado`, `Implementado e não validado`, `Planejado`,
 | Interação de teste | Implementado, aguardando playtest | 1 | Movimentação |
 | Interação unificada | Bloqueado | 2 | Especificação de um puzzle |
 | Mira e ataque de teste | Implementado, aguardando playtest | 2b | Câmera |
-| Som por salas e portas | Implementado no seco, aguardando playtest | 2c | Movimentação |
-| Criatura que caça pelo som | Implementado no seco, aguardando playtest | 2c | Som |
-| Chuva e trovão cobrindo ruídos | Planejado | 2c, entrega 2 | Som |
+| Som por salas e portas | Implementado, aguardando playtest | 2c | Movimentação |
+| Criatura que caça pelo som | Implementado, aguardando playtest | 2c | Som |
+| Chuva e trovão cobrindo ruídos | Implementado, aguardando playtest | 2c | Som |
 | Inventário e recursos | Aguardando decisão | 4 | Mecânica central, regras de cura e recarga |
 | Persistência (save) | Planejado | 4 | IDs estáveis nos objetos |
 | Combate | Aguardando decisão | 5 | Esquema de controle, A ou B |
@@ -98,7 +98,7 @@ Estados: `Implementado e validado`, `Implementado e não validado`, `Planejado`,
 
 ## Fase 2c: a criatura que só ouve
 
-**Mapa:** `Content/TDG/Prototypes/Creature/L_Prototype_Creature`, com rua, recepção, corredor, escritório e área de serviço em caixas cinza. Planta em [AI/PROTOTYPE](AI/PROTOTYPE.md#versão-mínima-m1). A chuva e o trovão vêm na entrega 2.
+**Mapa:** `Content/TDG/Prototypes/Creature/L_Prototype_Creature`, com rua, recepção, corredor, escritório e área de serviço em caixas cinza. Planta em [AI/PROTOTYPE](AI/PROTOTYPE.md#versão-mínima-m1).
 
 **Objetivo:** pegar o documento no escritório e voltar à rua. Não há arma. Ser pego recomeça a partida.
 
@@ -121,6 +121,14 @@ Estados: `Implementado e validado`, `Implementado e não validado`, `Planejado`,
 - A TV ligada encobre os ruídos perto dela e atrai a criatura uma vez a cada vez que é ligada.
 - O jogador ouve a criatura pela mesma conta. Conta completa em [AI/SOUND](AI/SOUND.md).
 
+**Regras do clima**
+
+- A partida é toda no seco ou toda na chuva forte. `C` troca e recomeça.
+- A chuva encobre 9 m de qualquer ruído na rua. Dentro, com tudo fechado, não encobre quase nada; com a janela do corredor ou a porta da rua abertas, até 7 m.
+- O trovão dura 2 s e encobre muito mais, até com tudo fechado. Um relâmpago avisa 2 s antes, em qualquer cômodo.
+- A chuva esconde a criatura do jogador na mesma medida. O chamado dela vence a chuva, e o grito e o aviso do golpe vencem até o trovão.
+- Ela não vai conferir a chuva nem o trovão.
+
 **Regras da criatura**
 
 - É cega. Só sabe o que ouve, e sempre com erro: o lugar aproximado, ou a porta por onde o som chegou.
@@ -138,7 +146,8 @@ Estados: `Implementado e validado`, `Implementado e não validado`, `Planejado`,
 - [ ] Fechar uma porta ajuda de um jeito que o jogador percebe.
 - [ ] O primeiro encontrão parece justo.
 - [ ] Quem é pego consegue dizer por quê.
-- [ ] O [teste com cinco pessoas](AI/PROTOTYPE.md#teste-com-jogadores) atinge os mínimos. Só depois da entrega 2.
+- [ ] O jogador percebe sozinho que a chuva muda o jogo.
+- [ ] O [teste com cinco pessoas](AI/PROTOTYPE.md#teste-com-jogadores) atinge os mínimos.
 
 ## Fases seguintes
 

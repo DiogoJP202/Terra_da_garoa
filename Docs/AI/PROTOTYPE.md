@@ -1,6 +1,6 @@
 # Protótipo: O Último Telefone da Rua
 
-> **A versão mínima (M1) já dá para jogar no seco:** é a entrega 1. A chuva, o registro em CSV e o teste com jogadores vêm na entrega 2. A versão expandida é proposta. Teclas e regras estão em [GAMEPLAY_SYSTEMS](../GAMEPLAY_SYSTEMS.md).
+> **A versão mínima (M1) está pronta** e espera o [teste com jogadores](#teste-com-jogadores). A versão expandida é proposta. Teclas e regras estão em [GAMEPLAY_SYSTEMS](../GAMEPLAY_SYSTEMS.md).
 
 ## A pergunta
 
@@ -51,17 +51,19 @@ As salas de dentro formam uma volta, e nenhuma fica sem saída. A criatura não 
 - As portas só ficam abertas ou fechadas, e nenhuma fecha sozinha. O jeito de andar define a força: 4 m de ruído no passo leve, 6 m andando e 18 m correndo.
 - A criatura deixa abertas as portas que atravessa.
 - Controle B, relativo à câmera. Trocar o controle no meio mediria duas coisas.
-- Duas condições: seco e chuva forte, com um relâmpago uns 2 s antes de cada trovão. Chuva e trovão são da entrega 2.
+- Duas condições: seco, ou chuva forte com trovões. O relâmpago vem 2 s antes de cada trovão. O clima não muda no meio da partida.
 - Caixas cinza e estilo Limpo, para a imagem não interferir.
 - Sons provisórios feitos por script.
 
 **Fora:** visão, combate, animação, telefone, escada, armário, poça, inventário, legendas de som e arte final.
 
-**O registro** já anota cada ruído, cada indício com a conta, cada troca de estado e o fim da partida no log do jogo. Na entrega 2, vira um CSV por partida, com o clima, as portas e a TV.
+**O registro** guarda uma linha por partida: o clima, como a pessoa andou, o que usou do cenário e o último ruído que a criatura seguiu. Um segundo arquivo conta a partida passo a passo. As colunas estão em [TESTING](../TESTING.md#dados-da-criatura).
 
 ## Teste com jogadores
 
 Cinco pessoas que não conhecem o projeto. Fone obrigatório, sala quieta, uma por vez.
+
+Build, teclas de quem aplica e ordem de cada pessoa estão em [TESTING](../TESTING.md#teste-da-criatura).
 
 **Preparação**
 1. Rodar o pacote, não o editor. Conferir volume e fone.
@@ -90,10 +92,10 @@ Não perguntar "a chuva ajudou?" antes da pergunta 4. Isso entregaria a resposta
 
 | Critério | Mínimo | Como medir |
 |---|---|---|
-| Explica certo por que ela foi até ali | 4 de 5 | Pergunta 1, comparada com o último indício do registro |
+| Explica certo por que ela foi até ali | 4 de 5 | Pergunta 1, comparada com `ultimo_indicio` no registro |
 | Usa porta, janela, TV ou trovão de propósito | 3 de 5 | Pergunta 5, confirmada no registro da segunda partida |
 | Nota sozinho que a chuva mudou o jogo | 3 de 5 | Pergunta 4 |
-| Nenhuma morte sem aviso | Todas | Registro e pergunta 6 |
+| Nenhuma morte sem aviso | Todas | `ultimo_aviso_antes_ms` no registro e pergunta 6 |
 
 Cinco pessoas mostram problemas grandes de compreensão. Não provam preferência nem permitem estatística, e o texto do TCC deve dizer isso.
 
@@ -194,21 +196,26 @@ As tabelas acima usam portas sempre fechadas, que abrem na hora e com o mesmo ru
 
 ## Jogador robô no mapa de verdade
 
-Com o jogo pronto no seco, um robô passou a jogar no mapa, pelas mesmas teclas que você. Ele faz o caminho mais curto e nunca se esconde, não fecha portas nem usa a TV.
+Com o jogo pronto, um robô passou a jogar no mapa, pelas mesmas teclas que você. Ele faz o caminho mais curto e nunca se esconde nem usa a TV. São 60 partidas por célula, 900 no total, com os mesmos sorteios em cada coluna.
 
-| Robô | Como anda | Ganha | Tempo médio da vitória |
-|---|---|---|---|
-| Só corre | Sempre correndo | 7 de 40 (18%) | 13 s |
-| Só anda | Sempre andando | 6 de 20 (30%) | 24 s |
-| De ouvido | Para quando os passos dela param, pisa leve quando ela está perto, corre quando ela grita | 10 de 20 (50%) | 37 s |
+| Robô | Seco | Chuva, tudo fechado | Chuva, porta da rua aberta | Chuva, só a janela aberta | Chuva, as duas abertas |
+|---|---|---|---|---|---|
+| Só corre | 20% | 13% | 28% | 33% | 23% |
+| Só anda | 30% | 38% | 63% | 52% | 63% |
+| De ouvido | 47% | 47% | 65% | 58% | 62% |
+| **Média** | **32%** | **33%** | **52%** | **48%** | **49%** |
 
-- **A ordem é a que queríamos:** escutar vale mais que andar, e andar vale mais que correr.
+O de ouvido para quando os passos dela param, pisa leve quando ela está perto e corre quando ela grita. O robô deixa abertas as portas por onde passa, menos a da rua nas colunas "tudo fechado" e "só a janela aberta": essa ele fecha ao entrar.
+
+- **No seco, a ordem é a que queríamos:** escutar vale mais que andar, e andar vale mais que correr.
+- **A chuva só ajuda quando entra no prédio.** Com tudo fechado, é igual ao seco. Com uma abertura, a chance média sobe de 33% para uns 50%.
+- **A porta da rua já basta, e isso pode atrapalhar o teste.** Quem entra e a deixa aberta ganha a ajuda da chuva sem ter decidido nada, e abrir a janela não acrescenta. Por isso, no teste, conte como uso de propósito só o que a pessoa explicar.
 - **Não compare com as tabelas acima.** Lá, o cuidadoso desvia das salas e foge. Aqui, ninguém desvia.
-- **São poucas partidas.** Com 20, a diferença entre 30% e 50% ainda pode ser sorte.
+- **Diferenças pequenas podem ser sorte.** Com 60 partidas, o número de cada célula pode variar uns 13 pontos para cima ou para baixo.
 
 Para repetir, veja [TESTING](../TESTING.md#partidas-em-série).
 
-**O que mudou por causa dele e da primeira partida de verdade,** em 24/12/2026
+**O que mudou por causa do robô, das partidas longas e da primeira partida de verdade,** em 24/12/2026
 
 | Achado | Mudança |
 |---|---|
@@ -217,3 +224,5 @@ Para repetir, veja [TESTING](../TESTING.md#partidas-em-série).
 | Abriram a porta da rua a 3 m dela, e ela não se mexeu | Um ruído na porta da sala dela a chama até a porta |
 | Com passos na rua, ela trocava de estado a cada passo | Ela fica na porta, escutando, até o barulho parar |
 | Depois de um encontrão, ela ignorava quem corresse ao lado | Caçando ou procurando, vale o último ruído que mereça conferir |
+| Em 2 horas de jogo simulado, ela desistiu 8 vezes de um ruído ouvido junto da parede, porque o lugar que imaginava caía do outro lado | O lugar imaginado fica a pelo menos 45 cm das paredes. Refeitas as 2 horas, nenhuma desistência |
+| Com a janela aberta, um trovão podia encobrir o aviso do golpe | O grito e o aviso passaram de 28 para 40 m de alcance |

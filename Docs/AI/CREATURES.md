@@ -53,7 +53,7 @@ Para comparar, o jogador anda a 1,7 m/s, corre a 3,6 m/s e faz o passo leve a 0,
 | # | Regra | Teste |
 |---|---|---|
 | 1 | Só age por indício, nunca pela posição real do jogador | T07 |
-| 2 | Todo ataque tem um aviso que se vê ou se ouve | T26 |
+| 2 | Todo ataque tem um aviso que se vê ou se ouve, até durante um trovão | T26, T37 |
 | 3 | O primeiro encontrão dá 1,2 s para fugir. No segundo, ela pega | T33 |
 | 4 | O chamado dela vence a chuva | T28 |
 | 5 | Distração repetida rende menos, mas nunca deixa de funcionar | T34 |

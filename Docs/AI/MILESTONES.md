@@ -1,6 +1,6 @@
 # Etapas da IA
 
-> **Só o M1 está aprovado.** A entrega 1 está pronta e espera a sua partida. A entrega 2 só começa depois dela. As outras etapas são propostas. A ordem do jogo inteiro fica em [ROADMAP](../ROADMAP.md).
+> **Só o M1 está aprovado.** O código está pronto e espera o teste com cinco jogadores, que decide o M2. As outras etapas são propostas. A ordem do jogo inteiro fica em [ROADMAP](../ROADMAP.md).
 
 ## Prazo e premissas
 
@@ -62,7 +62,7 @@ flowchart TD
 | **Arquivos** | `Sound/`, `Enemy/`, `Weather/`, mapa e porta de teste em `Prototype/`, testes em `Tests/` |
 | **Classes** | As 15 peças de [ARCHITECTURE](ARCHITECTURE.md#peças-do-m1) |
 | **Complexidade** | Alta: é a primeira vez com navegação, IA e áudio neste projeto |
-| **Aceite** | T02 a T09, T17, T21, T22, T24 a T34, os 43 testes atuais e o [teste com jogadores](PROTOTYPE.md#teste-com-jogadores) |
+| **Aceite** | T02 a T09, T17, T21, T22, T24 a T34, T37 a T39, os 43 testes de antes e o [teste com jogadores](PROTOTYPE.md#teste-com-jogadores) |
 | **Alternativa mais simples** | Sem áudio próprio no fone, só com o painel. Rejeitada: o jogador é quem precisa ouvir |
 | **O que dá para cortar** | TV, depois trovão. Porta, janela e chuva ficam |
 
@@ -95,10 +95,10 @@ flowchart TD
 | 5 | Corpo, rotas, portas e estados | G | Pronta: T06, T07, T09, T17, T26, T33 e T27 curto |
 | 6 | Ganhar, perder, recomeçar, painel e semente | M | Pronta: T30 |
 | 7 | Dez sons provisórios e volume pelo caminho | M | Pronta: T29 |
-| 8 | Build para jogar e ajustar | P | Pronta. Falta a sua partida |
-| 9 | Chuva forte, relâmpago e trovão, com os três sons deles | P | T04, T05, T22 e T28 com o clima |
-| 10 | Registro em CSV e partidas longas | M | T21, T24 e T27 completo |
-| 11 | Medição e build do teste com jogadores | P | T25 |
+| 8 | Build para jogar e ajustar | P | Pronta |
+| 9 | Chuva forte, relâmpago e trovão, com os sons deles | P | Pronta: T04, T05, T22, T28 e T37 com o clima |
+| 10 | Registro em CSV e partidas longas | M | Pronta: T21, T24, T38, T39 e T27 completo |
+| 11 | Medição e build do teste com jogadores | P | Falta medir e aplicar o teste |
 
 **Riscos**
 

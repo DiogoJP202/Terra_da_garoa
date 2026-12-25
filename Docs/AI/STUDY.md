@@ -2,7 +2,7 @@
 
 Para o Diogo, e para quem precisar explicar o sistema à banca. Cada decisão aparece com o problema, a saída mais simples, o limite dela e como testar.
 
-> Todo o código citado já está no projeto, menos a chuva. A ordem para ler está em [CODE_GUIDE](../CODE_GUIDE.md#9-som).
+> Todo o código citado já está no projeto. A ordem para ler está em [CODE_GUIDE](../CODE_GUIDE.md#9-som).
 
 ## As decisões
 
@@ -101,14 +101,14 @@ Cada tema parte de algo que já existe no projeto.
 | Vetores e produto escalar | [TDGTargetRules.h](../../Source/TerraDaGaroa/Targeting/TDGTargetRules.h) | Visão, no futuro | Alvo a 1 m, alcance 2 m, 30° do corpo. A nota é 0,5 × 0,5 + 0,5 × 0,866 = 0,683. Refaça com 60° |
 | Distância e ângulo | [TDGAimRules.h](../../Source/TerraDaGaroa/Combat/TDGAimRules.h) | Alcance do ruído | Por que `Score` ignora a altura? O comentário responde |
 | Grafos e menor caminho | [TDGSoundPath.h](../../Source/TerraDaGaroa/Sound/TDGSoundPath.h) | Rota da criatura, que a Unreal calcula | Ache no papel o caminho do som de (12, 6) no escritório até (2, 4) na recepção. Resposta abaixo |
-| Probabilidade e semente | [TDGEnemyController.cpp](../../Source/TerraDaGaroa/Enemy/TDGEnemyController.cpp), `PickPoint` | T27 completo, com 20 sementes | Por que 5 pessoas mostram um problema, mas não provam uma preferência? |
+| Probabilidade e semente | [TDGEnemyController.cpp](../../Source/TerraDaGaroa/Enemy/TDGEnemyController.cpp), `PickPoint`, e T27 completo, com 20 sementes | Teste com cinco pessoas | Por que 5 pessoas mostram um problema, mas não provam uma preferência? |
 | Máquina de estados | [TDGEnemyRules.h](../../Source/TerraDaGaroa/Enemy/TDGEnemyRules.h) | Segunda criatura | Desenhe os cinco estados no papel, só lendo a função. Compare com o diagrama de [ARCHITECTURE](ARCHITECTURE.md#decisão) |
 | Nota (utility) | `TDGTargetRules::Score` e [TDGEvidence.h](../../Source/TerraDaGaroa/Enemy/TDGEvidence.h), `Note` | Ritmo, se entrar | Um ruído de força 6 a 10 m e outro de força 4 a 2 m: qual ela segue? Resposta abaixo |
-| Eventos | [TDGCombatComponent.h](../../Source/TerraDaGaroa/Combat/TDGCombatComponent.h#L98) | Clima | Quem ouve `OnNoise`? E por que a criatura não pode? |
+| Eventos | [TDGCombatComponent.h](../../Source/TerraDaGaroa/Combat/TDGCombatComponent.h#L98) e [TDGWeatherActor.h](../../Source/TerraDaGaroa/Weather/TDGWeatherActor.h) | Telefone | Quem ouve `OnNoise`? E por que a criatura não pode? |
 | C++ na Unreal e memória | [TDGSoundSubsystem.h](../../Source/TerraDaGaroa/Sound/TDGSoundSubsystem.h), lista de ouvintes | – | Por que ela guarda uma referência fraca de cada ouvinte? |
-| Dados fora do código | [TDGLocomotionConfig.h](../../Source/TerraDaGaroa/Character/TDGLocomotionConfig.h) | Horários do clima | Abra `DA_Creature` e `DA_Noise`. Que valores o Luiz pode mudar sem você? |
+| Dados fora do código | [TDGLocomotionConfig.h](../../Source/TerraDaGaroa/Character/TDGLocomotionConfig.h) | Horário do trem | Abra `DA_Creature` e `DA_Noise`. Que valores o Luiz pode mudar sem você? |
 | Medir | `-TDGBench` | Custo da IA | Quanto varia entre três rodadas iguais? |
-| Depurar comportamento | Painel (`P`) e registro em CSV da mira | CSV da criatura | Depois de ser pego, explique o motivo só pelo painel |
+| Depurar comportamento | Painel (`P`) e registro em CSV | – | Depois de ser pego, explique o motivo só pelo painel |
 
 **Resposta do exercício de grafos.** Com tudo fechado, há dois caminhos:
 - pelo corredor: 12,7 m, mais 6 da porta do escritório, dá **18,7**;

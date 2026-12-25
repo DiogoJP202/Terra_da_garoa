@@ -24,8 +24,9 @@ O tempo do jogo avança em passos fixos de 1/60 s. O resultado não depende da v
 | `TerraDaGaroa.Art.*` | Asset fora das regras de [ART_PIPELINE](ART_PIPELINE.md), zona sem câmera, mapa sem estilo e luz que perderia a sombra por excesso de vizinhas |
 | `TerraDaGaroa.Sound.*` | Som que atravessa parede ou ignora porta, TV que não encobre, passo com alcance errado, jogador ouvindo por uma conta diferente da criatura |
 | `TerraDaGaroa.Enemy.*` | Estado errado para cada ruído, memória que não enfraquece, ataque sem aviso ou através da parede, primeiro encontrão sem folga |
-| `TerraDaGaroa.Creature.*` | Criatura que sabe onde o jogador está, trava em porta, sai do prédio, pega quem já está na rua, procura para sempre ou muda de ideia a cada ruído |
-| `TerraDaGaroa.Creature.Match.*` | Partida que não dá para ganhar ou perder, que não recomeça, que acaba sem o documento ou que não se repete com a mesma semente |
+| `TerraDaGaroa.Weather.*` | Chuva que não encobre ou encobre demais, trovão sem relâmpago antes, chamado da criatura que se perde na chuva |
+| `TerraDaGaroa.Creature.*` | Criatura que sabe onde o jogador está, trava em porta, desiste sem motivo, sai do prédio, pega quem já está na rua, procura para sempre, muda de ideia a cada ruído ou ataca sem que dê para ouvir |
+| `TerraDaGaroa.Creature.Match.*` | Partida que não dá para ganhar ou perder, que não recomeça, que acaba sem o documento, que muda com a câmera, que não se repete com a mesma semente ou que é registrada errado |
 | `TerraDaGaroa.Architecture.FoldersStayApart` | Pasta que inclui o que não deve: o som conhecendo o jogo, a criatura conhecendo o jogador, código definitivo usando o protótipo |
 | `TerraDaGaroa.Prototype.MapSetup` | Alvo faltando e porta na fronteira entre zonas |
 | `TerraDaGaroa.Prototype.WalkTheStreet` | Rua intransitável, câmera que não aparece, teclas `V` e `M` que não respondem |
@@ -37,7 +38,7 @@ Para rodar só uma parte, use `-Filter` com o começo do nome, e `+` entre os no
 .\Scripts\Invoke-Tests.ps1 -Filter 'TerraDaGaroa.Sound+TerraDaGaroa.Enemy'
 ```
 
-Os números T01 a T36 citados nas mensagens estão em [AI/TESTS](AI/TESTS.md).
+Os números T01 a T39 citados nas mensagens e nos documentos estão em [AI/TESTS](AI/TESTS.md).
 
 ### Partidas em série
 
@@ -47,12 +48,18 @@ Um robô joga o mapa da criatura várias vezes e conta quantas ganha. Não aprov
 .\Scripts\Invoke-Tests.ps1 -Filter TDGLong.Creature.WinRate -ExtraArguments '-TDGGait=1 -TDGFrom=1 -TDGCount=20'
 ```
 
-`TDGGait` é o jeito de andar: 0 passo leve, 1 andando, 2 correndo, 3 escolhendo pelo que ouve. `TDGFrom` é a primeira semente. Para testar um número sem mexer no asset, acrescente `-TDGSet=HuntSpeed:400`.
+`TDGGait` é o jeito de andar: 0 passo leve, 1 andando, 2 correndo, 3 escolhendo pelo que ouve. `TDGFrom` é a primeira semente. Para chover, acrescente `-TDGRain`. Para o robô fechar a porta da rua ao entrar, `-TDGShut`; para abrir a janela do corredor no caminho, `-TDGWindow`. Para testar um número sem mexer no asset, `-TDGSet=HuntSpeed:400`.
 
 O placar fica no log, uma linha `PARTIDA` por partida e uma `RESULTADO` no fim:
 
 ```powershell
 Select-String -Path .\Saved\Automation\*\editor.log -Pattern 'RESULTADO jeito' | Select-Object -Last 1
+```
+
+**Ela nunca fica presa?** Este, sim, aprova ou reprova. São partidas de 6 minutos de jogo, com alguém fazendo barulho ao acaso. Use depois de mexer no mapa, nas portas ou na navegação:
+
+```powershell
+.\Scripts\Invoke-Tests.ps1 -Filter TDGLong.Creature.NeverStuck -ExtraArguments '-TDGFrom=1 -TDGCount=5'
 ```
 
 ### Como escrever
@@ -129,22 +136,62 @@ Use um número par de pessoas, para as duas ordens pesarem igual. A ordem muda p
 
 **Relatório curto:** build testada, participantes sem dados pessoais, observações, decisão (manter, revisar ou descartar).
 
-**Partida da criatura (Fase 2c, entrega 1)**
+### Teste da criatura
 
-É uma partida da equipe, antes de chamar pessoas de fora. Gere uma build que abre direto no mapa:
+Decide se a ideia do jogo continua. As perguntas e os mínimos estão em [AI/PROTOTYPE](AI/PROTOTYPE.md#teste-com-jogadores). Aqui está como aplicar.
+
+**1. Gere a build** que abre direto no mapa:
 
 ```powershell
-.\Scripts\New-Package.ps1 -StartMap L_Prototype_Creature
+.\Scripts\New-Package.ps1 -Name teste-criatura -StartMap L_Prototype_Creature
 ```
 
-Abra a build uma vez e feche: só na primeira abertura, a engine compila shaders em segundo plano, por uns 30 s neste computador. Use fone e clique na janela do jogo antes de começar, porque sem foco ele fica mudo. Jogue duas ou três partidas com o painel fechado e só depois abra com `P`. Responda:
+Abra uma vez e feche: só na primeira abertura, a engine compila shaders em segundo plano, por uns 30 s neste computador.
 
-1. Dá para saber onde ela está só pelo som?
-2. Fechar porta vale a pena?
-3. O primeiro encontrão parece justo?
-4. A TV serve para alguma coisa?
+**2. Jogue você antes,** com fone, no seco e na chuva. Clique na janela do jogo, porque sem foco ele fica mudo. Não chame ninguém enquanto estas respostas não forem boas:
 
-Se algo parecer errado, anote a semente do painel. Abra o console com a tecla à esquerda do `1`, digite `TDG.Seed <número>`, feche e aperte `R` para repetir o mesmo sorteio. Para voltar a sortear, use `TDG.Seed 0`. As linhas `Criatura;` do log, em `Saved/Logs/` dentro da pasta do jogo, contam o que ela ouviu e por que mudou de estado.
+- Dá para saber onde ela está só pelo som?
+- Fechar porta vale a pena?
+- O primeiro encontrão parece justo?
+- A TV serve para alguma coisa?
+
+**3. Aplique.** Cada pessoa joga nos dois climas, até 3 partidas em cada um:
+
+| Pessoa | Primeiro | Depois |
+|---|---|---|
+| 1, 3 e 5 | Seco | Chuva |
+| 2 e 4 | Chuva | Seco |
+
+Abra o jogo de novo para cada pessoa. Cada abertura vira uma `sessao` nos dados. Ele começa sempre no seco. Ao terminar, feche com `Alt+F4`: a partida em andamento também é gravada.
+
+A tela mostra só as teclas de quem joga. As suas são:
+
+| Tecla | O que faz |
+|---|---|
+| `C` | Troca entre seco e chuva e recomeça. Avise a pessoa antes, para ela não achar que perdeu |
+| `R` | Recomeça no mesmo clima. Fica ao lado do `E`: se a partida recomeçar sozinha, foi ela |
+| `P` | Abre o painel. **Deixe fechado durante o teste,** porque ele entrega a resposta |
+
+### Dados da criatura
+
+Ficam em `Saved/Playtests/`, dentro da pasta do jogo, sem nada que identifique a pessoa. `criatura_v1.csv` tem uma linha por partida. `criatura_v1_eventos.csv` conta cada partida passo a passo. `sessao` e `partida` ligam os dois.
+
+| Coluna | O que revela |
+|---|---|
+| `ultimo_indicio`, `ultimo_indicio_lugar` | O último ruído que ela seguiu, e onde. **É a resposta certa para "por que ela foi até você?"** |
+| `ultimo_indicio_margem_cm`, `ultimo_indicio_antes_ms` | O quanto sobrou desse ruído e quanto tempo antes do fim ela o ouviu |
+| `ultimo_aviso_antes_ms` | Quanto tempo antes do fim deu para ouvir um grito ou aviso dela. Vazio em uma linha `pego` é morte sem aviso, e não pode acontecer |
+| `portas_fechadas`, `janela_aberta`, `tv_ligada` | O que a pessoa usou do cenário |
+| `aberturas_no_trovao`, `correndo_no_trovao_ms` | O que a pessoa fez enquanto o trovão encobria |
+| `ruidos_ouvidos`, `ruidos_encobertos` | Passos e portas da pessoa que a criatura ouviu, e os que só não ouviu por causa da chuva, do trovão ou da TV |
+| `parado_ms`, `leve_ms`, `andando_ms`, `correndo_ms` | Se a pessoa se move com cuidado |
+| `com_cuidado`, `batidas` | Portas e janelas mexidas no passo leve e correndo |
+| `investigacoes`, `cacadas`, `encontroes` | Quanta pressão houve |
+| `clima`, `fim`, `documento`, `tempo_ms` | Seco ou chuva; `ganhou`, `pego`, `recomeçou` ou `saiu`; se já tinha o documento; e a duração |
+
+**O número não prova intenção.** Alguém pode correr no trovão por acaso. Só conte como "usou de propósito" se a pessoa também disser isso na pergunta 5.
+
+**Se algo parecer errado,** anote a `semente` da linha. Abra o console com a tecla à esquerda do `1`, digite `TDG.Seed <número>`, feche e aperte `R` para repetir o mesmo sorteio. Para voltar a sortear, use `TDG.Seed 0`.
 
 ## Medição de desempenho
 

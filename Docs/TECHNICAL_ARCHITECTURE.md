@@ -2,7 +2,7 @@
 
 ## Estado atual
 
-**Implementado na Fase 1:** movimento, câmera por zonas e interação de teste, no mapa `L_Prototype_Camera`. **Na Fase 2b:** mira, disparo e faca de teste. As duas aguardam playtest. **Na Fase 3:** estilo visual, material-base e a rua `L_Prototype_Street`, aguardando aprovação da equipe. **Na Fase 2c:** som por salas e uma criatura que caça pelo ouvido, no mapa `L_Prototype_Creature`, só no seco. A câmera fixa está confirmada. Falta escolher entre os controles A e B ([D-010](DECISIONS.md)).
+**Implementado na Fase 1:** movimento, câmera por zonas e interação de teste, no mapa `L_Prototype_Camera`. **Na Fase 2b:** mira, disparo e faca de teste. As duas aguardam playtest. **Na Fase 3:** estilo visual, material-base e a rua `L_Prototype_Street`, aguardando aprovação da equipe. **Na Fase 2c:** som por salas, chuva e uma criatura que caça pelo ouvido, no mapa `L_Prototype_Creature`, aguardando o teste com jogadores. A câmera fixa está confirmada. Falta escolher entre os controles A e B ([D-010](DECISIONS.md)).
 
 Para entender o código, comece pelo [guia de leitura](CODE_GUIDE.md).
 
@@ -60,12 +60,13 @@ flowchart LR
 | `UTDGEarComponent` | Quem joga | Toca cada ruído com o volume da mesma conta | Usar a distância até a câmera |
 | `ATDGEnemyController` | Criatura | Lembra, escolhe o que seguir e manda o corpo andar | Saber onde o jogador está |
 | `ATDGEnemy` | Mapa | Corpo: anda, esbarra em portas, grita e sente quem está ao alcance | Decidir |
+| `ATDGWeatherActor` | Mapa, um por mapa | Liga a chuva e os trovões no sistema de som e faz o clarão | Conhecer a criatura ou o jogador |
 
 O GameMode apenas define classes padrão. Regras de porta, dano ou pista nunca ficam nele.
 
 **Regras sem mundo.** `TDGMovementRules.h`, `TDGZoneSelector.h`, `TDGTargetRules.h`, `TDGAttackState.h`, `TDGAimRules.h`, `TDGFrame.h`, `TDGPixelSize.h`, `TDGSoundRules.h`, `TDGSoundPath.h`, `TDGEvidence.h` e `TDGEnemyRules.h` recebem valores e devolvem valores. Os componentes só fazem a ligação com a Unreal. Isso permite testar a regra sem abrir mapa.
 
-**Dependência proibida.** Nada fora de `Prototype/` inclui arquivos de `Prototype/`. Essa pasta será apagada. Do mesmo modo, `Combat/` não inclui nada de `Camera/` nem de `Player/` ([D-009](DECISIONS.md)). `Sound/` não inclui nenhuma outra pasta do jogo, e `Enemy/` só inclui `Sound/` ([D-020](DECISIONS.md#d-020-indício-sem-autor)). O teste `Architecture.FoldersStayApart` confere as pastas do protótipo, do som e da criatura.
+**Dependência proibida.** Nada fora de `Prototype/` inclui arquivos de `Prototype/`. Essa pasta será apagada. Do mesmo modo, `Combat/` não inclui nada de `Camera/` nem de `Player/` ([D-009](DECISIONS.md)). `Sound/` não inclui nenhuma outra pasta do jogo, e `Enemy/` e `Weather/` só incluem `Sound/` ([D-020](DECISIONS.md#d-020-indício-sem-autor)). O teste `Architecture.FoldersStayApart` confere as pastas do protótipo, do som, da criatura e do clima.
 
 ### Por que a câmera fica no controller
 
@@ -135,6 +136,7 @@ Source/TerraDaGaroa/
 ├── Targeting/                 # pontuação de alvo, usada por interação e combate
 ├── Sound/                     # salas, aberturas, ruídos, passos e o ouvido do jogador
 ├── Enemy/                     # memória, estados e corpo da criatura
+├── Weather/                   # chuva, relâmpago e trovão
 ├── Visual/                    # estilo visual e tamanho do pixel
 ├── Prototype/                 # descartável: portas, TV, alvos, partida, HUD, playtest, medição
 └── Tests/                     # testes de automação
