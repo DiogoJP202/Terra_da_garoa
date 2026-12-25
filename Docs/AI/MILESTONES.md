@@ -6,7 +6,7 @@
 
 - **Entrega em até 3 meses,** contados de 24/12/2026. A data exata ainda não existe.
 - **Um programador.** Nenhuma etapa supõe trabalho de código em paralelo.
-- **As horas são da implementação feita comigo.** Base: a Fase 1 levou 2,1 h entre o primeiro e o último commit, e as fases 2b e 3, somadas, 4,3 h.
+- **As horas são da implementação feita comigo.** Base: a Fase 1 levou 2,1 h entre o primeiro e o último commit, e as fases 2b e 3, somadas, 4,3 h. O telefone, estimado em 1,5 a 3 h, levou 2,2 h pela mesma conta.
 - **Fora das horas:** sua leitura do código, partidas de teste, arte, som, design e as fases 2 e 4. É isso que vai ocupar os 3 meses.
 - Não há base para estimar o trabalho do Thiago, do Felipe e do Luiz. Os cartões em [TEAM](TEAM.md) pedem a estimativa a eles.
 

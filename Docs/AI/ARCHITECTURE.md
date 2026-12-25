@@ -361,7 +361,7 @@ Conferidas no código instalado, não só na documentação on-line, que já des
 
 ## Desempenho
 
-**Meta provisória:** 0,5 ms de CPU para toda a IA, com uma criatura. **Cumprida.** Medição de 24/12/2026, no pacote e na máquina de referência, com ela caçando o tempo todo. Cada rodada tem 60 s, em seis câmeras:
+**Meta provisória:** 0,5 ms de CPU para toda a IA, com uma criatura. **Cumprida.** Medição de 24/12/2026, no mapa da criatura, no pacote e na máquina de referência, com ela caçando o tempo todo. Cada rodada tem 60 s, em seis câmeras:
 
 | Situação | CPU por quadro, média | 95% dos quadros ficam abaixo de | GPU em 360 linhas, mediana de cada câmera |
 |---|---|---|---|
@@ -371,7 +371,8 @@ Conferidas no código instalado, não só na documentação on-line, que já des
 
 - **Ela custa uns 0,16 ms, e quase tudo é para andar.** Ouvir, lembrar, decidir e achar o caminho, somados, dão cerca de 0,01 ms. O resto da conta é o movimento do jogador.
 - **A chuva custa uns 0,2 ms de GPU,** e o clarão não aparece na medição. A meta de 8 ms tem folga.
-- **A cada 5 s, um quadro sozinho leva de 13 a 17 ms de GPU,** com ou sem ela, no seco e na chuva. A causa não foi procurada.
+- **O telefone não mudou a conta.** No mapa dele, com a porta de mola, os dois aparelhos e o orelhão, medido em 25/12/2026: os mesmos 0,27 ms no seco e na chuva, duas rodadas de cada, com 95% dos quadros em até 0,37 ms. A GPU fica de 3,9 a 4,8 ms em 360 linhas, mediana de cada câmera, e a de perto do orelhão é a mais leve das sete.
+- **A cada 5 s, um quadro sozinho leva de 13 a 19 ms de GPU,** com ou sem ela, no seco e na chuva. A causa não foi procurada.
 
 **Com mais criaturas,** a tabela é aritmética, não medição. Supõe 4 ruídos por segundo do jogador, volume recalculado 5 vezes por segundo e até uma rota por segundo por criatura.
 
