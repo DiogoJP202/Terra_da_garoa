@@ -33,6 +33,17 @@ namespace TDGPhoneTest
 			return Noises.FilterByPredicate([Kind](const FTDGNoise& Noise) { return Noise.Kind == Kind; }).Num();
 		}
 	};
+
+	/** A malha em que o fone aparece. Nenhuma, se ele está na mão de alguém. */
+	FString SeeHandset(ATDGPrototypePhone& Phone)
+	{
+		FString Seen;
+		for (const TCHAR* Part : { TEXT("HookedMesh"), TEXT("HangingMesh") })
+		{
+			Seen += CastChecked<USceneComponent>(Phone.GetDefaultSubobjectByName(Part))->IsVisible() ? Part : TEXT("");
+		}
+		return Seen;
+	}
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGPhoneRingsTest, "TerraDaGaroa.Phone.RingsUntilSomeoneComes", TDGTestFlags)
@@ -46,7 +57,10 @@ bool FTDGPhoneRingsTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Livre, ele toca"), Phone.StartRinging() && Phone.GetState() == ETDGRoomPhoneState::Ringing);
 	TestFalse(TEXT("Tocando, está ocupado"), Phone.StartRinging());
 	World.Advance(24.f);
-	TestTrue(TEXT("Em 24 s, cinco toques"), World.Count(ETDGNoiseKind::PhoneRing) == 5 && World.Noises.Num() == 5);
+	if (!TestTrue(TEXT("Em 24 s, cinco toques"), World.Count(ETDGNoiseKind::PhoneRing) == 5 && World.Noises.Num() == 5))
+	{
+		return false;
+	}
 	TestTrue(TEXT("Todos são o mesmo barulho"), World.Noises[0].OriginId == World.Noises.Last().OriginId);
 	World.Advance(10.f);
 	TestTrue(TEXT("Sem ninguém, ele cansa e fica livre"), World.Noises.Num() == 5 && Phone.GetState() == ETDGRoomPhoneState::OnHook && World.Changes.Last() == ETDGRoomPhoneState::OnHook);
@@ -65,12 +79,16 @@ bool FTDGPhoneRingsTest::RunTest(const FString& Parameters)
 
 	Player->Destroy();
 	Someone->SetActorLocation(At(4, 6.8));
-	Phone.StartRinging();
+	if (!TestTrue(TEXT("Livre outra vez, ele toca de novo"), Phone.StartRinging()))
+	{
+		return false;
+	}
 	const int32 LastCall = World.Noises[0].OriginId;
 	World.Advance(0.8f);
 	TestTrue(TEXT("Mesmo com alguém ao lado, o primeiro toque se ouve inteiro"), Phone.GetState() == ETDGRoomPhoneState::Ringing);
 	World.Advance(0.5f);
 	TestTrue(TEXT("Depois, quem está ao lado derruba o fone"), Phone.GetState() == ETDGRoomPhoneState::OffHook && World.Changes.Last() == ETDGRoomPhoneState::OffHook);
+	TestEqual(TEXT("que fica pendurado"), TDGPhoneTest::SeeHandset(Phone), FString(TEXT("HangingMesh")));
 	TestTrue(TEXT("O barulho é de quem derrubou"), World.Noises.Last().Kind == ETDGNoiseKind::HandsetDrop && World.Noises.Last().EmitterId == Someone->GetUniqueID());
 	World.Noises.Reset();
 	World.Advance(10.f);
@@ -81,6 +99,7 @@ bool FTDGPhoneRingsTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Quem joga põe o fone no gancho"), Phone.CanInteract());
 	Phone.Interact(nullptr);
 	TestTrue(TEXT("e ele volta a ficar livre"), Phone.GetState() == ETDGRoomPhoneState::OnHook && World.Count(ETDGNoiseKind::PhoneHook) == 1 && Phone.StartRinging());
+	TestEqual(TEXT("com o fone no lugar"), TDGPhoneTest::SeeHandset(Phone), FString(TEXT("HookedMesh")));
 	TestTrue(TEXT("Outra ligação é outro barulho"), World.Noises.Last().OriginId != LastCall);
 	return true;
 }
@@ -98,6 +117,9 @@ namespace TDGPhoneTest
 		/** Por onde a ligação passou, na ordem. */
 		TArray<ETDGCallState> Calls;
 
+		/** O fone caindo, como quem ligou o ouviu na hora. */
+		FTDGCue Drop;
+
 		FCallBuilding()
 		{
 			Phone->SetExtension(TEXT("2131"));
@@ -110,6 +132,7 @@ namespace TDGPhoneTest
 			Payphone->FinishSpawning(Place);
 			Body = SpawnPlayer<ATDGPlayerController, ATDGPrototypeVisitor>(FVector(720, -160, 90), 90.f);
 			Ear = Body->FindComponentByClass<UTDGEarComponent>();
+			Sound->OnNoise.AddLambda([this](const FTDGNoise& Noise) { Drop = Noise.Kind == ETDGNoiseKind::HandsetDrop ? Ear->MakeCue(Noise) : Drop; });
 			Advance(0.1f);
 		}
 
@@ -164,6 +187,7 @@ bool FTDGPhoneCallTest::RunTest(const FString& Parameters)
 
 	Payphone.Interact(World.Body);
 	TestTrue(TEXT("Com o fone na mão, tom de linha"), World.GetCall() == ETDGCallState::Ready && World.GetTone() == ETDGNoiseKind::DialTone);
+	TestEqual(TEXT("e o fone sai do gancho"), TDGPhoneTest::SeeHandset(Payphone), FString());
 	Payphone.Press(2);
 	TestTrue(TEXT("O primeiro número cala o tom"), World.GetCall() == ETDGCallState::Dialing && World.GetTone() == ETDGNoiseKind::Unknown);
 	World.Dial(TEXT("13199"));
@@ -177,14 +201,14 @@ bool FTDGPhoneCallTest::RunTest(const FString& Parameters)
 	World.Noises.Reset();
 	World.Advance(5.2f);
 	TestTrue(TEXT("Largar o fone não encerra a ligação, só cala o tom"), World.GetCall() == ETDGCallState::Ringing && World.Count(ETDGNoiseKind::PhoneRing) == 1 && World.GetTone() == ETDGNoiseKind::Unknown);
+	TestEqual(TEXT("e ele fica pendurado"), TDGPhoneTest::SeeHandset(Payphone), FString(TEXT("HangingMesh")));
 	Payphone.Interact(World.Body);
 	TestTrue(TEXT("Voltar ao fone devolve o tom e o número"), World.GetTone() == ETDGNoiseKind::RingbackTone && Payphone.GetTyped() == TEXT("2131"));
 
 	World.Noises.Reset();
 	AActor* Someone = World.SendSomeoneTo(*World.Phone);
 	TestTrue(TEXT("Alguém derruba o fone, e a linha abre"), World.GetCall() == ETDGCallState::Open && World.GetTone() == ETDGNoiseKind::Unknown);
-	const FTDGNoise* Drop = World.Noises.FindByPredicate([](const FTDGNoise& Noise) { return Noise.Kind == ETDGNoiseKind::HandsetDrop; });
-	TestTrue(TEXT("Quem ligou ouve o fone cair"), Drop && World.Ear->MakeCue(*Drop).Volume > 0.2f && World.Ear->MakeCue(*Drop).Sum.Via == &Payphone.GetHandset());
+	TestTrue(TEXT("Quem ligou ouve o fone cair"), World.Drop.Volume > 0.2f && World.Drop.Sum.Via == &Payphone.GetHandset());
 	const float Quiet = World.HearAt(ETDGNoiseKind::EnemyStep, Service);
 	TestTrue(FString::Printf(TEXT("e os passos na sala (volume %.2f)"), Quiet), Quiet > 0.1f);
 
@@ -199,6 +223,8 @@ bool FTDGPhoneCallTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Discar de novo desliga. Com o fone de lá caído, dá ocupado"), World.GetCall() == ETDGCallState::Busy && World.GetTone() == ETDGNoiseKind::BusyTone && !World.Phone->GetHandset().GetFarEnd());
 	Payphone.Leave();
 	TestTrue(TEXT("Largar no ocupado põe o fone no gancho"), World.GetCall() == ETDGCallState::HungUp && Payphone.GetTyped().IsEmpty() && World.GetTone() == ETDGNoiseKind::Unknown);
+
+	TestEqual(TEXT("e ele volta a aparecer lá"), TDGPhoneTest::SeeHandset(Payphone), FString(TEXT("HookedMesh")));
 
 	Someone->Destroy();
 	World.Phone->Interact(nullptr);
