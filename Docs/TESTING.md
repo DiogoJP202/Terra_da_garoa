@@ -174,7 +174,7 @@ A tela mostra só as teclas de quem joga. As suas são:
 
 ### Dados da criatura
 
-Ficam em `Saved/Playtests/`, dentro da pasta do jogo, sem nada que identifique a pessoa. `criatura_v1.csv` tem uma linha por partida. `criatura_v1_eventos.csv` conta cada partida passo a passo. `sessao` e `partida` ligam os dois.
+Ficam em `Saved/Playtests/`, dentro da pasta do jogo, sem nada que identifique a pessoa. `criatura_v1.csv` tem uma linha por partida. `criatura_v1_eventos.csv` conta os acontecimentos de cada partida, em ordem. `sessao` e `partida` ligam os dois.
 
 | Coluna | O que revela |
 |---|---|
@@ -188,6 +188,8 @@ Ficam em `Saved/Playtests/`, dentro da pasta do jogo, sem nada que identifique a
 | `com_cuidado`, `batidas` | Portas e janelas mexidas no passo leve e correndo |
 | `investigacoes`, `cacadas`, `encontroes` | Quanta pressão houve |
 | `clima`, `fim`, `documento`, `tempo_ms` | Seco ou chuva; `ganhou`, `pego`, `recomeçou` ou `saiu`; se já tinha o documento; e a duração |
+
+**Para saber se ela errou o lugar,** compare as linhas `ruído` e `segue` de mesmo número no arquivo de acontecimentos: a primeira diz onde o som nasceu, e a segunda, onde ela imaginou.
 
 **O número não prova intenção.** Alguém pode correr no trovão por acaso. Só conte como "usou de propósito" se a pessoa também disser isso na pergunta 5.
 

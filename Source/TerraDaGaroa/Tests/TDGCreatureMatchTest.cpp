@@ -358,6 +358,7 @@ namespace TDGCreatureMatchTest
 	{
 		FVisitor Visitor;
 		TArray<FString> First;
+		bool bNoise = false;
 
 		FSameSeedSeries()
 		{
@@ -369,16 +370,28 @@ namespace TDGCreatureMatchTest
 		{
 			if (Match.GetSeconds() < 25.f && Match.GetState() == ETDGMatchState::Playing)
 			{
+				if (!bNoise && Match.GetSeconds() > 1.f)
+				{
+					// Ao lado dela, para ela ter de imaginar de onde veio. Na chuva, o robô pode terminar sem ser ouvido.
+					bNoise = true;
+					UTDGSoundSubsystem& Sound = *Match.GetWorld()->GetSubsystem<UTDGSoundSubsystem>();
+					const FVector Her = Match.GetMind()->GetPawn()->GetActorLocation();
+					const FVector Middle = Sound.GetRoomAt(Her)->GetBounds().GetCenter();
+					Sound.MakeNoise(ETDGNoiseKind::Step, Her + (Middle - Her).GetSafeNormal2D() * 100.0, nullptr);
+				}
 				Visitor.Play(*Match.GetWorld(), Player);
 				return false;
 			}
 			Visitor.Hands.HoldOnly(Player, {});
 			Visitor = FVisitor();
+			bNoise = false;
 			const TArray<FString>& Record = Match.GetRecorder().GetEvents();
 			if (Current == 0)
 			{
 				First = Record;
 				Test.TestTrue(FString::Printf(TEXT("T30: o registro tem o que comparar (%d linhas)"), First.Num()), First.Num() > 60);
+				const auto Has = [&Record](const TCHAR* Part) { return Record.ContainsByPredicate([Part](const FString& Line) { return Line.Contains(Part); }); };
+				Test.TestTrue(TEXT("T30: com tudo o que a semente sorteia, que é ronda, trovão e lugar imaginado"), Has(TEXT(";clima;relâmpago")) && Has(TEXT(", imagina em ")));
 			}
 			else if (Current == 1)
 			{

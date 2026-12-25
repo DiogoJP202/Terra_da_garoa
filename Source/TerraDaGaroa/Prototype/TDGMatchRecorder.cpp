@@ -218,7 +218,7 @@ void UTDGMatchRecorder::HandleFollowed(const FTDGEvidence& Evidence)
 	Lead = FLead{ TDGCreatureText::Describe(Evidence.Heard.Kind), TDGCreatureText::DescribePlace(Evidence.Heard), Evidence.Heard.Sum.GetMargin(), GetSeconds(), Evidence.Heard.OriginId };
 	if (bNew)
 	{
-		Write(TEXT("segue"), FString::Printf(TEXT("%s nº %d, %s"), *Lead->Kind, Lead->OriginId, *Lead->Place));
+		Write(TEXT("segue"), FString::Printf(TEXT("%s nº %d, %s, imagina em %s"), *Lead->Kind, Lead->OriginId, *Lead->Place, *Evidence.Heard.Place.ToCompactString()));
 	}
 }
 

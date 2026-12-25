@@ -146,8 +146,12 @@ namespace TDGCreatureRecordTest
 				break;
 			}
 			case 3:
-				// Entra, já com o documento, e volta à rua.
-				if (Frame == 1)
+				// Espera o trovão acabar, para o fim dele também ficar no registro. Entra, já com o documento, e volta à rua.
+				if (Match.GetWeather()->IsThundering())
+				{
+					Frame = 0;
+				}
+				else if (Frame == 1)
 				{
 					Match.GetDocument()->Interact(Body);
 					Teleport(200.0);
@@ -267,7 +271,8 @@ namespace TDGCreatureRecordTest
 
 			Test.TestEqual(TEXT("No outro arquivo, uma linha por acontecimento"), EventRows.Num(), 1 + Events);
 			Test.TestTrue(TEXT("A primeira diz como a partida começou"), EventRows[1].Num() == 5 && EventRows[1][3] == TEXT("partida") && EventRows[1][4].StartsWith(TEXT("semente 7, chuva, criatura em")));
-			Test.TestTrue(TEXT("com os acentos inteiros"), EventRows.ContainsByPredicate([](const TArray<FString>& Row) { return Row[3] == TEXT("clima") && Row[4] == TEXT("trovão"); }));
+			const auto Times = [&EventRows](const TCHAR* Sky) { return EventRows.FilterByPredicate([Sky](const TArray<FString>& Row) { return Row[3] == TEXT("clima") && Row[4] == Sky; }).Num(); };
+			Test.TestTrue(TEXT("com os acentos inteiros, e o trovão do começo ao fim"), Times(TEXT("trovão")) == 1 && Times(TEXT("fim do trovão")) == 1);
 			Test.TestTrue(TEXT("e a última, como acabou"), EventRows.Last()[4] == TEXT("recomeçou"));
 		}
 	};
