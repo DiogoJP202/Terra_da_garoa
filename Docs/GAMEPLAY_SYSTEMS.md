@@ -1,6 +1,6 @@
 # Sistemas de gameplay
 
-Atualize a coluna de estado no mesmo commit que mudar o sistema. Os sistemas das fases 1 e 2b são protótipo: passam nos testes, mas ainda não foram avaliados por jogadores. O estilo visual não é gameplay e está em [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md#estilo-visual).
+Atualize a coluna de estado no mesmo commit que mudar o sistema. Os sistemas das fases 1, 2b, 2c e 2d são protótipo: passam nos testes, mas ainda não foram avaliados por jogadores de fora. O estilo visual não é gameplay e está em [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md#estilo-visual).
 
 Estados: `Implementado e validado`, `Implementado e não validado`, `Planejado`, `Bloqueado`, `Aguardando decisão`, `Descartado`.
 
@@ -12,6 +12,10 @@ Estados: `Implementado e validado`, `Implementado e não validado`, `Planejado`,
 | Interação de teste | Implementado, aguardando playtest | 1 | Movimentação |
 | Interação unificada | Bloqueado | 2 | Especificação de um puzzle |
 | Mira e ataque de teste | Implementado, aguardando playtest | 2b | Câmera |
+| Som por salas e portas | Implementado, aguardando playtest | 2c | Movimentação |
+| Criatura que caça pelo som | Implementado, aguardando playtest | 2c | Som |
+| Chuva e trovão cobrindo ruídos | Implementado, aguardando playtest | 2c | Som |
+| Telefone de disco e ramais | Implementado e aceito pelo desenvolvedor, aguardando playtest | 2d | Som, criatura |
 | Inventário e recursos | Aguardando decisão | 4 | Mecânica central, regras de cura e recarga |
 | Persistência (save) | Planejado | 4 | IDs estáveis nos objetos |
 | Combate | Aguardando decisão | 5 | Esquema de controle, A ou B |
@@ -92,6 +96,99 @@ Estados: `Implementado e validado`, `Implementado e não validado`, `Planejado`,
 - [ ] Na trava, a troca de alvo vai para o lado pedido.
 - [ ] Os cinco alvos podem ser derrubados nas duas opções, com as duas miras.
 - [ ] Observações de playtest registradas em [DECISIONS.md](DECISIONS.md).
+
+## Fase 2c: a criatura que só ouve
+
+**Mapa:** `Content/TDG/Prototypes/Creature/L_Prototype_Creature`, com rua, recepção, corredor, escritório e área de serviço em caixas cinza. Planta em [AI/PROTOTYPE](AI/PROTOTYPE.md#versão-mínima-m1).
+
+**Objetivo:** pegar o documento no escritório e voltar à rua. Não há arma. Ser pego recomeça a partida.
+
+**Ruído de cada ação.** O alcance é até onde se ouve sem nada no caminho.
+
+| Ação | Alcance |
+|---|---|
+| Respirar, parado | 1 m |
+| Passo leve (`Ctrl`) | 2 m |
+| Andar | 5 m |
+| Correr | 12 m |
+| Porta ou janela, no passo leve | 4 m |
+| Porta ou janela, andando | 6 m |
+| Porta ou janela, correndo: bate | 18 m |
+| Porta da rua, fechando sozinha | 4 m |
+| TV | 10 m |
+
+**Regras do som**
+
+- O som anda pelas portas, janelas e vãos, nunca pela parede. Porta fechada tira 6 m, e janela fechada, 8 m.
+- A porta da rua tem mola: fica aberta 3 s e se fecha sozinha, devagar ([D-024](DECISIONS.md#d-024-a-porta-da-rua-se-fecha-sozinha)). Com alguém no vão, ela espera. As outras portas e a janela ficam como foram deixadas.
+- A TV ligada encobre os ruídos perto dela e atrai a criatura uma vez a cada vez que é ligada.
+- O jogador ouve a criatura pela mesma conta. Conta completa em [AI/SOUND](AI/SOUND.md).
+
+**Regras do clima**
+
+- A partida é toda no seco ou toda na chuva forte. `C` troca e recomeça.
+- A chuva encobre 9 m de qualquer ruído na rua. Dentro, com tudo fechado, não encobre quase nada; com a janela do corredor aberta, até 7 m. A porta da rua também deixa a chuva entrar, mas só nos segundos em que está aberta.
+- O trovão dura 2 s e encobre muito mais, até com tudo fechado. Um relâmpago avisa 2 s antes, em qualquer cômodo.
+- A chuva esconde a criatura do jogador na mesma medida. O chamado dela vence a chuva, e o grito e o aviso do golpe vencem até o trovão.
+- Ela não vai conferir a chuva nem o trovão.
+
+**Regras da criatura**
+
+- É cega. Só sabe o que ouve, e sempre com erro: o lugar aproximado, ou a porta por onde o som chegou.
+- Sobra pouco do ruído (até 3 m): ela para e escuta. De 3 a 8 m, vai conferir. Acima de 8 m, corre.
+- Parada escutando, ouve 1,5 vez mais longe. Correndo, ouve menos.
+- Abre as portas do caminho e as deixa abertas. Não sai do prédio nem passa pela janela.
+- Procura em 3 pontos e desiste.
+- O primeiro encontrão da partida dá 1,2 s para fugir. Do segundo em diante, ela avisa e agarra 0,6 s depois quem ainda estiver ao alcance.
+- Corre mais que o jogador ([D-023](DECISIONS.md#d-023-correr-não-escapa-da-criatura)). O que salva é o silêncio, uma porta fechada entre os dois ou a rua.
+- Todos os números ficam em `DA_Noise` e `DA_Creature`.
+
+**Critérios de aceite**
+
+- [ ] O jogador sabe onde ela está só pelo som, com fone.
+- [ ] Fechar uma porta ajuda de um jeito que o jogador percebe.
+- [ ] O primeiro encontrão parece justo.
+- [ ] Quem é pego consegue dizer por quê.
+- [ ] O jogador percebe sozinho que a chuva muda o jogo.
+- [ ] O [teste com cinco pessoas](AI/PROTOTYPE.md#teste-com-jogadores) atinge os mínimos.
+
+## Fase 2d: o telefone
+
+**Mapa:** `Content/TDG/Prototypes/Phone/L_Prototype_Phone`. É o prédio da Fase 2c com um orelhão na rua, um telefone na recepção, outro na área de serviço e um bilhete no balcão da recepção.
+
+**Objetivo:** o mesmo da Fase 2c. Dá para vencer sem ligar.
+
+**Regras do orelhão**
+
+- `E` pega o fone, e a câmera corta para perto do disco.
+- `0` a `9`, em cima ou no teclado numérico, discam. Dá para digitar rápido: os números esperam a vez.
+- A mão leva o dedo ao furo, gira o disco até o batente e solta. O disco volta a 10 estalos por segundo, e o zero vale dez estalos. Um ramal leva de 2 a 8 s.
+- O quarto número completa a ligação. Ramal que não existe ou fora do gancho dá ocupado.
+- `E` ou `WASD` largam o fone. No meio de uma ligação ele fica pendurado, e a ligação continua. `E` volta a ela. Discar de novo desliga e começa outra.
+- Só quem está com o fone ouve a linha, e a chuva da rua não a encobre.
+
+**Regras dos telefones do prédio**
+
+- Tocam até 5 vezes, uma a cada 5 s. Se ninguém vem, a ligação cai.
+- Quando a criatura chega a 1,30 m, derruba o fone. O toque para e a linha abre: a rua e aquele cômodo passam a se ouvir, com perda de 2 m.
+- Com o fone caído, o ramal dá ocupado. `E` no aparelho o põe de volta no gancho.
+- Ela se acostuma com o toque, como com a TV. Não sabe o que é um telefone: só vai conferir um barulho.
+
+| Ruído | Alcance |
+|---|---|
+| Telefone tocando | 30 m |
+| Fone caindo | 10 m |
+| Estalo do disco | 6 m |
+| Tom de linha, de chamada ou de ocupado | 5 m |
+| Disco girando | 4 m |
+| Pegar ou largar o fone | 3 m |
+
+**Critérios de aceite**
+
+- [ ] Discar continua bom na terceira ligação.
+- [ ] Dá para saber, só pelo fone, que ela atendeu.
+- [ ] Fica claro qual ramal ajuda.
+- [ ] Depois de ligar, entrar ainda dá medo.
 
 ## Fases seguintes
 

@@ -238,7 +238,7 @@ bool FTDGMapsTest::RunTest(const FString& Parameters)
 			TestTrue(FString::Printf(TEXT("%s: %s alcança no máximo %d outras luzes com sombra (alcança %d)"), *Map, *Light->GetOwner()->GetActorNameOrLabel(), MaxNeighbors, Neighbors), Neighbors <= MaxNeighbors);
 		}
 	}
-	TestTrue(TEXT("Os dois mapas jogáveis foram conferidos"), PlayableMaps >= 2);
+	TestTrue(TEXT("Os três mapas jogáveis foram conferidos"), PlayableMaps >= 3);
 	return true;
 }
 

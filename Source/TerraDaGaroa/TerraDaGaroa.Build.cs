@@ -14,8 +14,9 @@ public class TerraDaGaroa : ModuleRules
 
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput" });
 
+		// AIModule e NavigationSystem: a criatura anda por rotas.
 		// EngineSettings: usado pelo teste que confere o mapa padrão.
 		// RHI: nome da GPU no log das medições de desempenho.
-		PrivateDependencyModuleNames.AddRange(new string[] { "EngineSettings", "RHI" });
+		PrivateDependencyModuleNames.AddRange(new string[] { "AIModule", "NavigationSystem", "EngineSettings", "RHI" });
 	}
 }

@@ -8,7 +8,7 @@
 
 class UStaticMeshComponent;
 
-/** Parte comum da porta e do interruptor do protótipo: malha, texto e destaque. */
+/** Parte comum dos objetos que o jogador usa nos protótipos: malha, texto e destaque. */
 UCLASS(Abstract)
 class ATDGPrototypeInteractable : public AActor, public ITDGInteractable
 {
@@ -28,7 +28,7 @@ public:
 	UStaticMeshComponent* GetMesh() const { return Mesh; }
 
 protected:
-	/** Malha e material são definidos no Blueprint. O material precisa do parâmetro "Highlight". */
+	/** Malha e material são definidos no Blueprint. O material precisa do parâmetro "Highlight" ou "Glow". */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "TDG")
 	TObjectPtr<UStaticMeshComponent> Mesh;
 

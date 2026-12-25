@@ -23,6 +23,14 @@ Estados: `Aceita`, `Provisória`, `Aberta`, `Substituída`.
 | [D-015](#d-015-regras-do-teste-de-mira) | Regras do teste de mira | Provisória, em parte substituída |
 | [D-016](#d-016-mira-pelo-corpo-com-ajuste-do-cursor) | Mira pelo corpo, com ajuste do cursor | Provisória |
 | [D-017](#d-017-visual-psx-por-estilos) | Visual PSX por estilos | Provisória |
+| [D-018](#d-018-som-em-metros-com-audição-própria) | Som em metros, com audição própria | Provisória |
+| [D-019](#d-019-estados-da-criatura-em-c) | Estados da criatura em C++ | Provisória |
+| [D-020](#d-020-indício-sem-autor) | Indício sem autor | Provisória |
+| [D-021](#d-021-protótipo-da-criatura-antes-de-inventário-e-combate) | Protótipo da criatura antes de inventário e combate | Provisória |
+| [D-022](#d-022-navegação-e-portas-da-criatura) | Navegação e portas da criatura | Provisória |
+| [D-023](#d-023-correr-não-escapa-da-criatura) | Correr não escapa da criatura | Provisória |
+| [D-024](#d-024-a-porta-da-rua-se-fecha-sozinha) | A porta da rua se fecha sozinha | Provisória |
+| [D-025](#d-025-o-telefone-antes-do-teste-do-m1) | O telefone antes do teste do M1 | Provisória |
 
 ---
 
@@ -231,3 +239,84 @@ O limite da [D-006](#d-006-renderer-forward-sem-lumen) é 8 ms. O quadro inteiro
   - Em janela cuja altura não é múltipla do pixel, sobra uma emenda fina. Em tela cheia a 720p, 1080p, 1440p e 4K não acontece.
   - O reflexo nas poças só mostra o que foi copiado à mão. Personagem e objetos comuns não aparecem nele.
 - **Estado:** provisória. A equipe decide 360 ou 270 linhas, PS1 ou Suave como padrão, paleta, 64 px por metro e se a rua transmite o clima do jogo.
+
+## D-018: Som em metros, com audição própria
+
+- **Data:** 24/12/2026
+- **Problema:** a criatura precisa ouvir pela porta aberta e não pela parede, e a chuva precisa cobrir passos sem calar um tiro.
+- **Alternativas:** audição nativa da Unreal, que mede em linha reta, ignora paredes e entrega quem fez o som; esfera de alcance; raio até a criatura; multiplicador global por clima; acústica física.
+- **Decisão:** salas ligadas por aberturas. Cada ruído tem um alcance em metros, e a margem é o alcance vezes a audição, menos o caminho, as portas e o ruído de fundo. A chuva é um ruído que nasce na rua e entra pelas aberturas. A mesma conta define o volume que o jogador ouve.
+- **Justificativa:** dá para calcular de cabeça, funciona dentro e fora de casa sem exceção e diz por qual porta o som chegou.
+- **Consequências:** cada cenário precisa marcar salas e aberturas. Serve para interiores e ruas curtas, não para uma cidade aberta. Regras completas em [AI/SOUND](AI/SOUND.md).
+- **Estado:** provisória. No código desde 24/12/2026, com a chuva. Vira aceita se o protótipo do Ouvinte passar no teste com jogadores.
+
+## D-019: Estados da criatura em C++
+
+- **Data:** 24/12/2026
+- **Problema:** escolher como a criatura decide o que fazer.
+- **Alternativas:** StateTree com Utility, que era a hipótese inicial; Behavior Tree; GOAP e HTN; só notas.
+- **Decisão:** cinco estados explícitos em C++. Uma nota escolhe só qual indício seguir. A decisão fica no controller, separada de som, memória e corpo.
+- **Justificativa:** com cinco estados, as regras cabem em testes rápidos e aparecem no diff do Git. StateTree custaria dois plugins e um asset binário.
+- **Consequências:** o game designer ajusta números, mas não o fluxo. Trocar por StateTree se houver mais de 8 estados, se o designer precisar editar o fluxo ou se outra criatura pedir outra estrutura. Comparação em [AI/ARCHITECTURE](AI/ARCHITECTURE.md#comparação-dos-modelos).
+- **Estado:** provisória. No código desde a entrega 1 do M1.
+
+## D-020: Indício sem autor
+
+- **Data:** 24/12/2026
+- **Problema:** a criatura não pode saber onde o jogador está sem ter percebido algo, nem por engano de programação.
+- **Alternativas:** passar o autor do ruído e confiar que ninguém vai usar; filtrar depois.
+- **Decisão:** a criatura recebe só lugar aproximado, incerteza, hora, força e tipo. O autor não sai do sistema de som. `Enemy/` não inclui código do jogador, da câmera nem do protótipo, e um teste confere os `#include`.
+- **Justificativa:** o dado que não existe do lado dela não vaza.
+- **Consequências:** o ataque usa contato com o que estiver ao alcance, e não a posição do jogador. Depurar exige o painel que mostra a conta.
+- **Estado:** provisória. No código desde a entrega 1 do M1. O teste também proíbe, em `Enemy/`, os nomes que dariam a posição exata de alguém.
+
+## D-021: Protótipo da criatura antes de inventário e combate
+
+- **Data:** 24/12/2026
+- **Problema:** o inimigo estava na Fase 6, atrás de três fases que esperam decisões da equipe. A entrega é em até 3 meses.
+- **Alternativas:** manter na Fase 6; fazer depois da interação.
+- **Decisão:** um protótipo pequeno do Ouvinte, em caixas cinza e sem combate, é a próxima etapa (Fase 2c).
+- **Justificativa:** ele não depende de nada bloqueado e responde cedo se a ideia central funciona. Também dá base para a [D-011](#d-011-mecânica-central).
+- **Consequências:** a porta e o objetivo do teste são provisórios e serão refeitos na Fase 2. Inventário, combate, escritório mental e sanidade precisam encolher para caber no prazo; o corte proposto está no [roadmap](ROADMAP.md#proposta-de-corte-para-o-prazo).
+- **Estado:** provisória. A ordem foi aprovada pelo responsável técnico; o corte espera a equipe.
+
+## D-022: Navegação e portas da criatura
+
+- **Data:** 24/12/2026
+- **Problema:** com os ajustes padrão da Unreal, nenhuma rota passa por uma porta de 0,90 m. Em um teste com três portas, foram 0 de 25 tentativas em cada uma.
+- **Alternativas:** portas mais largas, que mudariam a regra de escala da arte; ligação de navegação em cada porta, que a rota não é obrigada a usar quando a malha já atravessa o vão; tirar a colisão da criatura.
+- **Decisão:** malha de navegação com raio de 32 cm e célula de 5 cm, em `Config/DefaultEngine.ini`. A criatura tem 30 cm de raio. As portas não entram na malha: ela anda até esbarrar em uma, para, abre em cerca de 1 s e segue. Entram os módulos `AIModule` e `NavigationSystem`, que já vêm com a engine. Nenhum plugin.
+- **Justificativa:** com esse ajuste, passaram 25 de 25 em cada porta. Achar a porta encostando nela combina com uma criatura cega e usa menos peças.
+- **Consequências:** toda criatura que ande por portas precisa caber em 0,60 m de largura. A malha fica mais detalhada, e o custo em um cenário maior ainda não foi medido. Portas abertas por ela ficam abertas.
+- **Estado:** provisória, até o cenário definitivo do M3.
+
+## D-023: Correr não escapa da criatura
+
+- **Data:** 24/12/2026
+- **Problema:** a proposta dava 3,2 m/s à criatura e 3,6 m/s ao jogador correndo. No mapa de verdade, sair correndo até o documento e voltar ganhava mais que andar com cuidado, o contrário do que o jogo quer ensinar. E ela parava para avisar o golpe, então bastava continuar correndo: 7 de 8 golpes erraram na primeira partida interna.
+- **Alternativas:** aumentar só o barulho da corrida; cansaço; golpe sem aviso, que seria injusto; aumentar o alcance do braço, que pareceria trapaça.
+- **Decisão:** caçando, ela corre a 4,4 m/s, e o aviso de 0,6 s é dado correndo. O primeiro encontrão da partida continua dando 1,2 s de folga.
+- **Justificativa:** o que deve salvar é o silêncio, uma porta entre os dois ou a rua. No robô que nunca se esconde, em 60 partidas de cada, correr ganhava 18%, andar, 30%, e andar escutando, 47%. Depois da [D-024](#d-024-a-porta-da-rua-se-fecha-sozinha), correr caiu para 3%, e os outros quase não mudaram.
+- **Consequências:** fugir em linha reta falha, e o jogador precisa perceber isso já no primeiro encontrão. Se os jogadores acharem injusto, o número a mexer é `HuntSpeed`, em `DA_Creature`. Os resultados estão em [AI/PROTOTYPE](AI/PROTOTYPE.md#jogador-robô-no-mapa-de-verdade).
+- **Estado:** provisória. Quem decide é o teste com pessoas.
+
+## D-024: A porta da rua se fecha sozinha
+
+- **Data:** 25/12/2026
+- **Problema:** na chuva, quem entrava no prédio e largava a porta da rua aberta já ganhava a cobertura da chuva, sem ter decidido nada. Abrir a janela do corredor, que devia ser a escolha esperta, não acrescentava.
+- **Alternativas:** deixar como estava e confiar só no que cada pessoa contar no teste; fazer a chuva que entra pela porta valer menos que a da janela, o que criaria uma exceção na regra do som.
+- **Decisão:** só a porta da rua tem mola. Ela fica 3 s aberta e se fecha em 1 s. Com alguém no vão, espera. As portas de dentro e a janela continuam como foram deixadas.
+- **O ruído da mola tem nome próprio,** "porta se fechando sozinha", e alcance de 4 m. Sem isso, o registro diria que a pessoa fechou a porta com cuidado.
+- **Justificativa:** no robô que anda ou escuta, em 120 partidas por condição, a chuva sozinha levava de 38% para 63% de vitórias, e a janela não mudava isso (60%). Com a mola, a chuva sozinha não ajuda (38%), e abrir a janela leva a 52%.
+- **Consequências:** fugir para a rua ficou mais difícil, porque é preciso abrir a porta com ela atrás. O robô que corre no seco caiu de 18% para 3%. Se os jogadores acharem injusto, o número a mexer é `Spring Seconds`, na `Porta_Rua` do mapa: zero desliga a mola. Todas as medições estão em [AI/PROTOTYPE](AI/PROTOTYPE.md#jogador-robô-no-mapa-de-verdade).
+- **Estado:** provisória. Quem decide é o teste com pessoas.
+
+## D-025: O telefone antes do teste do M1
+
+- **Data:** 25/12/2026
+- **Problema:** o M2 só começaria depois do teste com cinco pessoas, que ainda não aconteceu. E a proposta punha o telefone na recepção, a única entrada do prédio.
+- **Alternativas:** esperar o teste; fazer o M2 inteiro, com o risco de jogar fora a chuva que acaba e o sapato molhado; um número que o personagem lembra sozinho, mais simples, em que nada é digitado.
+- **Decisão:** só o telefone avança. Há um aparelho na sala de serviço, que ajuda, e outro na recepção, que atrapalha. O jogador lê os dois ramais em um bilhete e disca os números no orelhão, em um telefone de disco, com a mão do personagem na tela.
+- **Justificativa:** a criatura segue o toque com ou sem chuva, então o telefone vale qualquer que seja o resultado do teste. Digitar faz da investigação um conhecimento de quem joga: quem perde e recomeça já sabe o ramal. As partidas que levaram à sala de serviço, e as que conferiram a previsão com o telefone pronto, estão em [AI/PROTOTYPE](AI/PROTOTYPE.md#onde-pôr-o-telefone).
+- **Consequências:** o mapa do M1 não muda, e o telefone ganha um mapa próprio. O disco sugere uma época, que a história ainda não definiu: é pergunta para o Luiz.
+- **Estado:** aceita em 25/12/2026, depois da partida do desenvolvedor: o telefone fica no jogo. A época da história continua em aberto.

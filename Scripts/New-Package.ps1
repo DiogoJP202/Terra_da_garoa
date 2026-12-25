@@ -18,10 +18,14 @@
     Assunto da build, no lugar do nome da branch. Exemplo: laser.
 .PARAMETER Map
     Mapas incluídos. Padrão: apenas o GameDefaultMap de Config/DefaultEngine.ini.
+.PARAMETER StartMap
+    Nome do mapa em que esta build abre, no lugar do GameDefaultMap. Só em Development.
 .EXAMPLE
     .\Scripts\New-Package.ps1
 .EXAMPLE
     .\Scripts\New-Package.ps1 -Name laser
+.EXAMPLE
+    .\Scripts\New-Package.ps1 -StartMap L_Prototype_Creature
 .EXAMPLE
     .\Scripts\New-Package.ps1 -Configuration Shipping
 .EXAMPLE
@@ -33,6 +37,7 @@ param(
     [ValidateSet('Development', 'Shipping')][string]$Configuration = 'Development',
     [string]$Name,
     [string[]]$Map,
+    [string]$StartMap,
     [string]$EngineRoot
 )
 
@@ -46,6 +51,16 @@ if (-not $Map) {
     $line = Select-String -LiteralPath (Join-Path $project.Root 'Config\DefaultEngine.ini') -Pattern '^GameDefaultMap=([^.\s]+)' | Select-Object -First 1
     if (-not $line) { throw 'GameDefaultMap não encontrado em Config/DefaultEngine.ini. Informe -Map.' }
     $Map = @($line.Matches[0].Groups[1].Value)
+}
+
+if ($StartMap) {
+    if ($Configuration -ne 'Development') { throw 'Só uma build Development aceita -StartMap. As outras abrem no GameDefaultMap.' }
+    # Basta o nome: o caminho que a Unreal espera sai do lugar do arquivo.
+    $content = Join-Path $project.Root 'Content'
+    $file = @(Get-ChildItem -LiteralPath $content -Recurse -File -Filter "$StartMap.umap")
+    if ($file.Count -ne 1) { throw "Há $($file.Count) mapas com o nome $StartMap em Content. Informe o nome exato, sem pasta nem extensão." }
+    $StartMap = '/Game' + $file[0].FullName.Substring($content.Length).Replace('\', '/').Replace('.umap', '')
+    $Map = @($Map) + $StartMap | Select-Object -Unique
 }
 
 $drive = (Get-Item -LiteralPath $project.Root).PSDrive
@@ -103,6 +118,15 @@ if (-not (Test-Path -LiteralPath $exe)) { throw "O empacotamento terminou, mas o
 
 # O registro de playtest lê este arquivo para dizer em qual versão cada percurso foi jogado.
 Set-Content -LiteralPath (Join-Path $output "Windows\$($project.Name)\versao.txt") -Value $commit -Encoding ASCII
+
+if ($StartMap) {
+    # O executável do Windows não aceita argumentos gravados no pacote. A Unreal lê este arquivo por
+    # cima da configuração do projeto e nunca o altera. O de Saved/Config ela apaga ao fechar o jogo.
+    $config = Join-Path $output "Windows\$($project.Name)\Config"
+    New-Item -ItemType Directory -Path $config -Force | Out-Null
+    Set-Content -LiteralPath (Join-Path $config 'UserEngine.ini') -Encoding ASCII -Value @(
+        '[/Script/EngineSettings.GameMapsSettings]', "GameDefaultMap=$StartMap.$(Split-Path $StartMap -Leaf)")
+}
 
 $size = (Get-ChildItem -LiteralPath $output -Recurse -File | Measure-Object Length -Sum).Sum / 1MB
 Write-Host ("Pacote pronto ({0:N0} MB): {1}" -f $size, $exe) -ForegroundColor Green

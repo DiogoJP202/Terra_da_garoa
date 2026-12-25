@@ -13,7 +13,7 @@
 
 namespace TDGStreetTest
 {
-	/** Anda pela calçada, troca o estilo e volta ao outro mapa, tudo por teclas simuladas. */
+	/** Anda pela calçada, troca o estilo e dá a volta pelos outros mapas, tudo por teclas simuladas. */
 	struct FWalk
 	{
 		TArray<FName> Cameras;
@@ -24,6 +24,9 @@ namespace TDGStreetTest
 		FKey Tapped;
 		bool bWalking = false;
 		bool bLeaving = false;
+
+		/** Os mapas por onde a tecla M passa depois da rua. */
+		TArray<FName> MapsAfter;
 	};
 }
 
@@ -50,6 +53,7 @@ bool FTDGWalkStreetCommand::Update()
 		Test->TestEqual(TEXT("As três câmeras aparecem uma vez cada, na ordem"), Walk.Cameras, TArray<FName>{ TEXT("R1"), TEXT("R2"), TEXT("R3") });
 		Test->TestEqual(TEXT("V percorre os três estilos e volta ao primeiro"), Walk.Styles,
 			TArray<FName>{ TEXT("DA_Style_PS1"), TEXT("DA_Style_Soft"), TEXT("DA_Style_Clean"), TEXT("DA_Style_PS1") });
+		Test->TestEqual(TEXT("M passa pelos dois mapas da criatura antes de voltar ao primeiro"), Walk.MapsAfter, TArray<FName>{ TEXT("L_Prototype_Creature"), TEXT("L_Prototype_Phone") });
 		Test->TestEqual(TEXT("O mapa do playtest continua no estilo limpo"), GetFNameSafe(Player->GetVisualStyle()), FName(TEXT("DA_Style_Clean")));
 		return true;
 	}
@@ -58,9 +62,17 @@ bool FTDGWalkStreetCommand::Update()
 	{
 		TDGSendKey(*Player, Walk.Tapped, IE_Released);
 		Walk.Tapped = FKey();
+		return false;
 	}
 	if (Walk.bLeaving)
 	{
+		const FName Map(*UWorld::RemovePIEPrefix(World->GetMapName()));
+		if (Map != TEXT("L_Prototype_Street") && !Walk.MapsAfter.Contains(Map))
+		{
+			Walk.MapsAfter.Add(Map);
+			Walk.Tapped = EKeys::M;
+			TDGSendKey(*Player, Walk.Tapped, IE_Pressed);
+		}
 		return false;
 	}
 	if (!Walk.bWalking)

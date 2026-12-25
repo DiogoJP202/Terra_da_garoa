@@ -76,9 +76,18 @@ void UTDGLocomotionComponent::TickComponent(float DeltaTime, ELevelTick TickType
 		return;
 	}
 
-	// Correr de costas não existe: para trás vale sempre a velocidade de caminhada.
+	// Correr de costas não existe: para trás vale no máximo a velocidade de caminhada.
 	const bool bTankBackward = bTank && MoveInput.Y < 0.0;
-	Character->GetCharacterMovement()->MaxWalkSpeed = bRunning && !bTankBackward ? Settings.RunSpeed : Settings.WalkSpeed;
+	float Speed = Settings.WalkSpeed;
+	if (GetGait() == ETDGGait::Soft)
+	{
+		Speed = Settings.SoftSpeed;
+	}
+	else if (GetGait() == ETDGGait::Run && !bTankBackward)
+	{
+		Speed = Settings.RunSpeed;
+	}
+	Character->GetCharacterMovement()->MaxWalkSpeed = Speed;
 
 	if (bTank)
 	{

@@ -76,10 +76,28 @@ void UTDGCameraDirectorComponent::UpdateActiveZone()
 	const bool bFirstCamera = !ActiveZone.IsValid();
 	ActiveZone = *Selected;
 
-	CutTo(ActiveZone->GetCamera());
+	if (!CloseUp.IsValid())
+	{
+		CutTo(ActiveZone->GetCamera());
+	}
 	if (!bFirstCamera)
 	{
 		OnCameraCut.Broadcast(PreviousYaw, GetViewYaw());
+	}
+}
+
+void UTDGCameraDirectorComponent::EnterCloseUp(AActor& Subject)
+{
+	CloseUp = &Subject;
+	CutTo(&Subject);
+}
+
+void UTDGCameraDirectorComponent::LeaveCloseUp()
+{
+	CloseUp.Reset();
+	if (ActiveZone.IsValid())
+	{
+		CutTo(ActiveZone->GetCamera());
 	}
 }
 

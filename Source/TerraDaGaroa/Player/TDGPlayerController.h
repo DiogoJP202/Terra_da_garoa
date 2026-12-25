@@ -40,6 +40,9 @@ public:
 
 	virtual void PlayerTick(float DeltaTime) override;
 
+	/** Quem escuta é o personagem, mas a esquerda e a direita são as da tela. */
+	virtual void GetAudioListenerPosition(FVector& OutLocation, FVector& OutFrontDir, FVector& OutRightDir) const override;
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void SetupInputComponent() override;
@@ -47,6 +50,7 @@ protected:
 private:
 	void HandleMove(const FInputActionValue& Value);
 	void HandleRun(const FInputActionValue& Value);
+	void HandleSoftStep(const FInputActionValue& Value);
 	void HandleInteract();
 	void HandleAim(const FInputActionValue& Value);
 	void HandleAimCursor(const FInputActionValue& Value);
@@ -71,6 +75,10 @@ private:
 
 	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input")
 	TObjectPtr<UInputAction> RunAction;
+
+	/** Opcional. Onde fica vazia, não há passo leve. */
+	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input")
+	TObjectPtr<UInputAction> SoftStepAction;
 
 	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input")
 	TObjectPtr<UInputAction> InteractAction;

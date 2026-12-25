@@ -1,15 +1,20 @@
 # Roadmap técnico
 
-Sem datas: o quadro da equipe não tem prazos e a data de entrega do TCC ainda precisa ser informada. A ordem segue dependências reais.
+**Prazo do TCC:** até 3 meses, informado em 24/12/2026. Falta a data exata, e o quadro da equipe não tem prazos. A ordem segue dependências reais.
 
 ```mermaid
 flowchart LR
   F0[0 Base] --> F1[1 Câmera e movimento]
   F1 --> F2[2 Interação]
   F1 --> F2b[2b Teste de mira]
+  F1 --> F2c[2c Protótipo do Ouvinte]
   F1 --> F3[3 Visual PSX]
   F2b --> G1{G1 Controle A ou B}
   F2 --> G2{G2 Mecânica central}
+  F2c --> G2
+  F2c --> F2d[2d Telefone]
+  F2d --> G2
+  F2c --> F6
   G2 --> F4[4 Inventário e save]
   F2 --> F4
   G1 --> F5[5 Combate]
@@ -24,6 +29,23 @@ flowchart LR
 ```
 
 **Mudanças em relação à sequência inicial:** o visual PSX corre em paralelo às fases 1 e 2, porque a arte já está começando; surgem dois portões de decisão, G1 e G2; save entra junto do inventário; áudio vira trilha contínua a partir da Fase 3.
+
+## Proposta de corte para o prazo
+
+> Proposta de 24/12/2026, aguardando a equipe. Enquanto ela não decidir, valem as fases descritas abaixo.
+
+Três meses não comportam todas as fases como estão. A sugestão é entregar um prédio, uma criatura e de 10 a 15 minutos de jogo.
+
+| Fase | Sugestão |
+|---|---|
+| 2 Interação | Fica: porta, documento, telefone e um puzzle |
+| 4 Inventário e save | Encolhe: itens-chave sem grade e um ponto seguro |
+| 5 Combate | Encolhe: a arma atual atordoa e faz barulho |
+| 6 Inimigo comum | Vira o Ouvinte, começando pela Fase 2c |
+| 7 Escritório mental | Encolhe para uma cena, e só se couber |
+| 8 Sanidade | Sai do TCC |
+
+Detalhes, ordem de corte e riscos em [AI/MILESTONES](AI/MILESTONES.md).
 
 ## Fase 0: Base
 
@@ -66,6 +88,30 @@ flowchart LR
 
 > **Portão G1: esquema de controle, A ou B (D-010).** A câmera já está decidida: fixa. Sem o controle o combate não começa.
 
+## Fase 2c: Protótipo do Ouvinte
+
+> **Implementada em 24/12/2026,** no seco e na chuva forte. Aguarda o teste com cinco pessoas de fora, que decide se a ideia continua ([D-021](DECISIONS.md#d-021-protótipo-da-criatura-antes-de-inventário-e-combate)). O roteiro está em [TESTING](TESTING.md#teste-da-criatura).
+
+- **Objetivo:** descobrir se o jogador entende que o barulho da cidade o esconde e usa isso de propósito.
+- **Depende de:** Fase 1. Não espera o puzzle nem a escolha do controle.
+- **Entregáveis:** cinco ambientes em caixas cinza, uma criatura cega que caça pelo som, tempo seco e chuva forte, sons provisórios, painel de depuração e pacote.
+- **Aceite:** testes automatizados do M1 e teste com 5 pessoas de fora, em [AI/PROTOTYPE](AI/PROTOTYPE.md#teste-com-jogadores).
+- **Riscos:** o jogador não perceber a regra; primeira vez com navegação, IA e áudio neste projeto.
+- **Decisões:** se o barulho da cidade é a mecânica central (D-011).
+- **Não implementar:** visão, combate, animação, telefone, inventário e arte final.
+
+## Fase 2d: Telefone
+
+> **Implementada e aceita em 25/12/2026:** depois da partida do desenvolvedor, o telefone fica no jogo. É a primeira parte do M2 e não esperou o teste com cinco pessoas ([D-025](DECISIONS.md#d-025-o-telefone-antes-do-teste-do-m1)). As perguntas para quem jogar estão em [TESTING](TESTING.md#partida-com-o-telefone).
+
+- **Objetivo:** descobrir se mandar a criatura para outro lugar, à distância, é divertido.
+- **Depende de:** Fase 2c.
+- **Entregáveis:** mapa `L_Prototype_Phone`, orelhão com telefone de disco e a mão do personagem, aparelhos na recepção e no serviço, bilhete com os ramais e pacote.
+- **Aceite:** T19 e T35, em [AI/TESTS](AI/TESTS.md), e uma partida do desenvolvedor.
+- **Riscos:** ficar fácil demais para quem já sabe o ramal; discar cansar.
+- **Decisões:** em que época a história se passa.
+- **Não implementar:** chuva que acaba, trem, poça, pisos e memória de portas.
+
 ## Fase 3: Visual PSX (paralela às fases 1 e 2)
 
 - **Objetivo:** regras visuais reproduzíveis.
@@ -78,7 +124,7 @@ flowchart LR
 - **Decisões:** resolução interna, paleta e texel density.
 - **Não implementar:** produção em massa de cenários.
 
-> **Portão G2: mecânica central (D-011).** Validar um caso pequeno do escritório mental em papel ou greybox antes do inventário. É o maior risco do projeto.
+> **Portão G2: mecânica central (D-011).** Validar um caso pequeno do escritório mental em papel ou greybox antes do inventário. É o maior risco do projeto. O teste da Fase 2c também informa esta decisão.
 
 ## Fase 4: Inventário e save
 

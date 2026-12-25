@@ -4,7 +4,7 @@ Fonte única das regras do projeto, para pessoas e agentes. O [CLAUDE.md](CLAUDE
 
 ## Contexto
 
-Terra da Garoa é um survival horror autoral com estética PSX, feito como TCC por uma equipe pequena. Está em pré-produção: **só existe o protótipo de câmera, movimento, interação e mira das fases 1 e 2b**, à espera de playtest, e o visual PSX da Fase 3, à espera de aprovação da equipe. Consulte o estado em [GAMEPLAY_SYSTEMS](Docs/GAMEPLAY_SYSTEMS.md) e a fase atual em [ROADMAP](Docs/ROADMAP.md).
+Terra da Garoa é um survival horror autoral com estética PSX, feito como TCC por uma equipe pequena. Está em pré-produção: **só existem protótipos**: câmera, movimento, interação e mira (fases 1 e 2b) e a criatura que caça pelo som (Fase 2c), à espera de playtest; o telefone de disco que a atrai (Fase 2d), que fica no jogo; e o visual PSX da Fase 3, à espera de aprovação da equipe. Consulte o estado em [GAMEPLAY_SYSTEMS](Docs/GAMEPLAY_SYSTEMS.md) e a fase atual em [ROADMAP](Docs/ROADMAP.md).
 
 O desenvolvedor responsável precisa conseguir manter e explicar todo o código sem depender de IA. Explique decisões e trade-offs, avance em etapas pequenas e não gere grandes volumes de código sem dizer para que servem.
 
@@ -30,6 +30,7 @@ Execute na raiz do projeto. Os scripts localizam a engine pelo parâmetro `-Engi
 | `.\Scripts\Build-Project.ps1 -Target Game` | Executável do jogo |
 | `.\Scripts\Invoke-Tests.ps1` | Testes automatizados |
 | `.\Scripts\New-Package.ps1` | Versão que roda fora do editor, em `Builds/` |
+| `.\Scripts\New-Package.ps1 -StartMap L_Prototype_Creature` | O mesmo, abrindo direto em outro mapa |
 | `.\Scripts\Open-Editor.ps1` | Abre o projeto |
 
 Só acrescente comandos a esta tabela depois de executá-los com sucesso.
@@ -44,6 +45,7 @@ Só acrescente comandos a esta tabela depois de executá-los com sucesso.
 - Não crie abstração sem dois casos reais de uso.
 - Não adicione plugin, módulo ou framework sem registrar o motivo em [DECISIONS](Docs/DECISIONS.md).
 - Não crie pastas vazias nem código para fases futuras.
+- `Sound/` não inclui nenhuma outra pasta do jogo, e `Enemy/` e `Weather/` só incluem `Sound/`: a criatura não pode saber onde o jogador está nem se chove. Um teste confere.
 - Nada fora de `Source/TerraDaGaroa/Prototype/` inclui arquivos dessa pasta. Ela será descartada. Só os testes podem usá-la.
 
 ## Convenções
@@ -98,4 +100,10 @@ Antes de dizer que algo funciona, compile os dois targets e rode os testes. Rela
 | Dezenas de arquivos em `Content/__ExternalActors__/Untitled/` | Mapa temporário baseado no template OpenWorld foi salvo ao fechar o editor | Escolha não salvar mapas `Untitled`. Se já foi salvo, apague-o pelo Content Browser |
 | `EXCEPTION_INT_DIVIDE_BY_ZERO` ao criar atores com malha por Unreal Python | Defeito da engine com `-nullrhi` | Rode o script de assets com a GPU ativa |
 | Tecla simulada em teste não aciona a ação | O Enhanced Input da 5.7 ignora tecla apertada e solta no mesmo quadro | Solte a tecla alguns quadros depois, como em `TDGPrototypeMapTest.cpp` |
+| Criatura não passa por uma porta de 0,90 m | A navegação padrão da Unreal exige mais folga | Já ajustado em `Config/DefaultEngine.ini` ([D-022](Docs/DECISIONS.md#d-022-navegação-e-portas-da-criatura)). Não volte ao padrão |
+| O console não abre em teclado brasileiro | Nenhuma tecla do ABNT2 é a que a Unreal espera | Use a tecla à esquerda do `1`. Ela foi acrescentada em `Config/DefaultInput.ini` |
+| Gatilho dispara antes de o jogador chegar, até através da parede | A esfera de interação do personagem tem 1,80 m de raio e também encosta em caixas de gatilho | Conte só o corpo: compare o componente que encostou com `GetRootComponent()`, como em `ATDGCameraZone` e `ATDGPrototypeMatch` |
+| Jogo mudo | A Unreal zera o volume quando a janela perde o foco | Clique na janela do jogo |
+| Erro de redefinição que só aparece depois do commit ou em um clone | A Unreal junta vários `.cpp` em um só, menos os que têm mudança sem commit. Dois nomes iguais em namespaces anônimos só se encontram depois | Use nomes diferentes e compile de novo depois do commit |
+| Mudança feita à mão em `Saved/Config/Windows/Engine.ini` do pacote some | A engine apaga o arquivo ao fechar | Use `Config/UserEngine.ini` dentro da pasta do jogo, como faz o `New-Package.ps1 -StartMap` |
 | `Failed to create pipeline state` no log, só no pacote e só na abertura | A engine pré-compila shaders globais que a GPU integrada recusa | Nenhuma ação: some com `r.PSOPrecache.GlobalShaders=0`, e o jogo não usa esses shaders |

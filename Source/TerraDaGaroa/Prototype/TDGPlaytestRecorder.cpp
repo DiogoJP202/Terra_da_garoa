@@ -9,13 +9,11 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/Pawn.h"
-#include "HAL/FileManager.h"
-#include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Prototype/TDGPlaytestFile.h"
 #include "Prototype/TDGPrototypeController.h"
 #include "Prototype/TDGPrototypeSwitch.h"
 #include "Prototype/TDGPrototypeTarget.h"
-#include "TerraDaGaroa.h"
 
 namespace
 {
@@ -25,13 +23,6 @@ namespace
 
 	// Acima disto a superfície é chão ou teto, não parede.
 	constexpr double WallNormalMaxZ = 0.3;
-
-	/** Commit do pacote, gravado por Scripts/New-Package.ps1. Fora de um pacote não há arquivo. */
-	FString GetBuildLabel()
-	{
-		FString Label;
-		return FFileHelper::LoadFileToString(Label, *(FPaths::ProjectDir() / TEXT("versao.txt"))) ? Label.TrimStartAndEnd() : TEXT("editor");
-	}
 }
 
 UTDGPlaytestRecorder::UTDGPlaytestRecorder()
@@ -252,34 +243,23 @@ void UTDGPlaytestRecorder::HandleTargetTouch()
 
 void UTDGPlaytestRecorder::WriteRow() const
 {
-	static const FString Session = FDateTime::Now().ToString(TEXT("%Y%m%d-%H%M%S"));
-
-	FString Text;
-	if (!IFileManager::Get().FileExists(*OutputFile))
-	{
-		Text = TEXT("sessao;build;opcao;concluido;tempo_ms;contatos_parede;cortes;inversoes_apos_corte;"
-			"disparos;acertos;facadas;facadas_certas;alvos_derrubados;tempo_ate_acerto_ms;disparos_fora_do_quadro;toques_do_alvo;mira;acertos_cabeca;facadas_fortes\n");
-	}
+	const TCHAR* Header = TEXT("sessao;build;opcao;concluido;tempo_ms;contatos_parede;cortes;inversoes_apos_corte;"
+		"disparos;acertos;facadas;facadas_certas;alvos_derrubados;tempo_ate_acerto_ms;disparos_fora_do_quadro;toques_do_alvo;mira;acertos_cabeca;facadas_fortes");
 
 	// Ponto e vírgula e tempo em milissegundos inteiros: o Excel em português abre
 	// sem confundir separadores.
 	// O tempo até o acerto fica vazio sem acertos: zero pareceria uma mira instantânea.
 	const FString AimToHit = Counters.AimsWithHit > 0 ? FString::FromInt(FMath::RoundToInt32(Counters.AimToHitSeconds * 1000.0 / Counters.AimsWithHit)) : FString();
-	Text += FString::Printf(TEXT("%s;%s;%s;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%s;%d;%d;%s;%d;%d\n"),
-		*Session,
-		*GetBuildLabel(),
+	TDGPlaytestFile::Append(OutputFile, Header, FString::Printf(TEXT("%s;%s;%s;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%s;%d;%d;%s;%d;%d\n"),
+		*TDGPlaytestFile::GetSession(),
+		*TDGPlaytestFile::GetBuildLabel(),
 		*StaticEnum<ETDGPrototypeSetup>()->GetNameStringByValue(static_cast<int64>(Setup)),
 		State == ETDGRunState::Completed ? 1 : 0,
 		FMath::RoundToInt32(GetElapsedSeconds() * 1000.0),
 		Counters.WallContacts, Counters.Cuts, Counters.Reversals,
 		Counters.Shots, Counters.ShotHits, Counters.Stabs, Counters.StabHits, Counters.TargetsDown,
 		*AimToHit, Counters.ShotsOffFrame, Counters.Touches,
-		bLockOn ? TEXT("trava") : TEXT("corpo"), Counters.HeadHits, Counters.StrongStabs);
-
-	if (!FFileHelper::SaveStringToFile(Text, *OutputFile, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM, &IFileManager::Get(), FILEWRITE_Append))
-	{
-		UE_LOG(LogTDG, Error, TEXT("Não foi possível gravar o playtest em %s. O arquivo está aberto em outro programa?"), *OutputFile);
-	}
+		bLockOn ? TEXT("trava") : TEXT("corpo"), Counters.HeadHits, Counters.StrongStabs));
 }
 
 double UTDGPlaytestRecorder::Now() const

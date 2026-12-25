@@ -2,6 +2,35 @@
 
 Formato inspirado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões seguem `vX.Y.Z`; antes da `v1.0.0`, cada versão menor marca o fim de uma fase.
 
+## Não lançado
+
+Protótipo da criatura (Fase 2c), no seco e na chuva, que aguarda o teste com cinco pessoas de fora, e telefone para atraí-la (Fase 2d), que fica no jogo.
+
+### Adicionado
+
+- Mapa `L_Prototype_Creature`: pegue um documento e volte à rua sem ser pego. Rua, quatro ambientes, quatro portas, uma janela e uma TV. A porta da rua se fecha sozinha.
+- Criatura cega que caça pelo som, com ronda, escuta, investigação, caça e ataque. Ela abre portas, lembra do que ouviu e se acostuma com a TV e as portas.
+- Som que anda por salas e portas, com alcance em metros. A criatura e o jogador ouvem pela mesma conta.
+- Chuva forte, na tecla `C`: encobre os passos do jogador e os da criatura, mais com a janela aberta. Um relâmpago avisa 2 s antes de cada trovão, que encobre até uma porta batida.
+- Passo leve, no `Ctrl` esquerdo. O jeito de andar também define o barulho das portas.
+- Doze sons provisórios, feitos por script em `Art/Creature/`.
+- Painel, na tecla `P`, que mostra a conta por trás de cada decisão dela.
+- Partidas que se repetem com a mesma semente (`TDG.Seed` no console).
+- Registro de cada partida em `criatura_v1.csv` e `criatura_v1_eventos.csv`, para conferir o que a pessoa contou.
+- A medição de desempenho inclui a criatura caçando.
+- `New-Package.ps1 -StartMap`, para a build abrir em um mapa escolhido.
+- Mapa `L_Prototype_Phone`: o mesmo prédio, com um orelhão na rua, dois telefones e um bilhete com os ramais. Ligar para o ramal certo tira a criatura do caminho.
+- Telefone de disco com câmera de perto: o jogador digita o número, e a mão do personagem disca.
+- Linha aberta: quando a criatura derruba o fone, a rua e aquele cômodo passam a se ouvir.
+- Oito sons provisórios do telefone, feitos por script em `Art/Phone/`.
+- As ligações entram no registro de acontecimentos.
+- Teste que impede a criatura de conhecer o jogador e o som de conhecer o resto do jogo.
+
+### Alterado
+
+- A navegação da Unreal foi ajustada para portas de 0,90 m.
+- O console também abre em teclado brasileiro, na tecla à esquerda do `1`.
+
 ## v0.3.0 (24/12/2026)
 
 Teste de mira da Fase 2b, que aguarda playtest, e visual PSX da Fase 3, que aguarda aprovação da equipe. A câmera fixa foi confirmada; a escolha entre os controles A e B continua em aberto.

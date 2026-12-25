@@ -18,6 +18,9 @@ class UTDGVisualStyle;
  * fim, fecha o jogo. A tela cheia ficou de fora: já se sabe que não cabe (D-006).
  *
  * A segunda tag da câmera (por exemplo "Z1") dá nome aos arquivos.
+ *
+ * No mapa da criatura, ela passa a medição inteira perseguindo passos de corrida que soam
+ * diante da câmera, porque é caçando que ela mais custa.
  */
 UCLASS(NotBlueprintable, NotPlaceable)
 class ATDGBenchmarkRunner : public AActor
@@ -41,6 +44,9 @@ private:
 	void FinishStep();
 	void Finish();
 
+	/** Um passo de corrida no ponto do chão que está no meio da imagem. */
+	void LureCreature();
+
 	void RunConsoleCommand(const TCHAR* Command) const;
 	void WaitThen(float Seconds, void (ATDGBenchmarkRunner::*Next)());
 
@@ -55,4 +61,6 @@ private:
 	TObjectPtr<UTDGVisualStyle> Style;
 
 	FTimerHandle TimerHandle;
+	FTimerHandle LureTimer;
+	int32 LureSteps = 0;
 };

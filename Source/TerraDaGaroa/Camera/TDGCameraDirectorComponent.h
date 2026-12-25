@@ -27,7 +27,13 @@ public:
 	void EnterZone(ATDGCameraZone* Zone);
 	void ExitZone(ATDGCameraZone* Zone);
 
-	/** Direção horizontal da visão atual. É a referência do movimento relativo à câmera. */
+	/** Corta para a câmera deste ator, para ver de perto algo que o jogador está usando. As zonas continuam sendo acompanhadas, sem cortar. */
+	void EnterCloseUp(AActor& Subject);
+
+	/** Volta à câmera da zona em que o jogador está. */
+	void LeaveCloseUp();
+
+	/** Direção horizontal da câmera da zona atual. É a referência do movimento relativo à câmera. */
 	float GetViewYaw() const;
 
 	FTDGOnCameraCut OnCameraCut;
@@ -52,6 +58,9 @@ private:
 	/** Zonas em que o jogador está, pelo id usado no Selector. */
 	TMap<int32, TWeakObjectPtr<ATDGCameraZone>> KnownZones;
 
-	/** Zona cuja câmera está na tela. Continua valendo se o jogador sair de todas. */
+	/** Zona cuja câmera está na tela, a não ser em um close. Continua valendo se o jogador sair de todas. */
 	TWeakObjectPtr<ATDGCameraZone> ActiveZone;
+
+	/** Ator visto de perto agora, ou nulo. */
+	TWeakObjectPtr<AActor> CloseUp;
 };

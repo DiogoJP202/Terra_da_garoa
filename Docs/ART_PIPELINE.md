@@ -40,6 +40,8 @@ Sufixos de textura: `_D` cor, `_N` normal, `_E` emissivo, `_M` máscara.
 | Prop de parede | Centro da face que encosta na parede |
 | Porta | Eixo da dobradiça, na base |
 | Peça modular | Canto inferior, alinhado à grade |
+| Peça que o código gira, como o disco do orelhão | O centro do giro |
+| Mão que o código move | A ponta do dedo indicador, com o antebraço para +X |
 
 ## Colisão
 

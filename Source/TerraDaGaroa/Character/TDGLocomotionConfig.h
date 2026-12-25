@@ -19,6 +19,10 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Velocidade", meta = (ClampMin = "0", Units = "cm/s"))
 	float RunSpeed = 360.f;
 
+	/** Passo leve: menos da metade da caminhada, em troca de quase nenhum ruído. */
+	UPROPERTY(EditAnywhere, Category = "Velocidade", meta = (ClampMin = "0", Units = "cm/s"))
+	float SoftSpeed = 80.f;
+
 	UPROPERTY(EditAnywhere, Category = "Velocidade", meta = (ClampMin = "0"))
 	float Acceleration = 1400.f;
 

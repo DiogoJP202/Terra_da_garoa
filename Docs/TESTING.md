@@ -22,9 +22,56 @@ O tempo do jogo avança em passos fixos de 1/60 s. O resultado não depende da v
 | `TerraDaGaroa.Playtest.*` | Dados de playtest incompletos ou contados em dobro |
 | `TerraDaGaroa.Visual.*` | Pixels de tamanhos diferentes, estilo que não chega à imagem ou aos materiais |
 | `TerraDaGaroa.Art.*` | Asset fora das regras de [ART_PIPELINE](ART_PIPELINE.md), zona sem câmera, mapa sem estilo e luz que perderia a sombra por excesso de vizinhas |
+| `TerraDaGaroa.Sound.*` | Som que atravessa parede ou ignora porta, TV que não encobre, passo com alcance errado, porta com mola que não se fecha ou que se fecha em alguém, jogador ouvindo por uma conta diferente da criatura |
+| `TerraDaGaroa.Enemy.*` | Estado errado para cada ruído, memória que não enfraquece, ataque sem aviso ou através da parede, primeiro encontrão sem folga |
+| `TerraDaGaroa.Weather.*` | Chuva que não encobre ou encobre demais, trovão sem relâmpago antes, chamado da criatura que se perde na chuva |
+| `TerraDaGaroa.Creature.*` | Criatura que sabe onde o jogador está, trava em porta, desiste sem motivo, sai do prédio, pega quem já está na rua, procura para sempre, muda de ideia a cada ruído ou ataca sem que dê para ouvir |
+| `TerraDaGaroa.Creature.Match.*` | Partida que não dá para ganhar ou perder, que não recomeça, que acaba sem o documento ou antes de o jogador sair do prédio, que muda com a câmera, que não se repete com a mesma semente ou que é registrada errado |
+| `TerraDaGaroa.Phone.*` | Telefone que ninguém atende ou que toca para sempre, disco que erra o número, dedo fora do furo, teclas de andar que não voltam, bilhete que não bate com os ramais, objeto que não dá para alcançar, puzzle que não dá para vencer |
+| `TerraDaGaroa.Architecture.FoldersStayApart` | Pasta que inclui o que não deve: o som conhecendo o jogo, a criatura conhecendo o jogador, código definitivo usando o protótipo |
 | `TerraDaGaroa.Prototype.MapSetup` | Alvo faltando e porta na fronteira entre zonas |
 | `TerraDaGaroa.Prototype.WalkTheStreet` | Rua intransitável, câmera que não aparece, teclas `V` e `M` que não respondem |
 | `TerraDaGaroa.Prototype.SameRouteInEverySetup` | Percurso ou alvo impossível em A ou B. Joga o mapa inteiro quatro vezes, A e B com as duas miras, e derruba os cinco alvos com teclas e mouse simulados |
+
+Para rodar só uma parte, use `-Filter` com o começo do nome, e `+` entre os nomes:
+
+```powershell
+.\Scripts\Invoke-Tests.ps1 -Filter 'TerraDaGaroa.Sound+TerraDaGaroa.Enemy'
+```
+
+Os números T01 a T39 citados nas mensagens e nos documentos estão em [AI/TESTS](AI/TESTS.md).
+
+### Partidas em série
+
+Um robô joga o mapa da criatura várias vezes e conta quantas ganha. Não aprova nem reprova nada, por isso fica fora da suíte. Use depois de mexer nos números de `DA_Creature` ou `DA_Noise`:
+
+```powershell
+.\Scripts\Invoke-Tests.ps1 -Filter TDGLong.Creature.WinRate -ExtraArguments '-TDGGait=1 -TDGFrom=1 -TDGCount=20'
+```
+
+`TDGGait` é o jeito de andar: 0 passo leve, 1 andando, 2 correndo, 3 escolhendo pelo que ouve. `TDGFrom` é a primeira semente. Para chover, acrescente `-TDGRain`. Para o robô abrir a janela do corredor no caminho, `-TDGWindow`. Para tirar a mola da porta da rua, `-TDGSpring=0`; outro número muda quantos segundos ela espera aberta. Para testar um número sem mexer no asset, `-TDGSet=HuntSpeed:400`.
+
+**No mapa do telefone,** acrescente `-TDGPhoneMap`. `-TDGCall=2131` faz o robô discar esse ramal antes de entrar, `-TDGWaits` faz com que ele fique no fone até alguém atender, e `-TDGNote` o manda buscar o bilhete antes. Cada partida ganha uma linha `LIGACAO`, com os segundos em que o telefone tocou, foi atendido e ela saiu daquele cômodo.
+
+Para ler uma partida por dentro, `-TDGEvents` escreve no log tudo o que aconteceu nela, em linhas `ACONTECEU`.
+
+O placar fica no log, uma linha `PARTIDA` por partida e uma `RESULTADO` no fim. Se `sem_fim` não for zero, o robô ficou parado em algum lugar, e essas partidas não contam:
+
+```powershell
+Select-String -Path .\Saved\Automation\*\editor.log -Pattern 'RESULTADO jeito' | Select-Object -Last 1
+```
+
+**Ela nunca fica presa?** Este, sim, aprova ou reprova. São partidas de 6 minutos de jogo, com alguém fazendo barulho ao acaso. Use depois de mexer no mapa, nas portas ou na navegação. Cada partida leva quase um minuto neste computador:
+
+```powershell
+.\Scripts\Invoke-Tests.ps1 -Filter TDGLong.Creature.NeverStuck -ExtraArguments '-TDGFrom=1 -TDGCount=5'
+```
+
+**O puzzle do telefone continua possível?** O mesmo, no mapa do telefone e com ligações ao acaso. Depois dos 6 minutos, o robô resolve o puzzle por teclas, do bilhete à saída:
+
+```powershell
+.\Scripts\Invoke-Tests.ps1 -Filter TDGLong.Phone.StillSolvable -ExtraArguments '-TDGFrom=1 -TDGCount=5'
+```
 
 ### Como escrever
 
@@ -48,6 +95,7 @@ Registre aqui o que o teste automatizado não cobre: passos, resultado esperado 
 | Caso | Como verificar | Origem |
 |---|---|---|
 | Imagem nativa em Windows com escala | Com escala de 125%, abrir o jogo em tela cheia e conferir que a imagem não está borrada | A Unreal desliga a resolução nativa por padrão. Ver [D-014](DECISIONS.md) |
+| Som da criatura | Jogar `L_Prototype_Creature` com fone. Dá para dizer de que lado e a que distância ela está? Nenhum teste escuta: eles só conferem volume, lado e abafamento | Os sons são provisórios |
 | Avisos vermelhos na tela | Abrir o pacote Development sem parâmetros e percorrer o mapa. Nenhum aviso da engine deve aparecer | O excesso de luzes com sombra só foi notado em uma imagem do pacote |
 
 ## Playtests
@@ -99,15 +147,95 @@ Use um número par de pessoas, para as duas ordens pesarem igual. A ordem muda p
 
 **Relatório curto:** build testada, participantes sem dados pessoais, observações, decisão (manter, revisar ou descartar).
 
+### Teste da criatura
+
+Decide se a ideia do jogo continua. As perguntas e os mínimos estão em [AI/PROTOTYPE](AI/PROTOTYPE.md#teste-com-jogadores). Aqui está como aplicar.
+
+**1. Gere a build** que abre direto no mapa:
+
+```powershell
+.\Scripts\New-Package.ps1 -Name teste-criatura -StartMap L_Prototype_Creature
+```
+
+Abra uma vez e feche: na primeira abertura em um computador, a engine compila shaders em segundo plano, o que já levou 30 s aqui.
+
+**2. Jogue você antes,** com fone, no seco e na chuva. Clique na janela do jogo, porque sem foco ele fica mudo. Não chame ninguém enquanto estas respostas não forem boas:
+
+- Dá para saber onde ela está só pelo som?
+- Fechar porta vale a pena?
+- O primeiro encontrão parece justo?
+- A TV serve para alguma coisa?
+
+**3. Aplique.** Cada pessoa joga nos dois climas, até 3 partidas em cada um:
+
+| Pessoa | Primeiro | Depois |
+|---|---|---|
+| 1, 3 e 5 | Seco | Chuva |
+| 2 e 4 | Chuva | Seco |
+
+Abra o jogo de novo para cada pessoa. Cada abertura vira uma `sessao` nos dados. Ele começa sempre no seco. Ao terminar, feche com `Alt+F4`: a partida em andamento também é gravada.
+
+A tela mostra só as teclas de quem joga. As suas são:
+
+| Tecla | O que faz |
+|---|---|
+| `C` | Troca entre seco e chuva e recomeça. Avise a pessoa antes, para ela não achar que perdeu |
+| `R` | Recomeça no mesmo clima. Fica ao lado do `E`: se a partida recomeçar sozinha, foi ela |
+| `P` | Abre o painel. **Deixe fechado durante o teste,** porque ele entrega a resposta |
+
+### Dados da criatura
+
+Ficam em `Saved/Playtests/`, dentro da pasta do jogo, sem nada que identifique a pessoa. `criatura_v1.csv` tem uma linha por partida. `criatura_v1_eventos.csv` conta os acontecimentos de cada partida, em ordem. `sessao` e `partida` ligam os dois. A `sessao` é a data e a hora em que a primeira partida daquela abertura acabou.
+
+| Coluna | O que revela |
+|---|---|
+| `ultimo_indicio`, `ultimo_indicio_lugar` | O último ruído que ela seguiu, e onde. **É a resposta certa para "por que ela foi até você?"** |
+| `ultimo_indicio_margem_cm`, `ultimo_indicio_antes_ms` | O quanto sobrou desse ruído e quanto tempo antes do fim ela o ouviu |
+| `ultimo_aviso_antes_ms` | Quanto tempo antes do fim deu para ouvir um grito ou aviso dela. Vazio em uma linha `pego` é morte sem aviso, e não pode acontecer |
+| `portas_fechadas`, `janela_aberta`, `tv_ligada` | O que a pessoa usou do cenário |
+| `aberturas_no_trovao`, `correndo_no_trovao_ms` | O que a pessoa fez enquanto o trovão encobria |
+| `ruidos_ouvidos`, `ruidos_encobertos` | Passos e portas da pessoa que a criatura ouviu, e os que só não ouviu por causa da chuva, do trovão ou da TV |
+| `parado_ms`, `leve_ms`, `andando_ms`, `correndo_ms` | Se a pessoa se move com cuidado |
+| `com_cuidado`, `batidas` | Portas e janelas mexidas no passo leve e correndo |
+| `investigacoes`, `cacadas`, `encontroes` | Quanta pressão houve |
+| `clima`, `fim`, `documento`, `tempo_ms` | Seco ou chuva; `ganhou`, `pego`, `recomeçou` ou `saiu`; se já tinha o documento; e a duração |
+
+**Para saber se ela errou o lugar,** compare as linhas `ruído` e `segue` de mesmo número no arquivo de acontecimentos: a primeira diz onde o som nasceu, e a segunda, onde ela imaginou.
+
+**"Porta se fechando sozinha" é a porta da rua,** que tem mola. Ela aparece assim em `ultimo_indicio` e nos acontecimentos, e não entra em `portas_fechadas`, que só conta as que a pessoa fechou.
+
+**O número não prova intenção.** Alguém pode correr no trovão por acaso. Só conte como "usou de propósito" se a pessoa também disser isso na pergunta 5.
+
+**Se algo parecer errado,** anote a `semente` da linha. Abra o console com a tecla à esquerda do `1`, digite `TDG.Seed <número>`, feche e aperte `R` para repetir o mesmo sorteio. Para voltar a sortear, use `TDG.Seed 0`.
+
+### Partida com o telefone
+
+É a primeira parte do M2 e não faz parte do teste com cinco pessoas. Gere a build que abre no mapa dele:
+
+```powershell
+.\Scripts\New-Package.ps1 -Name telefone -StartMap L_Prototype_Phone
+```
+
+Jogue com fone, no seco e na chuva, e responda:
+
+- Discar com a mão é bom, ou cansa na terceira ligação?
+- Só pelo fone, dá para saber que ela atendeu?
+- Ficou claro qual ramal ajuda?
+- Depois de ligar, entrar ainda dá medo?
+
+No arquivo de acontecimentos, as linhas `bilhete` e `orelhão` contam quando a pessoa leu, discou, foi atendida e largou o fone.
+
 ## Medição de desempenho
 
-Cada mapa do protótipo tem um modo que percorre três câmeras fixas em 360 e em 270 linhas, com o estilo do mapa, grava um CSV e uma imagem por passo e fecha o jogo em cerca de um minuto. No pacote Development:
+Cada mapa do protótipo tem um modo que percorre de três a sete câmeras fixas em 360 e em 270 linhas, com o estilo do mapa, grava um CSV e uma imagem por passo e fecha o jogo em um a três minutos. No pacote Development:
 
 ```powershell
 .\TerraDaGaroa.exe -TDGBench=nome -ResX=1920 -ResY=1080 -fullscreen
 ```
 
-Para medir a rua, ponha o mapa logo depois do nome do jogo: `L_Prototype_Street`. Para medir outro estilo, acrescente `-TDGStyle=DA_Style_Soft`.
+Para medir outro mapa, ponha o nome dele logo depois do nome do jogo: `L_Prototype_Street`, `L_Prototype_Creature` ou `L_Prototype_Phone`. Para medir outro estilo, acrescente `-TDGStyle=DA_Style_Soft`.
+
+**Nos mapas da criatura e do telefone,** ela passa a medição inteira caçando, atraída por passos. No do telefone, a sétima câmera é a de perto do orelhão. Para chover, acrescente `-dpcvars="TDG.Weather=1"`. O custo dela está nas colunas `Exclusive/GameThread/` do CSV: `TDGSound`, `TDGCreature`, `Pathfinding` e `CharacterMovement`.
 
 Os arquivos vão para `Saved/Benchmarks/nome/`. Meça na tomada, sem outros programas pesados, e repita: duas medições que divergem mais de 10% não valem. Se divergirem, compare `GameThreadTime`: quando ele dobra junto com a GPU em uma cena parada, a causa é outro programa, não o jogo. Um vídeo no navegador também multiplica o tempo de GPU, e aí `GameThreadTime` quase não muda: meça o `L_Prototype_Camera` junto e compare com a tabela da [D-017](DECISIONS.md).
 
@@ -122,6 +250,8 @@ TerraDaGaroa.uproject -game -fullscreen -ResX=1920 -ResY=1080 -TDGShots -ExecCmd
 As imagens vão para `Saved/Shots/`.
 
 Para a rua, troque o nome do teste por `TerraDaGaroa.Prototype.WalkTheStreet` e acrescente `-UseFixedTimeStep -FPS=30`. Ele fotografa dez vezes por segundo enquanto o personagem corre pelas três câmeras e troca de estilo. Compare quadros vizinhos para ver tremor, distorção e sombras.
+
+Para o orelhão, `TDGLong.Phone.CloseUpShots`, com `-UseFixedTimeStep -FPS=30`, fotografa a mão discando, quadro a quadro. `TerraDaGaroa.Phone.WithinReach` fotografa cada objeto do mapa do telefone com o texto que o jogador vê. Use depois de trocar a malha da mão, do disco ou dos aparelhos.
 
 ## Avaliação do visual
 

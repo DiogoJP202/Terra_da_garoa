@@ -2,19 +2,16 @@
 
 #pragma once
 
-#include "GameFramework/HUD.h"
+#include "Prototype/TDGPrototypeTextHUD.h"
 #include "TDGPrototypeHUD.generated.h"
 
 class ATDGCharacter;
 class ATDGPrototypeController;
 class UTDGCombatComponent;
 
-/**
- * Texto provisório na tela. Usa AHUD em vez de widgets porque será descartado: a
- * interface de verdade começa na Fase 2.
- */
+/** Tela dos mapas de câmera e de visual: opção em uso, teclas, mira e medição. */
 UCLASS()
-class ATDGPrototypeHUD : public AHUD
+class ATDGPrototypeHUD : public ATDGPrototypeTextHUD
 {
 	GENERATED_BODY()
 
@@ -36,7 +33,4 @@ private:
 
 	/** Cantos em volta do alvo, ou uma seta na borda se ele estiver fora do quadro. */
 	void DrawTargetMarker(const ATDGPrototypeController& Player, const AActor& Target, const FLinearColor& Color);
-
-	/** Escreve uma linha de texto. Y negativo conta a partir da borda de baixo. */
-	void DrawTextLine(const FString& Text, float X, float Y, float Scale, const FLinearColor& Color);
 };
