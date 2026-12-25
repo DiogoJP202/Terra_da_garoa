@@ -259,11 +259,11 @@ Cada mapa do protótipo tem um modo que percorre de três a sete câmeras fixas 
 
 Para medir outro mapa, ponha o nome dele logo depois do nome do jogo: `L_Prototype_Street`, `L_Prototype_Creature` ou `L_Prototype_Phone`. Para medir outro estilo, acrescente `-TDGStyle=DA_Style_Soft`.
 
-O personagem aparece parado no meio de cada imagem, menos na de perto do orelhão, em que o jogo também o esconde. Nas medições até a `v0.4.0` ele ficava escondido, então não compare as duas sem lembrar disso.
+O personagem aparece parado no meio de cada imagem, menos na de perto do orelhão, em que o jogo também o esconde. Até a `v0.4.0` ele ficava escondido, e mostrá-lo custou perto de 0,1 ms. Os números dos quatro mapas estão na [D-027](DECISIONS.md#d-027-o-passo-manda-na-animação-e-no-ruído).
 
 **Nos mapas da criatura e do telefone,** ela passa a medição inteira caçando, atraída por passos. No do telefone, a sétima câmera é a de perto do orelhão. Para chover, acrescente `-dpcvars="TDG.Weather=1"`. O custo dela está nas colunas `Exclusive/GameThread/` do CSV: `TDGSound`, `TDGCreature`, `Pathfinding` e `CharacterMovement`.
 
-Os arquivos vão para `Saved/Benchmarks/nome/`. Meça na tomada, sem outros programas pesados, e repita: duas medições que divergem mais de 10% não valem. Se divergirem, compare `GameThreadTime`: quando ele dobra junto com a GPU em uma cena parada, a causa é outro programa, não o jogo. Um vídeo no navegador também multiplica o tempo de GPU, e aí `GameThreadTime` quase não muda: meça o `L_Prototype_Camera` junto e compare com a tabela da [D-017](DECISIONS.md).
+Os arquivos vão para `Saved/Benchmarks/nome/`. Meça na tomada, sem outros programas pesados, e repita: duas medições que divergem mais de 10% não valem. Se divergirem, compare `GameThreadTime`: quando ele dobra junto com a GPU em uma cena parada, a causa é outro programa, não o jogo. Um vídeo no navegador também multiplica o tempo de GPU, e aí `GameThreadTime` quase não muda: meça o `L_Prototype_Camera` junto e compare com a tabela da [D-027](DECISIONS.md#d-027-o-passo-manda-na-animação-e-no-ruído).
 
 ## Imagens de cada câmera
 
