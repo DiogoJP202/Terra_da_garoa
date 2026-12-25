@@ -695,6 +695,73 @@ namespace TDGCreatureTest
 		}
 	};
 
+	/**
+	 * Ela imagina o lugar do ruído com um erro, que pode cair junto da parede. Do outro lado do vão
+	 * sem saída, no meio do prédio, também há chão: ela não pode mirar nele e desistir na hora.
+	 */
+	struct FGuessScene : public FTDGCreatureScene
+	{
+		struct FPlace
+		{
+			FVector2D Noise;
+			FVector2D Start;
+		};
+		TArray<FPlace> Places;
+		int32 Current = -1;
+		int32 Frame = 0;
+		int32 Followed = 0;
+		TArray<FString> Failed;
+
+		virtual void Start(FAutomationTestBase& Test) override
+		{
+			Stage.MovePlayer(Street);
+			for (const FVector2D& Center : { Reception, Corridor, Office, Service })
+			{
+				// Todos os lugares em que cabe alguém, de meio em meio metro.
+				const FBox Bounds = Stage.GetRoom(FVector(Center, 90.0))->GetBounds().ExpandBy(FVector(-45, -45, 0));
+				for (double X = Bounds.Min.X; X <= Bounds.Max.X; X += 50.0)
+				{
+					for (double Y = Bounds.Min.Y; Y <= Bounds.Max.Y; Y += 50.0)
+					{
+						Places.Add({ FVector2D(X, Y), Center });
+					}
+				}
+			}
+		}
+
+		virtual bool Tick(FAutomationTestBase& Test) override
+		{
+			if (Frame-- > 0)
+			{
+				return false;
+			}
+			const bool bNewRoom = Current < 0 || (Places.IsValidIndex(Current + 1) && Places[Current + 1].Start != Places[Current].Start);
+			if (bNewRoom && !Entering)
+			{
+				// Uma criatura nova em cada cômodo, com um instante para começar.
+				Stage.Respawn(Places[Current + 1].Start, 5);
+				Stage.Mind->OnFollowed.AddLambda([this](const FTDGEvidence&) { ++Followed; });
+				Stage.Mind->OnGaveUp.AddLambda([this](const UTDGPortalComponent*) { Failed.Add(Places[Current].Noise.ToString()); });
+				Entering = true;
+				Frame = 10;
+				return false;
+			}
+			Entering = false;
+			if (++Current == Places.Num())
+			{
+				Test.TestTrue(FString::Printf(TEXT("Ela foi atrás de quase todos os ruídos (%d de %d)"), Followed, Places.Num()), Followed > Places.Num() / 2);
+				Test.TestTrue(FString::Printf(TEXT("e sempre havia caminho até onde imaginou (falhou em %d: %s)"), Failed.Num(), *FString::Join(Failed, TEXT(", "))), Failed.IsEmpty());
+				return true;
+			}
+			Stage.MakeNoise(ETDGNoiseKind::RunStep, Places[Current].Noise);
+			Frame = 3; // Sem caminho, ela desiste em dois quadros.
+			return false;
+		}
+
+	private:
+		bool Entering = false;
+	};
+
 	/** T22: em silêncio, o tempo virar de seco para chuva e de volta não muda nada na ronda dela. */
 	struct FWeatherScene : public FTDGCreatureScene
 	{
@@ -881,6 +948,7 @@ TDG_CREATURE_SCENE(FTDGCreatureStreetTest, "TerraDaGaroa.Creature.ListensToTheSt
 TDG_CREATURE_SCENE(FTDGCreatureSafeStreetTest, "TerraDaGaroa.Creature.StreetIsSafe", FSafeStreetScene)
 TDG_CREATURE_SCENE(FTDGCreatureSecondTouchTest, "TerraDaGaroa.Creature.SecondTouchCatches", FSecondTouchScene)
 TDG_CREATURE_SCENE(FTDGCreatureDoorsTest, "TerraDaGaroa.Creature.OpensDoors", FDoorsScene)
+TDG_CREATURE_SCENE(FTDGCreatureGuessTest, "TerraDaGaroa.Creature.ReachesEveryGuess", FGuessScene)
 TDG_CREATURE_SCENE(FTDGCreatureWeatherTest, "TerraDaGaroa.Creature.IgnoresTheWeather", FWeatherScene)
 TDG_CREATURE_SCENE(FTDGCreaturePosesTest, "TerraDaGaroa.Creature.PosesAreDistinct", FPosesScene)
 TDG_CREATURE_SCENE(FTDGCreatureWarningsTest, "TerraDaGaroa.Creature.WarningsBeatTheThunder", FWarningsScene)

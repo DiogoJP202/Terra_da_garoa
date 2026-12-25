@@ -19,6 +19,9 @@ namespace
 	/** Distância da abertura em que se procura o cômodo de cada lado. */
 	constexpr double SideDistance = 50.0;
 
+	/** Da divisa de um cômodo até o centro de quem está encostado na parede. */
+	constexpr double WallDistance = 45.0;
+
 	/** Caminho atribuído a um som que não tem por onde chegar, em metros. */
 	constexpr float NoPath = 10000.f;
 }
@@ -151,7 +154,12 @@ void UTDGSoundSubsystem::Judge(ITDGNoiseListener& Listener, const FTDGNoise& Noi
 		// A raiz espalha os pontos por igual no círculo. Sem ela, a maioria cairia perto do centro.
 		const double Distance = Heard.Uncertainty * 100.0 * FMath::Sqrt(Random.FRand());
 		const FVector Error = FRotator(0.0, Random.FRandRange(0.f, 360.f), 0.0).Vector() * Distance;
-		Heard.Place = Heard.Room.IsValid() ? Heard.Room->GetBounds().GetClosestPointTo(Noise.Location + Error) : Noise.Location + Error;
+		Heard.Place = Noise.Location + Error;
+		if (Heard.Room.IsValid())
+		{
+			// Ela sabe que foi alguém dentro do cômodo. Rente à parede, o chão livre mais próximo poderia ser o do outro lado.
+			Heard.Place = Heard.Room->GetBounds().ExpandBy(FVector(-WallDistance, -WallDistance, 0.0)).GetClosestPointTo(Heard.Place);
+		}
 	}
 	Listener.HearNoise(Heard);
 }
