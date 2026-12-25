@@ -38,7 +38,16 @@ enum class ETDGNoiseKind : uint8
 	PhoneHook,
 
 	/** O fone caindo do gancho. */
-	HandsetDrop
+	HandsetDrop,
+
+	/** O disco do telefone, furo por furo: na ida e na volta. */
+	DialTurn,
+	DialClick,
+
+	/** O que se ouve no fone de quem liga: linha livre, chamando e ocupado. */
+	DialTone,
+	RingbackTone,
+	BusyTone
 };
 
 /**

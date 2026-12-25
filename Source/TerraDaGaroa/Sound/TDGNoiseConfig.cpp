@@ -24,6 +24,11 @@ UTDGNoiseConfig::UTDGNoiseConfig()
 		{ ETDGNoiseKind::PhoneRing, 30.f }, // O prédio inteiro, de portas fechadas. Se ela mal ouvisse, pararia para escutar e não sairia do lugar.
 		{ ETDGNoiseKind::PhoneHook, 3.f },
 		{ ETDGNoiseKind::HandsetDrop, 10.f },
+		{ ETDGNoiseKind::DialTurn, 4.f },
+		{ ETDGNoiseKind::DialClick, 6.f },
+		{ ETDGNoiseKind::DialTone, 5.f },
+		{ ETDGNoiseKind::RingbackTone, 5.f },
+		{ ETDGNoiseKind::BusyTone, 5.f },
 	};
 	for (const TPair<ETDGNoiseKind, float>& Entry : Reaches)
 	{

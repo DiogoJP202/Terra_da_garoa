@@ -882,6 +882,10 @@ namespace TDGCreatureTest
 				const bool bSilent = Kind == ETDGNoiseKind::Unknown || Kind == ETDGNoiseKind::Breath;
 				const FTDGNoiseEntry* Entry = Sound.GetConfig().Find(Kind);
 				Test.TestEqual(FString::Printf(TEXT("%s tem áudio na tabela do mapa"), *Kinds->GetNameStringByIndex(Index)), Entry && Entry->Sound, !bSilent);
+
+				// Uma fonte contínua sem laço se calaria no meio, e um ruído solto com laço nunca acabaria.
+				const bool bContinuous = Kind == ETDGNoiseKind::TV || Kind == ETDGNoiseKind::Rain || Kind == ETDGNoiseKind::DialTone || Kind == ETDGNoiseKind::RingbackTone || Kind == ETDGNoiseKind::BusyTone;
+				Test.TestEqual(FString::Printf(TEXT("%s só repete se é contínuo"), *Kinds->GetNameStringByIndex(Index)), Entry && Entry->Sound && Entry->Sound->IsLooping(), bContinuous);
 			}
 			return true;
 		}

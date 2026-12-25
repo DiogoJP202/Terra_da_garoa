@@ -67,6 +67,16 @@ FString TDGCreatureText::Describe(ETDGNoiseKind Kind)
 		return TEXT("gancho do telefone");
 	case ETDGNoiseKind::HandsetDrop:
 		return TEXT("fone caindo");
+	case ETDGNoiseKind::DialTurn:
+		return TEXT("disco do telefone");
+	case ETDGNoiseKind::DialClick:
+		return TEXT("estalo do disco");
+	case ETDGNoiseKind::DialTone:
+		return TEXT("tom de linha");
+	case ETDGNoiseKind::RingbackTone:
+		return TEXT("tom de chamada");
+	case ETDGNoiseKind::BusyTone:
+		return TEXT("tom de ocupado");
 	}
 	return TEXT("?");
 }

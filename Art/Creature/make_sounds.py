@@ -124,7 +124,7 @@ def looped(samples, overlap):
     return loop
 
 
-def save(name, samples, peak=0.8, drive=0.0):
+def save(name, samples, peak=0.8, drive=0.0, folder=os.path.dirname(os.path.abspath(__file__))):
     """Ajusta o pico e grava. drive engrossa o som, como um alto-falante no limite.
 
     O pico de cada receita foi escolhido para todos parecerem ter volume próximo. No jogo, quem
@@ -135,7 +135,7 @@ def save(name, samples, peak=0.8, drive=0.0):
     if drive:
         samples = [math.tanh(x * drive) / math.tanh(drive) for x in samples]
     data = array.array("h", (int(x * peak * 32767) for x in samples))
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), name + ".wav")
+    path = os.path.join(folder, name + ".wav")
     with wave.open(path, "wb") as file:
         file.setnchannels(1)  # Mono: é a Unreal que põe o som à esquerda ou à direita.
         file.setsampwidth(2)
