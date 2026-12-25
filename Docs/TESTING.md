@@ -146,7 +146,7 @@ Decide se a ideia do jogo continua. As perguntas e os mínimos estão em [AI/PRO
 .\Scripts\New-Package.ps1 -Name teste-criatura -StartMap L_Prototype_Creature
 ```
 
-Abra uma vez e feche: só na primeira abertura, a engine compila shaders em segundo plano, por uns 30 s neste computador.
+Abra uma vez e feche: na primeira abertura em um computador, a engine compila shaders em segundo plano, o que já levou 30 s aqui.
 
 **2. Jogue você antes,** com fone, no seco e na chuva. Clique na janela do jogo, porque sem foco ele fica mudo. Não chame ninguém enquanto estas respostas não forem boas:
 
