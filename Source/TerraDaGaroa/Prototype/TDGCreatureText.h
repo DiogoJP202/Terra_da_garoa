@@ -6,6 +6,7 @@
 
 enum class ETDGEnemyState : uint8;
 enum class ETDGNoiseKind : uint8;
+struct FTDGHeardNoise;
 struct FTDGSoundSum;
 
 /**
@@ -23,4 +24,7 @@ namespace TDGCreatureText
 
 	/** A conta de um ruído, como em "12,0 x 1,5 - 5,4 - 6,0 - 0,0 = 6,6". */
 	FString Describe(const FTDGSoundSum& Sum);
+
+	/** De onde um indício parece vir: a abertura por onde chegou ou o cômodo. */
+	FString DescribePlace(const FTDGHeardNoise& Heard);
 }

@@ -6,7 +6,9 @@
 #include "Misc/AutomationTest.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Paths.h"
+#include "Prototype/TDGCreatureText.h"
 #include "Prototype/TDGPrototypeTV.h"
+#include "Sound/TDGNoiseConfig.h"
 #include "Tests/TDGCreatureStage.h"
 #include "Tests/TDGKeyboardPlayer.h"
 #include "UnrealClient.h"
@@ -693,75 +695,6 @@ namespace TDGCreatureTest
 		}
 	};
 
-	/** T27 curto: três minutos de ruídos e portas ao acaso. Ela não pode ficar parada sem motivo. */
-	struct FNeverStuckScene : public FTDGCreatureScene
-	{
-		FRandomStream Random;
-		float NextNoise = 0.f;
-		float NextDoor = 0.f;
-		float StillSince = 0.f;
-		FVector StillAt = FVector::ZeroVector;
-		float LongestStill = 0.f;
-		TSet<const ATDGRoomVolume*> Visited;
-		int32 GaveUp = 0;
-
-		explicit FNeverStuckScene(int32 Seed = 1) : Random(Seed) {}
-
-		virtual void Start(FAutomationTestBase& Test) override
-		{
-			Stage.MovePlayer(Street);
-			Stage.Respawn(Service, Random.GetInitialSeed());
-			Stage.Mind->OnGaveUp.AddLambda([this](const UTDGPortalComponent*) { ++GaveUp; });
-		}
-
-		virtual bool Tick(FAutomationTestBase& Test) override
-		{
-			if (Elapsed > NextNoise)
-			{
-				NextNoise = Elapsed + Random.FRandRange(2.f, 9.f);
-				const ETDGNoiseKind Kinds[] = { ETDGNoiseKind::Step, ETDGNoiseKind::RunStep, ETDGNoiseKind::Door, ETDGNoiseKind::DoorSlam };
-				Stage.MakeNoise(Kinds[Random.RandHelper(4)], FVector2D(Random.FRandRange(20.f, 1580.f), Random.FRandRange(-300.f, 980.f)));
-			}
-			if (Elapsed > NextDoor)
-			{
-				NextDoor = Elapsed + Random.FRandRange(3.f, 10.f);
-				TArray<ATDGPrototypeOpening*> Openings;
-				for (TActorIterator<ATDGPrototypeOpening> It(Stage.World); It; ++It)
-				{
-					Openings.Add(*It);
-				}
-				ATDGPrototypeOpening* Opening = Openings[Random.RandHelper(Openings.Num())];
-				if (Opening->CanInteract())
-				{
-					Opening->Interact(nullptr);
-				}
-			}
-
-			const FVector Location = Stage.Creature->GetActorLocation();
-			Visited.Add(Stage.GetRoom(Location));
-			const ETDGEnemyState State = Stage.Mind->GetState();
-			if (State == ETDGEnemyState::Listen || State == ETDGEnemyState::Attack || FVector::Dist2D(Location, StillAt) > 50.0)
-			{
-				StillAt = Location;
-				StillSince = Elapsed;
-			}
-			LongestStill = FMath::Max(LongestStill, Elapsed - StillSince);
-			if (LongestStill > 10.f)
-			{
-				Test.AddError(FString::Printf(TEXT("T27: aos %.0f s, ela está parada há 10 s em X=%.0f Y=%.0f, em %s."), Elapsed, Location.X, Location.Y, *Describe(State)));
-				return true;
-			}
-			if (Elapsed < 180.f)
-			{
-				return false;
-			}
-			Test.TestEqual(TEXT("T27: não desistiu de nenhum caminho livre"), GaveUp, 0);
-			Test.TestEqual(TEXT("T27: passou pelos quatro cômodos"), Visited.Num(), 4);
-			Test.AddInfo(FString::Printf(TEXT("T27: maior tempo sem sair do lugar, fora da escuta: %.1f s."), LongestStill));
-			return true;
-		}
-	};
-
 	/** T22: em silêncio, o tempo virar de seco para chuva e de volta não muda nada na ronda dela. */
 	struct FWeatherScene : public FTDGCreatureScene
 	{
@@ -810,6 +743,78 @@ namespace TDGCreatureTest
 				States->Add(FString::Printf(TEXT("%.2f %s"), Elapsed, *Describe(Next)));
 			});
 			return false;
+		}
+	};
+
+	/**
+	 * Nenhuma morte sem aviso: com trovão e tudo aberto, o grito e o rosnado ainda chegam a quem está
+	 * ao alcance dela. Usa a tabela do mapa, que também precisa ter um áudio para cada ruído.
+	 */
+	struct FWarningsScene : public FTDGCreatureScene
+	{
+		virtual bool Tick(FAutomationTestBase& Test) override
+		{
+			UTDGSoundSubsystem& Sound = *Stage.Sound;
+			for (TActorIterator<ATDGPrototypeOpening> It(Stage.World); It; ++It)
+			{
+				It->GetPortal()->SetOpen(true);
+			}
+			Sound.StartOutdoors(ETDGNoiseKind::Thunder);
+			Sound.RemoveListener(Stage.Mind); // Só as contas. Se ela ouvisse, responderia com um grito dela.
+
+			// Onde ela pode estar. O último é a porta da rua, com o jogador já do lado de fora.
+			TArray<FVector> Places;
+			for (const ATDGRoomVolume* Room : Sound.GetRooms())
+			{
+				const FBox Bounds = Room->GetBounds().ExpandBy(FVector(-100, -100, 0));
+				for (const double X : { Bounds.Min.X, Bounds.GetCenter().X, Bounds.Max.X })
+				{
+					for (const double Y : { Bounds.Min.Y, Bounds.GetCenter().Y, Bounds.Max.Y })
+					{
+						if (!Room->IsOutdoors())
+						{
+							Places.Add(FVector(X, Y, 90));
+						}
+					}
+				}
+			}
+			Places.Add(FVector(300, 50, 90));
+
+			FTDGNoise Noise;
+			const FDelegateHandle Handle = Sound.OnNoise.AddLambda([&Noise](const FTDGNoise& Now) { Noise = Now; });
+			const double Reach = CastChecked<ATDGEnemy>(Stage.Creature)->GetProfile().StrikeReach;
+			float Worst = TNumericLimits<float>::Max();
+			FString WorstCase;
+			for (const FVector& Her : Places)
+			{
+				for (const ETDGNoiseKind Kind : { ETDGNoiseKind::EnemyAlert, ETDGNoiseKind::EnemyWarning })
+				{
+					Sound.MakeNoise(Kind, Her, nullptr);
+					for (const FVector& Side : { FVector(Reach, 0, 0), FVector(-Reach, 0, 0), FVector(0, Reach, 0), FVector(0, -Reach, 0) })
+					{
+						const FTDGSoundSum Sum = Sound.Measure(Noise, Her + Side, 1.f);
+						if (Sum.GetMargin() < Worst)
+						{
+							Worst = Sum.GetMargin();
+							WorstCase = FString::Printf(TEXT("ela em %s, ele em %s: %s"), *Her.ToCompactString(), *(Her + Side).ToCompactString(), *TDGCreatureText::Describe(Sum));
+						}
+					}
+				}
+			}
+			Sound.OnNoise.Remove(Handle);
+			Test.TestEqual(TEXT("Nove pontos em cada um dos quatro cômodos, e a porta da rua"), Places.Num(), 37);
+			Test.TestTrue(FString::Printf(TEXT("No trovão, os avisos chegam com folga a quem está ao alcance dela. O pior caso: %s"), *WorstCase), Worst > 5.f);
+
+			const UEnum* Kinds = StaticEnum<ETDGNoiseKind>();
+			for (int32 Index = 0; Index < Kinds->NumEnums() - 1; ++Index)
+			{
+				// Respiração não soa para quem joga: é a dele.
+				const ETDGNoiseKind Kind = static_cast<ETDGNoiseKind>(Kinds->GetValueByIndex(Index));
+				const bool bSilent = Kind == ETDGNoiseKind::Unknown || Kind == ETDGNoiseKind::Breath;
+				const FTDGNoiseEntry* Entry = Sound.GetConfig().Find(Kind);
+				Test.TestEqual(FString::Printf(TEXT("%s tem áudio na tabela do mapa"), *Kinds->GetNameStringByIndex(Index)), Entry && Entry->Sound, !bSilent);
+			}
+			return true;
 		}
 	};
 
@@ -878,7 +883,7 @@ TDG_CREATURE_SCENE(FTDGCreatureSecondTouchTest, "TerraDaGaroa.Creature.SecondTou
 TDG_CREATURE_SCENE(FTDGCreatureDoorsTest, "TerraDaGaroa.Creature.OpensDoors", FDoorsScene)
 TDG_CREATURE_SCENE(FTDGCreatureWeatherTest, "TerraDaGaroa.Creature.IgnoresTheWeather", FWeatherScene)
 TDG_CREATURE_SCENE(FTDGCreaturePosesTest, "TerraDaGaroa.Creature.PosesAreDistinct", FPosesScene)
-TDG_CREATURE_SCENE(FTDGCreatureNeverStuckTest, "TerraDaGaroa.Creature.NeverStuck", FNeverStuckScene)
+TDG_CREATURE_SCENE(FTDGCreatureWarningsTest, "TerraDaGaroa.Creature.WarningsBeatTheThunder", FWarningsScene)
 
 #undef TDG_CREATURE_SCENE
 

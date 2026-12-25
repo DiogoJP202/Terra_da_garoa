@@ -2,14 +2,13 @@
 
 #include "Enemy/TDGEnemy.h"
 #include "Enemy/TDGEnemyProfile.h"
-#include "HAL/IConsoleManager.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "Prototype/TDGMatchRecorder.h"
 #include "Prototype/TDGPrototypeDocument.h"
-#include "Prototype/TDGPrototypeMatch.h"
 #include "Sound/TDGSoundSubsystem.h"
-#include "Tests/TDGCreatureStage.h"
+#include "Tests/TDGCreatureSeries.h"
 #include "Tests/TDGKeyboardPlayer.h"
 #include "Weather/TDGWeatherActor.h"
 
@@ -17,11 +16,6 @@
 
 namespace TDGCreatureMatchTest
 {
-	void SetNextSeed(int32 Seed)
-	{
-		IConsoleManager::Get().FindConsoleVariable(TEXT("TDG.Seed"))->Set(Seed);
-	}
-
 	struct FStop
 	{
 		FVector2D Location;
@@ -171,83 +165,8 @@ namespace TDGCreatureMatchTest
 		}
 	};
 
-	/** Partidas seguidas no mapa, uma por semente. */
-	struct FSeries
-	{
-		virtual ~FSeries() = default;
-
-		/** Chamado a cada quadro de uma partida em andamento, a partir de meio segundo. Verdadeiro passa à próxima semente. */
-		virtual bool Tick(FAutomationTestBase& Test, ATDGPrototypeMatch& Match, ATDGPlayerController& Player) = 0;
-
-		/** Chamado depois da última partida. */
-		virtual void Finish(FAutomationTestBase& Test) {}
-
-		TArray<int32> Seeds = { 1 };
-		bool bRaining = false;
-		int32 Current = 0;
-		TWeakObjectPtr<ATDGPrototypeMatch> Leaving;
-		float Waiting = 0.f;
-	};
-}
-
-DEFINE_LATENT_AUTOMATION_COMMAND_TWO_PARAMETER(FTDGPlaySeriesCommand, FAutomationTestBase*, Test, TSharedRef<TDGCreatureMatchTest::FSeries>, Series);
-
-bool FTDGPlaySeriesCommand::Update()
-{
-	UWorld* World = AutomationCommon::GetAnyGameWorld();
-	ATDGPrototypeMatch* Match = nullptr;
-	if (World)
-	{
-		for (TActorIterator<ATDGPrototypeMatch> It(World); It; ++It)
-		{
-			Match = *It;
-		}
-	}
-	ATDGPlayerController* Player = Match ? Cast<ATDGPlayerController>(World->GetFirstPlayerController()) : nullptr;
-
-	// Todas começam do mesmo ponto: meio segundo de partida.
-	if (!Player || !Player->GetPawn() || Match == Series->Leaving || Match->GetGameTimeSinceCreation() < 0.5f)
-	{
-		Series->Waiting += FApp::GetDeltaTime();
-		if (Series->Waiting < 30.f)
-		{
-			return false;
-		}
-		Test->AddError(TEXT("A partida não abriu."));
-		return true;
-	}
-	Series->Waiting = 0.f;
-
-	if (!Series->Tick(*Test, *Match, *Player))
-	{
-		return false;
-	}
-	if (++Series->Current < Series->Seeds.Num())
-	{
-		TDGCreatureMatchTest::SetNextSeed(Series->Seeds[Series->Current]);
-		Series->Leaving = Match;
-		Match->Restart();
-		return false;
-	}
-	TDGCreatureMatchTest::SetNextSeed(0);
-	Series->Finish(*Test);
-	return true;
-}
-
-namespace TDGCreatureMatchTest
-{
-	template <typename TSeries>
-	TSharedRef<TSeries> PlaySeries(FAutomationTestBase& Test)
-	{
-		const TSharedRef<TSeries> Series = MakeShared<TSeries>();
-		SetNextSeed(Series->Seeds[0]);
-		TDGOpenCreatureMap(Series->bRaining);
-		ADD_LATENT_AUTOMATION_COMMAND(FTDGPlaySeriesCommand(&Test, Series));
-		return Series;
-	}
-
 	/** Dá para ganhar jogando de verdade, com ela solta. */
-	struct FWinSeries : public FSeries
+	struct FWinSeries : public FTDGMatchSeries
 	{
 		FVisitor Visitor;
 		int32 Caught = 0;
@@ -278,7 +197,7 @@ namespace TDGCreatureMatchTest
 	};
 
 	/** Ser pego acaba a partida, e ela recomeça sozinha do zero. */
-	struct FLoseSeries : public FSeries
+	struct FLoseSeries : public FTDGMatchSeries
 	{
 		bool bWasCaught = false;
 		bool bRestarted = false;
@@ -316,7 +235,7 @@ namespace TDGCreatureMatchTest
 			{
 				bWasCaught = true;
 				Test.TestTrue(TEXT("T33: do começo até ser pego, houve a folga e o aviso"), Match.GetSeconds() > 0.5f + 1.2f + 0.5f);
-				SetNextSeed(4);
+				TDGSetNextSeed(4);
 			}
 			else if (Match.GetSeconds() > 20.f)
 			{
@@ -328,7 +247,7 @@ namespace TDGCreatureMatchTest
 	};
 
 	/** Só o documento faz a volta à rua valer. */
-	struct FEmptyHandedSeries : public FSeries
+	struct FEmptyHandedSeries : public FTDGMatchSeries
 	{
 		int32 Frame = 0;
 
@@ -363,7 +282,7 @@ namespace TDGCreatureMatchTest
 	};
 
 	/** P abre o painel, R recomeça e C recomeça com o outro clima, tudo pelas teclas. */
-	struct FKeysSeries : public FSeries
+	struct FKeysSeries : public FTDGMatchSeries
 	{
 		struct FRestart
 		{
@@ -411,7 +330,7 @@ namespace TDGCreatureMatchTest
 	};
 
 	/** T30: a mesma semente e os mesmos toques dão a mesma partida, ruído por ruído. */
-	struct FSameSeedSeries : public FSeries
+	struct FSameSeedSeries : public FTDGMatchSeries
 	{
 		FVisitor Visitor;
 		TArray<FString> First;
@@ -427,7 +346,7 @@ namespace TDGCreatureMatchTest
 			}
 			Visitor.Hands.HoldOnly(Player, {});
 			Visitor = FVisitor();
-			const TArray<FString>& Record = Match.GetRecord();
+			const TArray<FString>& Record = Match.GetRecorder().GetEvents();
 			if (Current == 0)
 			{
 				First = Record;
@@ -435,15 +354,7 @@ namespace TDGCreatureMatchTest
 			}
 			else if (Current == 1)
 			{
-				Test.TestEqual(TEXT("T30: a mesma semente dá o mesmo número de acontecimentos"), Record.Num(), First.Num());
-				for (int32 Index = 0; Index < FMath::Min(Record.Num(), First.Num()); ++Index)
-				{
-					if (Record[Index] != First[Index])
-					{
-						Test.AddError(FString::Printf(TEXT("T30: as partidas se separam na linha %d: '%s' e '%s'."), Index + 1, *First[Index], *Record[Index]));
-						break;
-					}
-				}
+				TDGCompareRecords(Test, TEXT("T30: a mesma semente dá a mesma partida"), First, Record);
 			}
 			else
 			{
@@ -454,7 +365,7 @@ namespace TDGCreatureMatchTest
 	};
 
 	/** Duas partidas em imagens, com o painel aberto. Não confere nada sozinho: use com -TDGShots. */
-	struct FScreensSeries : public FSeries
+	struct FScreensSeries : public FTDGMatchSeries
 	{
 		FVisitor Visitor;
 		int32 Shot = 0;
@@ -508,7 +419,7 @@ namespace TDGCreatureMatchTest
 	}
 
 	/** Fora da suíte. Com -TDGShots, fotografa a garoa em quadros seguidos e cada cômodo antes e durante o clarão. */
-	struct FWeatherScreensSeries : public FSeries
+	struct FWeatherScreensSeries : public FTDGMatchSeries
 	{
 		const TArray<FVector2D> Places = { { 300, -300 }, { 1200, -300 }, { 300, 300 }, { 1000, 150 }, { 1250, 650 }, { 400, 800 } };
 		int32 Place = -1;
@@ -572,10 +483,10 @@ namespace TDGCreatureMatchTest
 
 	/**
 	 * Quantas partidas cada jeito de andar ganha. Não é um teste: serve para ajustar a
-	 * dificuldade, e por isso fica fora da suíte. Uso: -TDGGait=0|1|2 -TDGFrom=1 -TDGCount=10.
-	 * O jeito 3 escolhe o passo pelo que ouve dela.
+	 * dificuldade, e por isso fica fora da suíte. Uso: -TDGGait=0|1|2|3 -TDGFrom=1 -TDGCount=10,
+	 * e -TDGRain para chover. O jeito 3 escolhe o passo pelo que ouve dela.
 	 */
-	struct FWinRateSeries : public FSeries
+	struct FWinRateSeries : public FTDGMatchSeries
 	{
 		FVisitor Visitor;
 		int32 GaitIndex = 1;
@@ -586,17 +497,10 @@ namespace TDGCreatureMatchTest
 
 		FWinRateSeries()
 		{
-			int32 From = 1;
-			int32 Count = 10;
 			FParse::Value(FCommandLine::Get(), TEXT("TDGGait="), GaitIndex);
-			FParse::Value(FCommandLine::Get(), TEXT("TDGFrom="), From);
-			FParse::Value(FCommandLine::Get(), TEXT("TDGCount="), Count);
+			bRaining = FParse::Param(FCommandLine::Get(), TEXT("TDGRain"));
+			ReadSeeds();
 			Prepare();
-			Seeds.Reset();
-			for (int32 Index = 0; Index < Count; ++Index)
-			{
-				Seeds.Add(From + Index);
-			}
 		}
 
 		void Prepare()
@@ -637,23 +541,13 @@ namespace TDGCreatureMatchTest
 	};
 }
 
-#define TDG_MATCH_SERIES(Class, Path, Series) \
-	IMPLEMENT_SIMPLE_AUTOMATION_TEST(Class, Path, TDGTestFlags) \
-	bool Class::RunTest(const FString& Parameters) \
-	{ \
-		TDGCreatureMatchTest::PlaySeries<TDGCreatureMatchTest::Series>(*this); \
-		return true; \
-	}
-
-TDG_MATCH_SERIES(FTDGMatchWinTest, "TerraDaGaroa.Creature.Match.CanBeWon", FWinSeries)
-TDG_MATCH_SERIES(FTDGMatchLoseTest, "TerraDaGaroa.Creature.Match.CaughtRestarts", FLoseSeries)
-TDG_MATCH_SERIES(FTDGMatchDocumentTest, "TerraDaGaroa.Creature.Match.NeedsTheDocument", FEmptyHandedSeries)
-TDG_MATCH_SERIES(FTDGMatchKeysTest, "TerraDaGaroa.Creature.Match.KeysWork", FKeysSeries)
-TDG_MATCH_SERIES(FTDGMatchSeedTest, "TerraDaGaroa.Creature.Match.SameSeedSameMatch", FSameSeedSeries)
-TDG_MATCH_SERIES(FTDGMatchScreensTest, "TDGLong.Creature.Screens", FScreensSeries)
-TDG_MATCH_SERIES(FTDGMatchWeatherScreensTest, "TDGLong.Creature.WeatherScreens", FWeatherScreensSeries)
-TDG_MATCH_SERIES(FTDGMatchWinRateTest, "TDGLong.Creature.WinRate", FWinRateSeries)
-
-#undef TDG_MATCH_SERIES
+TDG_MATCH_SERIES(FTDGMatchWinTest, "TerraDaGaroa.Creature.Match.CanBeWon", TDGCreatureMatchTest::FWinSeries)
+TDG_MATCH_SERIES(FTDGMatchLoseTest, "TerraDaGaroa.Creature.Match.CaughtRestarts", TDGCreatureMatchTest::FLoseSeries)
+TDG_MATCH_SERIES(FTDGMatchDocumentTest, "TerraDaGaroa.Creature.Match.NeedsTheDocument", TDGCreatureMatchTest::FEmptyHandedSeries)
+TDG_MATCH_SERIES(FTDGMatchKeysTest, "TerraDaGaroa.Creature.Match.KeysWork", TDGCreatureMatchTest::FKeysSeries)
+TDG_MATCH_SERIES(FTDGMatchSeedTest, "TerraDaGaroa.Creature.Match.SameSeedSameMatch", TDGCreatureMatchTest::FSameSeedSeries)
+TDG_MATCH_SERIES(FTDGMatchScreensTest, "TDGLong.Creature.Screens", TDGCreatureMatchTest::FScreensSeries)
+TDG_MATCH_SERIES(FTDGMatchWeatherScreensTest, "TDGLong.Creature.WeatherScreens", TDGCreatureMatchTest::FWeatherScreensSeries)
+TDG_MATCH_SERIES(FTDGMatchWinRateTest, "TDGLong.Creature.WinRate", TDGCreatureMatchTest::FWinRateSeries)
 
 #endif // WITH_DEV_AUTOMATION_TESTS

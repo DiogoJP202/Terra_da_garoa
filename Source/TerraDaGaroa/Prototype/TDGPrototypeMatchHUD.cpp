@@ -12,24 +12,12 @@
 #include "GameFramework/PlayerController.h"
 #include "Prototype/TDGCreatureText.h"
 #include "Prototype/TDGPrototypeMatch.h"
-#include "Sound/TDGPortalComponent.h"
-#include "Sound/TDGRoomVolume.h"
 
 namespace
 {
 	const FLinearColor White(1.f, 1.f, 1.f);
 	const FLinearColor Gray(0.65f, 0.65f, 0.65f);
 	const FLinearColor Yellow(1.f, 0.85f, 0.5f);
-
-	/** De onde um indício parece vir, em poucas palavras. */
-	FString DescribePlace(const FTDGHeardNoise& Heard)
-	{
-		if (const UTDGPortalComponent* Via = Heard.Sum.Via.Get())
-		{
-			return Via->GetDisplayName().ToString();
-		}
-		return Heard.Room.IsValid() ? Heard.Room->GetDisplayName().ToString() : TEXT("?");
-	}
 }
 
 void ATDGPrototypeMatchHUD::DrawHUD()
@@ -49,7 +37,8 @@ void ATDGPrototypeMatchHUD::DrawHUD()
 		return;
 	}
 
-	DrawTextLine(TEXT("WASD anda   Shift corre   Ctrl passo leve   E usa   R recomeça   V visual   M mapa   P painel"), 32.f, -40.f, 0.9f, Gray);
+	// Só as teclas de quem joga. As de quem aplica o teste aparecem no painel.
+	DrawTextLine(TEXT("WASD anda   Shift corre   Ctrl passo leve   E usa"), 32.f, -40.f, 0.9f, Gray);
 	if (Match->GetState() != ETDGMatchState::Playing)
 	{
 		DrawResult(*Match);
@@ -70,7 +59,7 @@ void ATDGPrototypeMatchHUD::DrawResult(const ATDGPrototypeMatch& Match)
 	const bool bWon = Match.GetState() == ETDGMatchState::Won;
 	const int32 Seconds = FMath::RoundToInt32(Match.GetSeconds());
 	DrawTextLine(bWon ? TEXT("Você saiu com o documento.") : TEXT("Ela pegou você."), 32.f, -170.f, 2.4f, bWon ? Yellow : FLinearColor(1.f, 0.25f, 0.2f));
-	DrawTextLine(bWon ? FString::Printf(TEXT("Levou %d s. R joga de novo."), Seconds) : FString::Printf(TEXT("Depois de %d s. Recomeçando..."), Seconds), 32.f, -100.f, 1.3f, White);
+	DrawTextLine(bWon ? FString::Printf(TEXT("Levou %d s."), Seconds) : FString::Printf(TEXT("Depois de %d s. Recomeçando..."), Seconds), 32.f, -100.f, 1.3f, White);
 }
 
 void ATDGPrototypeMatchHUD::DrawPanel(const ATDGPrototypeMatch& Match)
@@ -84,6 +73,7 @@ void ATDGPrototypeMatchHUD::DrawPanel(const ATDGPrototypeMatch& Match)
 		float Indent = 0.f;
 	};
 	TArray<FLine> Lines;
+	Lines.Add({ TEXT("R recomeça   C muda o clima   V visual   M mapa   P fecha"), White });
 	Lines.Add({ FString::Printf(TEXT("Semente %d   %s   partida há %d s"), Match.GetSeed(), Match.IsRaining() ? TEXT("chuva") : TEXT("seco"), FMath::RoundToInt32(Match.GetSeconds())), Gray });
 
 	const ATDGEnemyController* Mind = Match.GetMind();

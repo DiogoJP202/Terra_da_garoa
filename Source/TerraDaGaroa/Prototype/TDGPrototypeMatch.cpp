@@ -13,11 +13,9 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
-#include "Prototype/TDGCreatureText.h"
+#include "Prototype/TDGMatchRecorder.h"
 #include "Prototype/TDGPrototypeDocument.h"
-#include "Sound/TDGPortalComponent.h"
 #include "Sound/TDGSoundSubsystem.h"
-#include "TerraDaGaroa.h"
 #include "TimerManager.h"
 #include "Weather/TDGWeatherActor.h"
 
@@ -35,6 +33,8 @@ ATDGPrototypeMatch::ATDGPrototypeMatch()
 	Exit->SetCollisionProfileName(TEXT("Trigger"));
 	Exit->SetCanEverAffectNavigation(false);
 	SetRootComponent(Exit);
+
+	Recorder = CreateDefaultSubobject<UTDGMatchRecorder>(TEXT("Recorder"));
 }
 
 void ATDGPrototypeMatch::BeginPlay()
@@ -46,26 +46,24 @@ void ATDGPrototypeMatch::BeginPlay()
 	UTDGSoundSubsystem* Sound = GetWorld()->GetSubsystem<UTDGSoundSubsystem>();
 	Sound->SetConfig(NoiseConfig);
 	Sound->SetSeed(Seed);
-	Sound->OnNoise.AddUObject(this, &ATDGPrototypeMatch::HandleNoise);
 	Sound->OnJudged.AddUObject(this, &ATDGPrototypeMatch::HandleJudged);
 
 	if (TActorIterator<ATDGPrototypeDocument> It(GetWorld()); It)
 	{
 		Document = *It;
-		Document->OnTaken.AddUObject(this, &ATDGPrototypeMatch::HandleDocument);
 	}
 	Exit->OnComponentBeginOverlap.AddDynamic(this, &ATDGPrototypeMatch::HandleExit);
 
 	BindInput();
 	StartWeather();
 	PlaceCreature();
+	Recorder->Begin(*this);
 }
 
 void ATDGPrototypeMatch::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	if (UTDGSoundSubsystem* Sound = GetWorld()->GetSubsystem<UTDGSoundSubsystem>())
 	{
-		Sound->OnNoise.RemoveAll(this);
 		Sound->OnJudged.RemoveAll(this);
 	}
 	Super::EndPlay(EndPlayReason);
@@ -88,8 +86,6 @@ void ATDGPrototypeMatch::StartWeather()
 	if (TActorIterator<ATDGWeatherActor> It(GetWorld()); It)
 	{
 		Weather = *It;
-		Weather->OnLightning.AddUObject(this, &ATDGPrototypeMatch::HandleLightning);
-		Weather->OnThunder.AddUObject(this, &ATDGPrototypeMatch::HandleThunder);
 		Weather->SetSeed(Seed);
 		Weather->SetRaining(WeatherChoice.GetValueOnGameThread() != 0);
 	}
@@ -109,17 +105,13 @@ void ATDGPrototypeMatch::PlaceCreature()
 		return;
 	}
 	Mind->SetSeed(Seed);
-	Mind->OnStateChanged.AddUObject(this, &ATDGPrototypeMatch::HandleCreatureState);
-	Mind->OnTouched.AddUObject(this, &ATDGPrototypeMatch::HandleTouched);
 	Mind->OnCaught.AddUObject(this, &ATDGPrototypeMatch::HandleCaught);
-	Mind->OnGaveUp.AddUObject(this, &ATDGPrototypeMatch::HandleGaveUp);
 
 	const FRandomStream Random(Seed);
 	if (const AActor* Start = CreatureStarts.IsEmpty() ? nullptr : CreatureStarts[Random.RandHelper(CreatureStarts.Num())].Get())
 	{
 		Creature->SetActorLocationAndRotation(Start->GetActorLocation(), Start->GetActorRotation(), false, nullptr, ETeleportType::TeleportPhysics);
 	}
-	Write(TEXT("partida"), FString::Printf(TEXT("semente %d, %s, criatura em %s"), Seed, IsRaining() ? TEXT("chuva") : TEXT("seco"), *Creature->GetActorLocation().ToCompactString()));
 }
 
 bool ATDGPrototypeMatch::IsRaining() const
@@ -139,6 +131,8 @@ float ATDGPrototypeMatch::GetSeconds() const
 
 void ATDGPrototypeMatch::Restart()
 {
+	Recorder->Finish(TEXT("recomeçou"));
+
 	// Ao jogar dentro do editor, a Unreal põe um prefixo no nome do mapa.
 	UGameplayStatics::OpenLevel(this, FName(UWorld::RemovePIEPrefix(GetWorld()->GetOutermost()->GetName())));
 }
@@ -150,52 +144,11 @@ void ATDGPrototypeMatch::ChangeWeather()
 	Restart();
 }
 
-void ATDGPrototypeMatch::HandleNoise(const FTDGNoise& Noise)
-{
-	Write(TEXT("ruído"), FString::Printf(TEXT("%s nº %d em %s"), *TDGCreatureText::Describe(Noise.Kind), Noise.OriginId, *Noise.Location.ToCompactString()));
-}
-
 void ATDGPrototypeMatch::HandleJudged(const FTDGNoise& Noise, const FTDGSoundSum& Sum)
 {
 	RecentNoises.RemoveAll([&Noise](const FTDGJudgedNoise& Old) { return Old.Noise.OriginId == Noise.OriginId; });
 	RecentNoises.Insert({ Noise, Sum, GetWorld()->GetTimeSeconds() }, 0);
 	RecentNoises.SetNum(FMath::Min(RecentNoises.Num(), MaxRecentNoises));
-	if (Sum.GetMargin() > 0.f)
-	{
-		Write(TEXT("ela ouviu"), FString::Printf(TEXT("nº %d: %s"), Noise.OriginId, *TDGCreatureText::Describe(Sum)));
-	}
-}
-
-void ATDGPrototypeMatch::HandleCreatureState(ETDGEnemyState Previous, ETDGEnemyState Next)
-{
-	const TOptional<FTDGEvidence>& Target = Mind->GetTarget();
-	const FString Why = !Target ? TEXT("nada") : Target->bTouch ? TEXT("toque") : TDGCreatureText::Describe(Target->Heard.Kind);
-	Write(TEXT("estado"), FString::Printf(TEXT("%s, por %s, em %s"), *TDGCreatureText::Describe(Next), *Why, *Creature->GetActorLocation().ToCompactString()));
-}
-
-void ATDGPrototypeMatch::HandleTouched(bool bFirst)
-{
-	Write(TEXT("encostou"), bFirst ? TEXT("primeira vez, dá folga") : TEXT("vai atacar"));
-}
-
-void ATDGPrototypeMatch::HandleGaveUp(const UTDGPortalComponent* NearestDoor)
-{
-	Write(TEXT("sem progresso"), NearestDoor ? NearestDoor->GetDisplayName().ToString() : FString());
-}
-
-void ATDGPrototypeMatch::HandleDocument()
-{
-	Write(TEXT("documento"), TEXT("pego"));
-}
-
-void ATDGPrototypeMatch::HandleLightning()
-{
-	Write(TEXT("clima"), TEXT("relâmpago"));
-}
-
-void ATDGPrototypeMatch::HandleThunder(bool bStarted)
-{
-	Write(TEXT("clima"), bStarted ? TEXT("trovão") : TEXT("fim do trovão"));
 }
 
 void ATDGPrototypeMatch::HandleExit(UPrimitiveComponent*, AActor* Other, UPrimitiveComponent*, int32, bool, const FHitResult&)
@@ -229,12 +182,6 @@ void ATDGPrototypeMatch::Finish(ETDGMatchState Result)
 	{
 		FinalSeconds = GetSeconds();
 		State = Result;
-		Write(TEXT("fim"), Result == ETDGMatchState::Won ? TEXT("ganhou") : HasDocument() ? TEXT("pego na volta") : TEXT("pego na ida"));
+		Recorder->Finish(Result == ETDGMatchState::Won ? TEXT("ganhou") : TEXT("pego"));
 	}
-}
-
-void ATDGPrototypeMatch::Write(const TCHAR* Event, const FString& Detail)
-{
-	const FString& Line = Record.Add_GetRef(FString::Printf(TEXT("%.2f; %s; %s"), GetGameTimeSinceCreation(), Event, *Detail));
-	UE_LOG(LogTDG, Log, TEXT("Criatura; %s"), *Line);
 }

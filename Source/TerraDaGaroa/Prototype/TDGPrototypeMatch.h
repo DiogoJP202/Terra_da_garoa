@@ -11,10 +11,9 @@ class ATDGEnemyController;
 class ATDGPrototypeDocument;
 class UBoxComponent;
 class UInputAction;
+class UTDGMatchRecorder;
 class UTDGNoiseConfig;
 class ATDGWeatherActor;
-class UTDGPortalComponent;
-enum class ETDGEnemyState : uint8;
 
 enum class ETDGMatchState : uint8
 {
@@ -35,7 +34,7 @@ struct FTDGJudgedNoise
  * A partida do mapa da criatura: pegar o documento e voltar à rua sem ser pego.
  *
  * Escolhe o clima, sorteia onde a criatura começa, percebe o fim e recomeça reabrindo o mapa,
- * então nenhum objeto precisa saber voltar ao estado inicial. Cada acontecimento vai para o log.
+ * então nenhum objeto precisa saber voltar ao estado inicial. Quem anota é o UTDGMatchRecorder.
  */
 UCLASS()
 class ATDGPrototypeMatch : public AActor
@@ -57,13 +56,13 @@ public:
 	bool IsRaining() const;
 
 	bool IsPanelOpen() const { return bPanelOpen; }
-	const ATDGEnemyController* GetMind() const { return Mind.Get(); }
+	ATDGEnemyController* GetMind() const { return Mind.Get(); }
+	ATDGPrototypeDocument* GetDocument() const { return Document.Get(); }
+	ATDGWeatherActor* GetWeather() const { return Weather.Get(); }
+	UTDGMatchRecorder& GetRecorder() const { return *Recorder; }
 
 	/** As últimas contas feitas para ela, da mais nova à mais antiga. Uma por ruído, não uma por passo. */
 	const TArray<FTDGJudgedNoise>& GetRecentNoises() const { return RecentNoises; }
-
-	/** Tudo o que aconteceu, uma linha por acontecimento. Duas partidas iguais têm o mesmo registro. */
-	const TArray<FString>& GetRecord() const { return Record; }
 
 	void Restart();
 
@@ -80,25 +79,20 @@ private:
 	void PlaceCreature();
 	void TogglePanel() { bPanelOpen = !bPanelOpen; }
 
-	void HandleNoise(const FTDGNoise& Noise);
 	void HandleJudged(const FTDGNoise& Noise, const FTDGSoundSum& Sum);
-	void HandleCreatureState(ETDGEnemyState Previous, ETDGEnemyState Next);
-	void HandleTouched(bool bFirst);
-	void HandleGaveUp(const UTDGPortalComponent* NearestDoor);
-	void HandleDocument();
-	void HandleLightning();
-	void HandleThunder(bool bStarted);
 	void HandleCaught(APawn& Someone);
 
 	UFUNCTION()
 	void HandleExit(UPrimitiveComponent* Component, AActor* Other, UPrimitiveComponent* OtherComponent, int32 BodyIndex, bool bFromSweep, const FHitResult& Sweep);
 
 	void Finish(ETDGMatchState Result);
-	void Write(const TCHAR* Event, const FString& Detail);
 
 	/** A rua. Chegar aqui com o documento é ganhar. */
 	UPROPERTY(VisibleAnywhere, Category = "TDG")
 	TObjectPtr<UBoxComponent> Exit;
+
+	UPROPERTY(VisibleAnywhere, Category = "TDG")
+	TObjectPtr<UTDGMatchRecorder> Recorder;
 
 	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input")
 	TObjectPtr<UInputAction> RestartAction;
@@ -131,6 +125,5 @@ private:
 	float FinalSeconds = 0.f;
 	bool bPanelOpen = false;
 	TArray<FTDGJudgedNoise> RecentNoises;
-	TArray<FString> Record;
 	FTimerHandle RestartTimer;
 };

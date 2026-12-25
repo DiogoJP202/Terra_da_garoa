@@ -11,6 +11,7 @@ class ATDGEnemy;
 class UTDGPortalComponent;
 
 DECLARE_MULTICAST_DELEGATE_TwoParams(FTDGOnEnemyState, ETDGEnemyState /*Previous*/, ETDGEnemyState /*Next*/);
+DECLARE_MULTICAST_DELEGATE_OneParam(FTDGOnEnemyFollowed, const FTDGEvidence& /*Evidence*/);
 DECLARE_MULTICAST_DELEGATE_OneParam(FTDGOnEnemyTouched, bool /*bFirst*/);
 DECLARE_MULTICAST_DELEGATE_OneParam(FTDGOnEnemyCaught, APawn& /*Someone*/);
 DECLARE_MULTICAST_DELEGATE_OneParam(FTDGOnEnemyGaveUp, const UTDGPortalComponent* /*NearestDoor*/);
@@ -51,6 +52,9 @@ public:
 	const FTDGEnemyMemory& GetMemory() const { return Memory; }
 
 	FTDGOnEnemyState OnStateChanged;
+
+	/** Decidiu seguir o que ouviu. Cada passo da mesma caminhada chama de novo. */
+	FTDGOnEnemyFollowed OnFollowed;
 
 	/** Encostou em alguém. Na primeira vez dá uma folga; nas outras, vai atacar. */
 	FTDGOnEnemyTouched OnTouched;

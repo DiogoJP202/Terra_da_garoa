@@ -4,6 +4,8 @@
 
 #include "Enemy/TDGEnemyRules.h"
 #include "Sound/TDGNoise.h"
+#include "Sound/TDGPortalComponent.h"
+#include "Sound/TDGRoomVolume.h"
 
 FString TDGCreatureText::Describe(ETDGEnemyState State)
 {
@@ -69,4 +71,13 @@ FString TDGCreatureText::Number(float Value)
 FString TDGCreatureText::Describe(const FTDGSoundSum& Sum)
 {
 	return FString::Printf(TEXT("%s x %s - %s - %s - %s = %s"), *Number(Sum.Reach), *Number(Sum.Hearing), *Number(Sum.Path), *Number(Sum.Barriers), *Number(Sum.Background), *Number(Sum.GetMargin()));
+}
+
+FString TDGCreatureText::DescribePlace(const FTDGHeardNoise& Heard)
+{
+	if (const UTDGPortalComponent* Via = Heard.Sum.Via.Get())
+	{
+		return Via->GetDisplayName().ToString();
+	}
+	return Heard.Room.IsValid() ? Heard.Room->GetDisplayName().ToString() : TEXT("?");
 }

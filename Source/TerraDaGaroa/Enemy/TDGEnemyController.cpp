@@ -7,6 +7,7 @@
 #include "Engine/World.h"
 #include "NavigationSystem.h"
 #include "Navigation/PathFollowingComponent.h"
+#include "ProfilingDebugging/CsvProfiler.h"
 #include "Sound/TDGPortalComponent.h"
 #include "Sound/TDGRoomVolume.h"
 #include "Sound/TDGSoundSubsystem.h"
@@ -116,6 +117,8 @@ double ATDGEnemyController::GetTime() const
 
 void ATDGEnemyController::HearNoise(const FTDGHeardNoise& Heard)
 {
+	CSV_SCOPED_TIMING_STAT_EXCLUSIVE(TDGCreature);
+
 	const TOptional<FTDGEvidence> Evidence = Memory.Remember(Heard, GetTime());
 	if (!Evidence)
 	{
@@ -139,6 +142,7 @@ void ATDGEnemyController::Follow(const FTDGEvidence& Evidence)
 {
 	Target = Evidence;
 	Searched = 0;
+	OnFollowed.Broadcast(Evidence);
 
 	FTDGEnemySituation Now;
 	Now.News = Memory.GetStrength(Evidence, GetTime());
@@ -242,6 +246,8 @@ void ATDGEnemyController::Enter(ETDGEnemyState Next)
 
 void ATDGEnemyController::HandleTimeUp()
 {
+	CSV_SCOPED_TIMING_STAT_EXCLUSIVE(TDGCreature);
+
 	if (State == ETDGEnemyState::Attack)
 	{
 		Strike();
@@ -304,6 +310,8 @@ bool ATDGEnemyController::IsTouching() const
 
 void ATDGEnemyController::Feel()
 {
+	CSV_SCOPED_TIMING_STAT_EXCLUSIVE(TDGCreature);
+
 	if (GetTime() < GraceEnd)
 	{
 		return;
@@ -490,6 +498,8 @@ void ATDGEnemyController::Hold(float Seconds)
 
 void ATDGEnemyController::EndHold()
 {
+	CSV_SCOPED_TIMING_STAT_EXCLUSIVE(TDGCreature);
+
 	GetWorldTimerManager().ClearTimer(HoldTimer);
 	Move();
 }
@@ -518,6 +528,8 @@ void ATDGEnemyController::OnMoveCompleted(FAIRequestID RequestID, const FPathFol
 
 void ATDGEnemyController::HandleMoveEnd(bool bReached)
 {
+	CSV_SCOPED_TIMING_STAT_EXCLUSIVE(TDGCreature);
+
 	if (State == ETDGEnemyState::Attack)
 	{
 		return; // Foi até onde dava. O golpe sai na hora marcada.
