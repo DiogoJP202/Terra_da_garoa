@@ -16,8 +16,8 @@ UTDGNoiseConfig::UTDGNoiseConfig()
 		{ ETDGNoiseKind::TV, 10.f },
 		{ ETDGNoiseKind::EnemyStep, 9.f },
 		{ ETDGNoiseKind::EnemyCall, 28.f },
-		{ ETDGNoiseKind::EnemyAlert, 28.f },
-		{ ETDGNoiseKind::EnemyWarning, 28.f },
+		{ ETDGNoiseKind::EnemyAlert, 40.f }, // Os dois avisos passam até por cima do trovão.
+		{ ETDGNoiseKind::EnemyWarning, 40.f },
 		{ ETDGNoiseKind::Rain, 9.f },
 		{ ETDGNoiseKind::Thunder, 30.f },
 	};

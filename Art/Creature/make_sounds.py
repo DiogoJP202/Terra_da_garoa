@@ -114,6 +114,16 @@ def slide(*points):
     return at
 
 
+def looped(samples, overlap):
+    """Emenda o fim no começo: o fim vira aos poucos o começo que ficou de fora."""
+    edge = int(overlap * RATE)
+    loop = samples[edge:]
+    for i in range(edge):
+        k = i / edge
+        loop[len(loop) - edge + i] = loop[len(loop) - edge + i] * math.sqrt(1 - k) + samples[i] * math.sqrt(k)
+    return loop
+
+
 def save(name, samples, peak=0.8, drive=0.0):
     """Ajusta o pico e grava. drive engrossa o som, como um alto-falante no limite.
 
@@ -170,7 +180,7 @@ def door_slam():
 
 
 def tv():
-    """Duas pessoas falando sem parar, sem dar para entender. A emenda do fim com o começo não aparece."""
+    """Duas pessoas falando sem parar, sem dar para entender."""
     rng = random.Random(10)
     length, overlap = 6.0, 0.4
     vowels = [(320, 2100), (480, 1850), (700, 1250), (500, 950), (350, 800)]
@@ -191,13 +201,39 @@ def tv():
         pitch = 190.0 if pitch < 150 else 120.0  # Troca de pessoa.
     layers.append((0, gain(high(noise(length + overlap, 11), 1500), 0.02)))
     speaker = low(high(mix(*layers), 350), 3200)
-    speaker = speaker[:int((length + overlap) * RATE)]
-    edge = int(overlap * RATE)
-    loop = speaker[edge:]
-    for i in range(edge):  # O fim vira aos poucos o começo que ficou de fora.
-        k = i / edge
-        loop[len(loop) - edge + i] = loop[len(loop) - edge + i] * math.sqrt(1 - k) + speaker[i] * math.sqrt(k)
-    save("S_TV", loop, 0.38, 1.5)
+    save("S_TV", looped(speaker[:int((length + overlap) * RATE)], overlap), 0.38, 1.5)
+
+
+def rain():
+    """Chuva forte: um chiado cheio, o grave da água no chão e pingos soltos por cima."""
+    rng = random.Random(17)
+    length, overlap = 7.0, 0.8
+    total = length + overlap
+    hiss = band(noise(total, 18), 1700, 0.5)
+    ground = band(noise(total, 19), 420, 0.6)
+    drops = []
+    for _ in range(int(total * 90)):
+        hz, volume = rng.uniform(1200, 4200), rng.uniform(0.1, 0.8) ** 2
+        drops.append((rng.uniform(0, total - 0.05), gain(fade(tone(0.04, lambda t, hz=hz: hz), rng.uniform(0.003, 0.008)), volume)))
+    # Rajadas que dão a volta certa no laço: sem elas, o chiado parece um defeito do rádio.
+    gusts = [1 + 0.22 * math.sin(2 * math.pi * 2 * i / RATE / length) + 0.12 * math.sin(2 * math.pi * 5 * i / RATE / length + 1) for i in range(int(total * RATE))]
+    body = [x * g for x, g in zip(mix((0, hiss), (0, ground), *drops), gusts)]
+    save("S_Rain", looped(body[:int(total * RATE)], overlap), 0.42, 1.2)
+
+
+def thunder():
+    """Estala, ronca alto por 2 s, que é quanto ele encobre, e some em mais 3."""
+    rng = random.Random(20)
+    crack = mix(*((at, gain(fade(low(high(noise(0.25, 21 + n), 300), 2600), 0.045), volume)) for n, (at, volume) in enumerate(((0, 1.0), (0.09, 0.7), (0.21, 0.5)))))
+    rolls = [(0, 0.5), (0.12, 1.0)]
+    while rolls[-1][0] < 1.8:
+        rolls.append((rolls[-1][0] + rng.uniform(0.12, 0.3), rng.uniform(0.65, 1.0)))
+    rolls += [(2.1, 0.7), (2.6, 0.4), (3.4, 0.16), (5.0, 0)]
+    deep = shaped(low(low(noise(5.0, 24), 110), 160), rolls)
+    # Caixas pequenas não tocam o grave fundo. Este meio garante que o trovão exista nelas.
+    middle = shaped(band(noise(5.0, 25), 260, 0.7), rolls)
+    top, half = max(map(abs, deep)), max(map(abs, middle))
+    save("S_Thunder", mix((0, gain(crack, 0.8)), (0, gain(deep, 1.0 / top)), (0, gain(middle, 0.75 / half))), 0.95, 2.0)
 
 
 def creature_step():
@@ -236,6 +272,6 @@ def creature_warning():
 
 
 if __name__ == "__main__":
-    for recipe in (step_soft, step, step_run, door, door_slam, tv, creature_step, creature_call, creature_alert, creature_warning):
+    for recipe in (step_soft, step, step_run, door, door_slam, tv, rain, thunder, creature_step, creature_call, creature_alert, creature_warning):
         recipe()
         print(recipe.__name__)
