@@ -11,6 +11,7 @@
 #include "Sound/TDGSoundSubsystem.h"
 #include "Tests/TDGCreatureStage.h"
 #include "Tests/TDGKeyboardPlayer.h"
+#include "Weather/TDGWeatherActor.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -182,6 +183,7 @@ namespace TDGCreatureMatchTest
 		virtual void Finish(FAutomationTestBase& Test) {}
 
 		TArray<int32> Seeds = { 1 };
+		bool bRaining = false;
 		int32 Current = 0;
 		TWeakObjectPtr<ATDGPrototypeMatch> Leaving;
 		float Waiting = 0.f;
@@ -239,7 +241,7 @@ namespace TDGCreatureMatchTest
 	{
 		const TSharedRef<TSeries> Series = MakeShared<TSeries>();
 		SetNextSeed(Series->Seeds[0]);
-		TDGOpenCreatureMap();
+		TDGOpenCreatureMap(Series->bRaining);
 		ADD_LATENT_AUTOMATION_COMMAND(FTDGPlaySeriesCommand(&Test, Series));
 		return Series;
 	}
@@ -360,24 +362,37 @@ namespace TDGCreatureMatchTest
 		}
 	};
 
-	/** R recomeça e P abre o painel, pelas teclas. */
+	/** P abre o painel, R recomeça e C recomeça com o outro clima, tudo pelas teclas. */
 	struct FKeysSeries : public FSeries
 	{
-		TWeakObjectPtr<ATDGPrototypeMatch> First;
+		struct FRestart
+		{
+			FKey Key;
+			bool bRains;
+		};
+		const TArray<FRestart> Restarts = { { EKeys::R, false }, { EKeys::C, true }, { EKeys::R, true }, { EKeys::C, false } };
+		int32 Done = -1;
 		int32 Frame = 0;
+		TWeakObjectPtr<ATDGPrototypeMatch> Now;
 
 		virtual bool Tick(FAutomationTestBase& Test, ATDGPrototypeMatch& Match, ATDGPlayerController& Player) override
 		{
-			if (First.IsValid() ? First != &Match : Frame > 0)
+			if (Now != &Match)
 			{
-				Test.TestFalse(TEXT("R abriu uma partida nova, com o painel fechado"), Match.IsPanelOpen());
-				return true;
+				Now = &Match;
+				Frame = 0;
+				++Done;
+				Test.TestFalse(TEXT("Cada partida começa com o painel fechado"), Match.IsPanelOpen());
+				Test.TestEqual(FString::Printf(TEXT("Chuva na partida %d"), Done + 1), Match.IsRaining(), Done > 0 && Restarts[Done - 1].bRains);
+				if (Done == Restarts.Num())
+				{
+					return true;
+				}
 			}
-			First = &Match;
+			const FKey Key = Restarts[Done].Key;
 			switch (++Frame)
 			{
 			case 1:
-				Test.TestFalse(TEXT("O painel começa fechado"), Match.IsPanelOpen());
 				TDGSendKey(Player, EKeys::P, IE_Pressed);
 				break;
 			case 8:
@@ -385,10 +400,10 @@ namespace TDGCreatureMatchTest
 				Test.TestTrue(TEXT("P abre o painel"), Match.IsPanelOpen());
 				break;
 			case 10:
-				TDGSendKey(Player, EKeys::R, IE_Pressed);
+				TDGSendKey(Player, Key, IE_Pressed);
 				break;
 			case 120:
-				Test.AddError(TEXT("R não recomeçou a partida."));
+				Test.AddError(FString::Printf(TEXT("%s não recomeçou a partida."), *Key.ToString()));
 				return true;
 			}
 			return false;
@@ -492,6 +507,69 @@ namespace TDGCreatureMatchTest
 		}
 	}
 
+	/** Fora da suíte. Com -TDGShots, fotografa a garoa em quadros seguidos e cada cômodo antes e durante o clarão. */
+	struct FWeatherScreensSeries : public FSeries
+	{
+		const TArray<FVector2D> Places = { { 300, -300 }, { 1200, -300 }, { 300, 300 }, { 1000, 150 }, { 1250, 650 }, { 400, 800 } };
+		int32 Place = -1;
+		int32 RainFrame = 0;
+		float ArrivedAt = 0.f;
+		bool bBefore = false;
+		TSharedRef<int32> SinceFlash = MakeShared<int32>(-1);
+		ATDGWeatherActor* Weather = nullptr;
+
+		FWeatherScreensSeries() { bRaining = true; }
+
+		void GoTo(int32 Next, ATDGPlayerController& Player)
+		{
+			Place = Next;
+			ArrivedAt = Weather->GetGameTimeSinceCreation();
+			bBefore = false;
+			*SinceFlash = -1;
+			Player.GetPawn()->SetActorLocation(FVector(Places[Place], 90.0), false, nullptr, ETeleportType::TeleportPhysics);
+			Weather->SetRaining(false); // Recomeçar a chuva traz o primeiro relâmpago logo.
+			Weather->SetRaining(true);
+		}
+
+		virtual bool Tick(FAutomationTestBase& Test, ATDGPrototypeMatch& Match, ATDGPlayerController& Player) override
+		{
+			if (Place < 0)
+			{
+				Match.GetMind()->GetPawn()->Destroy(); // As imagens são do clima, e ela interromperia.
+				Weather = *TActorIterator<ATDGWeatherActor>(Match.GetWorld());
+				Weather->OnLightning.AddLambda([SinceFlash = SinceFlash]() { *SinceFlash = 0; });
+				TDGFindOpening(*Match.GetWorld(), TEXT("Janela_Corredor"))->Interact(nullptr);
+				GoTo(0, Player);
+			}
+			const float Here = Weather->GetGameTimeSinceCreation() - ArrivedAt;
+			if (Place == 0 && Here > 2.f && RainFrame < 4)
+			{
+				TDGTakeShot(FString::Printf(TEXT("chuva_%d"), RainFrame++)); // Um por quadro, para ver para onde ela vai.
+				return false;
+			}
+			if (!bBefore && Here > 3.f)
+			{
+				bBefore = true;
+				TDGTakeShot(FString::Printf(TEXT("clarao_%d_antes"), Place));
+			}
+			if (*SinceFlash < 0 || ++*SinceFlash < 3)
+			{
+				return false;
+			}
+			if (*SinceFlash == 3)
+			{
+				TDGTakeShot(FString::Printf(TEXT("clarao_%d_durante"), Place));
+				return false;
+			}
+			if (Place + 1 == Places.Num())
+			{
+				return true;
+			}
+			GoTo(Place + 1, Player);
+			return false;
+		}
+	};
+
 	/**
 	 * Quantas partidas cada jeito de andar ganha. Não é um teste: serve para ajustar a
 	 * dificuldade, e por isso fica fora da suíte. Uso: -TDGGait=0|1|2 -TDGFrom=1 -TDGCount=10.
@@ -573,6 +651,7 @@ TDG_MATCH_SERIES(FTDGMatchDocumentTest, "TerraDaGaroa.Creature.Match.NeedsTheDoc
 TDG_MATCH_SERIES(FTDGMatchKeysTest, "TerraDaGaroa.Creature.Match.KeysWork", FKeysSeries)
 TDG_MATCH_SERIES(FTDGMatchSeedTest, "TerraDaGaroa.Creature.Match.SameSeedSameMatch", FSameSeedSeries)
 TDG_MATCH_SERIES(FTDGMatchScreensTest, "TDGLong.Creature.Screens", FScreensSeries)
+TDG_MATCH_SERIES(FTDGMatchWeatherScreensTest, "TDGLong.Creature.WeatherScreens", FWeatherScreensSeries)
 TDG_MATCH_SERIES(FTDGMatchWinRateTest, "TDGLong.Creature.WinRate", FWinRateSeries)
 
 #undef TDG_MATCH_SERIES

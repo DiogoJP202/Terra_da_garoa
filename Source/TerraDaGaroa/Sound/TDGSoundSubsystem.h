@@ -49,10 +49,17 @@ public:
 	 * diante é barulho de fundo e encobre o que acontece por perto.
 	 */
 	int32 StartSource(ETDGNoiseKind Kind, const FVector& Location, const AActor* Emitter);
+
+	/**
+	 * Liga um barulho que vem da rua inteira, como chuva ou trovão. Entra nos cômodos pelas
+	 * aberturas e só encobre: ninguém é avisado dele, nem vai conferir de onde veio.
+	 */
+	int32 StartOutdoors(ETDGNoiseKind Kind);
+
 	void StopSource(int32 OriginId);
 	const TArray<FTDGNoise>& GetSources() const { return Sources; }
 
-	/** Faz o ouvinte reparar nas fontes que continuam ligadas. */
+	/** Faz o ouvinte reparar nas fontes que continuam ligadas. O barulho da rua não conta. */
 	void ListenToSources(ITDGNoiseListener& Listener);
 
 	/** A conta completa de um ruído até um ponto. A mesma para a criatura e para o fone de quem joga. */
@@ -80,10 +87,16 @@ public:
 	FTDGOnNoiseJudged OnJudged;
 
 private:
+	/** Monta um ruído com o alcance da tabela. Zero em OriginId pede um número novo. */
+	FTDGNoise Create(ETDGNoiseKind Kind, const FVector& Location, const AActor* Emitter, int32 OriginId = 0);
+
+	/** Leva o ruído ao áudio, ao registro e a quem escuta. */
+	void Announce(const FTDGNoise& Noise);
+
 	/** Faz a conta para um ouvinte e, se ele ouviu, entrega o que dá para saber. */
 	void Judge(ITDGNoiseListener& Listener, const FTDGNoise& Noise);
 
-	TOptional<FTDGSoundPath> FindPath(const FVector& From, const FVector& To) const;
+	TOptional<FTDGSoundPath> FindPath(const FTDGNoise& Noise, const FVector& To) const;
 
 	/** A abertura em cujo vão este ponto está. Nulo se não está em nenhum. */
 	const UTDGPortalComponent* FindDoorway(const FVector& Location) const;

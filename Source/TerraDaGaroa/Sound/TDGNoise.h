@@ -26,7 +26,9 @@ enum class ETDGNoiseKind : uint8
 	EnemyStep,
 	EnemyCall,
 	EnemyAlert,
-	EnemyWarning
+	EnemyWarning,
+	Rain,
+	Thunder
 };
 
 /**
@@ -46,6 +48,12 @@ struct FTDGNoise
 
 	/** Número do ruído. Os passos de uma mesma caminhada repetem o seu, e uma TV ligada também. */
 	int32 OriginId = 0;
+
+	/** Continua soando, como uma TV ligada. */
+	bool bContinuous = false;
+
+	/** Vem da rua inteira, como a chuva. Não tem um lugar, e Location não quer dizer nada. */
+	bool bOutdoors = false;
 };
 
 /** A conta de um ruído até um ouvido, parcela por parcela, em metros. */

@@ -16,7 +16,9 @@ namespace TDGDependencyTest
 	const TMap<FString, TArray<FString>> MayInclude = {
 		{ TEXT("Sound"), {} },
 		// Sem jogador nem câmera ao alcance, ela não tem como trapacear nem por engano.
-		{ TEXT("Enemy"), { TEXT("Sound") } }
+		{ TEXT("Enemy"), { TEXT("Sound") } },
+		// A chuva só chega à criatura pelo som, como tudo o mais.
+		{ TEXT("Weather"), { TEXT("Sound") } }
 	};
 
 	/** O que a pasta pode incluir ainda oferece nomes que ela não pode usar: o lugar exato de um ruído é um deles. */
@@ -100,6 +102,8 @@ bool FTDGDependencyTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Pega a criatura espiando o jogador"), FindForbidden(TEXT("Enemy"), TEXT("#include \"Character/TDGCharacter.h\""), Folders).Num(), 1);
 	TestEqual(TEXT("Pega o som conhecendo a criatura"), FindForbidden(TEXT("Sound"), TEXT("#include \"Enemy/TDGEvidence.h\""), Folders).Num(), 1);
 	TestEqual(TEXT("Pega código definitivo usando o protótipo"), FindForbidden(TEXT("Camera"), TEXT("#include \"Prototype/TDGPrototypeDoor.h\""), Folders).Num(), 1);
+	TestEqual(TEXT("Pega o clima mexendo na criatura"), FindForbidden(TEXT("Weather"), TEXT("#include \"Enemy/TDGEnemyController.h\""), Folders).Num(), 1);
+	TestEqual(TEXT("Pega a criatura perguntando se chove"), FindForbidden(TEXT("Enemy"), TEXT("#include \"Weather/TDGWeatherActor.h\""), Folders).Num(), 1);
 	TestEqual(TEXT("Aceita a criatura usando o som"), FindForbidden(TEXT("Enemy"), TEXT("#include \"Sound/TDGSoundRules.h\""), Folders).Num(), 0);
 	TestEqual(TEXT("Aceita arquivos da engine"), FindForbidden(TEXT("Sound"), TEXT("#include \"Engine/World.h\""), Folders).Num(), 0);
 	return true;

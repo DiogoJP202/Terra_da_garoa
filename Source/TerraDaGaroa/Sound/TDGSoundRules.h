@@ -24,6 +24,9 @@ namespace TDGSoundRules
 		return Reach * Hearing - Path - Barriers - Background;
 	}
 
+	/** Barulho da rua, como o da chuva: quanto se perde a cada cômodo em que ele entra. */
+	constexpr float OutdoorsLossPerRoom = 2.f;
+
 	/** Erro de quem tenta apontar de onde veio um ruído na mesma sala: de 3 m, no limite da audição, a 0,3 m. */
 	inline float PlaceError(float HeardMargin)
 	{
@@ -41,6 +44,12 @@ namespace TDGSoundRules
 	{
 		return FMath::Clamp(HeardMargin / LoudestMargin, 0.f, 1.f);
 	}
+
+	/**
+	 * Volume mínimo do barulho da rua. Com tudo fechado ele não encobre nada lá dentro, mas quem
+	 * joga ainda ouve, abafado, que chove lá fora.
+	 */
+	constexpr float OutdoorsMinVolume = 0.04f;
 
 	/** Abafamento no fone, em Hz: acima disto nada passa. Uma porta fechada, de 6 m, corta em cerca de 1.000. */
 	inline float Cutoff(float Barriers)

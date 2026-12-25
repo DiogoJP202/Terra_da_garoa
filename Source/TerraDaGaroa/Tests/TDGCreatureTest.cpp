@@ -10,6 +10,7 @@
 #include "Tests/TDGCreatureStage.h"
 #include "Tests/TDGKeyboardPlayer.h"
 #include "UnrealClient.h"
+#include "Weather/TDGWeatherActor.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -761,6 +762,57 @@ namespace TDGCreatureTest
 		}
 	};
 
+	/** T22: em silêncio, o tempo virar de seco para chuva e de volta não muda nada na ronda dela. */
+	struct FWeatherScene : public FTDGCreatureScene
+	{
+		int32 Run = -1;
+		int32 Turns = 0;
+		TSharedRef<TArray<FString>> States = MakeShared<TArray<FString>>();
+		TArray<FString> First;
+		ATDGWeatherActor* Weather = nullptr;
+
+		virtual void Start(FAutomationTestBase& Test) override
+		{
+			Stage.MovePlayer(Street);
+			Weather = *TActorIterator<ATDGWeatherActor>(Stage.World);
+		}
+
+		virtual bool Tick(FAutomationTestBase& Test) override
+		{
+			constexpr float Seconds = 60.f;
+			constexpr float TurnSeconds = 2.f;
+			if (Run == 1 && Elapsed > TurnSeconds * (Turns + 1))
+			{
+				Weather->SetRaining(++Turns % 2 == 1);
+			}
+			if (Run >= 0 && Elapsed < Seconds)
+			{
+				return false;
+			}
+			if (Run == 0)
+			{
+				First = *States;
+				Test.TestTrue(FString::Printf(TEXT("T22: em um minuto de ronda, ela para e anda várias vezes (%d trocas)"), First.Num()), First.Num() >= 6);
+			}
+			else if (Run == 1)
+			{
+				Test.TestTrue(TEXT("T22: o tempo virou quase trinta vezes"), Turns >= 28);
+				Test.TestTrue(FString::Printf(TEXT("T22: e as trocas de estado foram as mesmas, nos mesmos instantes (%d e %d)"), First.Num(), States->Num()), *States == First);
+				return true;
+			}
+			++Run;
+			Elapsed = 0.01f;
+			Stage.CloseDoors();
+			Stage.Respawn(Service, 4);
+			States->Reset(); // Só depois: a anterior ainda ouviu as portas se fechando.
+			Stage.Mind->OnStateChanged.AddLambda([this](ETDGEnemyState, ETDGEnemyState Next)
+			{
+				States->Add(FString::Printf(TEXT("%.2f %s"), Elapsed, *Describe(Next)));
+			});
+			return false;
+		}
+	};
+
 	/** Cada estado precisa de uma silhueta própria. Com -TDGShots, salva uma imagem de cada uma. */
 	struct FPosesScene : public FTDGCreatureScene
 	{
@@ -824,6 +876,7 @@ TDG_CREATURE_SCENE(FTDGCreatureStreetTest, "TerraDaGaroa.Creature.ListensToTheSt
 TDG_CREATURE_SCENE(FTDGCreatureSafeStreetTest, "TerraDaGaroa.Creature.StreetIsSafe", FSafeStreetScene)
 TDG_CREATURE_SCENE(FTDGCreatureSecondTouchTest, "TerraDaGaroa.Creature.SecondTouchCatches", FSecondTouchScene)
 TDG_CREATURE_SCENE(FTDGCreatureDoorsTest, "TerraDaGaroa.Creature.OpensDoors", FDoorsScene)
+TDG_CREATURE_SCENE(FTDGCreatureWeatherTest, "TerraDaGaroa.Creature.IgnoresTheWeather", FWeatherScene)
 TDG_CREATURE_SCENE(FTDGCreaturePosesTest, "TerraDaGaroa.Creature.PosesAreDistinct", FPosesScene)
 TDG_CREATURE_SCENE(FTDGCreatureNeverStuckTest, "TerraDaGaroa.Creature.NeverStuck", FNeverStuckScene)
 

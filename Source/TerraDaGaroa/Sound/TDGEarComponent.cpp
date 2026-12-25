@@ -47,19 +47,26 @@ void UTDGEarComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 
 FTDGCue UTDGEarComponent::MakeCue(const FTDGNoise& Noise) const
 {
+	const FVector Here = GetOwner()->GetActorLocation();
 	FTDGCue Cue;
-	Cue.Sum = GetWorld()->GetSubsystem<UTDGSoundSubsystem>()->Measure(Noise, GetOwner()->GetActorLocation(), 1.f);
-	Cue.Place = Cue.Sum.Via.IsValid() ? Cue.Sum.Via->GetComponentLocation() : Noise.Location;
-	Cue.Volume = TDGSoundRules::Volume(Cue.Sum.GetMargin());
+	Cue.Sum = GetWorld()->GetSubsystem<UTDGSoundSubsystem>()->Measure(Noise, Here, 1.f);
+	if (Noise.bContinuous)
+	{
+		Cue.Sum.Background = 0.f; // Chuva e TV se misturam no ouvido. Se uma descontasse a outra, as duas sumiriam juntas.
+	}
+	Cue.Place = Cue.Sum.Via.IsValid() ? Cue.Sum.Via->GetComponentLocation() : Noise.bOutdoors ? Here : Noise.Location;
+	Cue.Volume = FMath::Max(TDGSoundRules::Volume(Cue.Sum.GetMargin()), Noise.bOutdoors ? TDGSoundRules::OutdoorsMinVolume : 0.f);
 	Cue.Cutoff = TDGSoundRules::Cutoff(Cue.Sum.Barriers);
 	return Cue;
 }
 
 void UTDGEarComponent::HandleNoise(const FTDGNoise& Noise)
 {
-	// Um som em laço é de uma fonte que fica ligada. UpdateSources cuida dele.
-	USoundBase* Sound = FindSound(Noise.Kind);
-	if (Sound && !Sound->IsLooping())
+	if (Noise.bContinuous)
+	{
+		return; // UpdateSources cuida das fontes que ficam ligadas.
+	}
+	if (USoundBase* Sound = FindSound(Noise.Kind))
 	{
 		Play(*Sound, MakeCue(Noise), FMath::FRandRange(1.f - PitchVariation, 1.f + PitchVariation));
 	}
@@ -87,7 +94,8 @@ void UTDGEarComponent::UpdateSources()
 		const int32 Id = It.Key();
 		if (!Sources.ContainsByPredicate([Id](const FTDGNoise& Source) { return Source.OriginId == Id; }))
 		{
-			if (IsValid(It.Value()))
+			// Uma TV desligada se cala. Um trovão deixa de encobrir, mas o ronco dele acaba sozinho.
+			if (IsValid(It.Value()) && It.Value()->Sound->IsLooping())
 			{
 				It.Value()->Stop();
 			}

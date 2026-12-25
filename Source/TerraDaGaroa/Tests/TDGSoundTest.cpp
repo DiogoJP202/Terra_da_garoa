@@ -2,80 +2,11 @@
 
 #include "Misc/AutomationTest.h"
 #include "Sound/TDGEarComponent.h"
-#include "Sound/TDGPortalComponent.h"
-#include "Sound/TDGRoomVolume.h"
 #include "Sound/TDGSoundPath.h"
 #include "Sound/TDGSoundRules.h"
-#include "Sound/TDGSoundSubsystem.h"
-#include "Tests/TDGSoundTestTypes.h"
-#include "Tests/TDGTestWorld.h"
+#include "Tests/TDGTestBuilding.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
-
-namespace TDGSoundTest
-{
-	/** Um ponto da planta em metros, na altura do ouvido. */
-	FVector At(double X, double Y)
-	{
-		return FVector(X, Y, 1.0) * 100.0;
-	}
-
-	/** A planta de Docs/AI/PROTOTYPE.md, só com o que o som usa, e um ouvinte parado escutando. */
-	struct FBuilding : public FTDGTestWorld
-	{
-		UTDGSoundSubsystem* Sound = nullptr;
-		UTDGPortalComponent* OfficeDoor = nullptr;
-		UTDGPortalComponent* Window = nullptr;
-		UTDGTestListener* Listener = nullptr;
-
-		explicit FBuilding(const FVector& Ear = At(9, 2))
-		{
-			Sound = GetTestWorld()->GetSubsystem<UTDGSoundSubsystem>();
-			SpawnRoom(0, 16, -6, 0, true);	// rua
-			SpawnRoom(0, 6, 0, 6);			// recepção
-			SpawnRoom(6, 16, 0, 3);			// corredor
-			SpawnRoom(9, 16, 3, 10);		// escritório
-			SpawnRoom(0, 9, 6, 10);			// área de serviço
-			SpawnPortal(3, 0, 90.f, false);
-			SpawnPortal(6, 2, 0.f, true);
-			OfficeDoor = SpawnPortal(11, 3, 90.f, false);
-			SpawnPortal(9, 8, 0.f, false);
-			SpawnPortal(3, 6, 90.f, false);
-			Window = SpawnPortal(13, 0, 90.f, false);
-			Window->Setup(false, 8.f, false);
-
-			Listener = NewObject<UTDGTestListener>(GetTestWorld());
-			Listener->Ear = SpawnBlock(Ear, FVector(1));
-			Sound->AddListener(Listener);
-		}
-
-		ATDGRoomVolume* SpawnRoom(double X0, double X1, double Y0, double Y1, bool bOutdoors = false)
-		{
-			ATDGRoomVolume* Room = GetTestWorld()->SpawnActor<ATDGRoomVolume>(FVector((X0 + X1) * 50.0, (Y0 + Y1) * 50.0, 150.0), FRotator::ZeroRotator);
-			Room->Setup(FVector((X1 - X0) * 50.0, (Y1 - Y0) * 50.0, 150.0), bOutdoors);
-			return Room;
-		}
-
-		UTDGPortalComponent* SpawnPortal(double X, double Y, float Yaw, bool bOpen)
-		{
-			AActor* Owner = GetTestWorld()->SpawnActor<AActor>();
-			UTDGPortalComponent* Portal = NewObject<UTDGPortalComponent>(Owner);
-			Portal->Setup(true, 6.f, bOpen);
-			Owner->SetRootComponent(Portal);
-			Portal->SetWorldLocationAndRotation(At(X, Y), FRotator(0, Yaw, 0));
-			Portal->RegisterComponent();
-			return Portal;
-		}
-
-		/** Faz um ruído e devolve a margem com que o ouvinte o ouviu, ou zero. */
-		float Hear(ETDGNoiseKind Kind, const FVector& Location)
-		{
-			Listener->Heard.Reset();
-			Sound->MakeNoise(Kind, Location, nullptr);
-			return Listener->Heard.IsEmpty() ? 0.f : Listener->Heard.Last().Sum.GetMargin();
-		}
-	};
-}
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGSoundMarginTest, "TerraDaGaroa.Sound.MarginRule", TDGTestFlags)
 
@@ -145,8 +76,8 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGSoundRoomsTest, "TerraDaGaroa.Sound.DoorsBl
 
 bool FTDGSoundRoomsTest::RunTest(const FString& Parameters)
 {
-	using namespace TDGSoundTest;
-	FBuilding Building;
+	const auto At = &FTDGTestBuilding::At;
+	FTDGTestBuilding Building;
 	UTDGTestListener& Listener = *Building.Listener;
 
 	const float Closed = Building.Hear(ETDGNoiseKind::RunStep, At(12, 6));
@@ -213,8 +144,8 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGSoundSourceTest, "TerraDaGaroa.Sound.Source
 
 bool FTDGSoundSourceTest::RunTest(const FString& Parameters)
 {
-	using namespace TDGSoundTest;
-	FBuilding Building(At(2, 4));
+	const auto At = &FTDGTestBuilding::At;
+	FTDGTestBuilding Building(At(2, 4));
 	UTDGTestListener& Listener = *Building.Listener;
 
 	TestNearlyEqual(TEXT("Sem TV, correr no corredor chega à recepção com 11,5 m"), Building.Hear(ETDGNoiseKind::RunStep, At(8, 2)), 11.5f, 0.2f);
@@ -237,8 +168,8 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGSoundEarTest, "TerraDaGaroa.Sound.PlayerHea
 
 bool FTDGSoundEarTest::RunTest(const FString& Parameters)
 {
-	using namespace TDGSoundTest;
-	FBuilding Building;
+	const auto At = &FTDGTestBuilding::At;
+	FTDGTestBuilding Building;
 	Building.Listener->Hearing = 1.f;
 
 	// T29: a criatura e quem joga escutam do mesmo lugar.

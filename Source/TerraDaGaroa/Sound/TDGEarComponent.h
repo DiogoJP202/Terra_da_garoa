@@ -38,7 +38,7 @@ class UTDGEarComponent : public UActorComponent
 	GENERATED_BODY()
 
 public:
-	/** Como este ruído soa aqui, agora. */
+	/** Como este ruído soa aqui, agora. De uma fonte ligada, o volume é o barulho de fundo que ela faz aqui. */
 	FTDGCue MakeCue(const FTDGNoise& Noise) const;
 
 protected:

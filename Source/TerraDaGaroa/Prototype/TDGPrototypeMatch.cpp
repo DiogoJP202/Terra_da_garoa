@@ -19,9 +19,11 @@
 #include "Sound/TDGSoundSubsystem.h"
 #include "TerraDaGaroa.h"
 #include "TimerManager.h"
+#include "Weather/TDGWeatherActor.h"
 
 namespace
 {
+	TAutoConsoleVariable<int32> WeatherChoice(TEXT("TDG.Weather"), 0, TEXT("Clima das próximas partidas no mapa da criatura: 0 é seco e 1 é chuva forte, com trovões."));
 	TAutoConsoleVariable<int32> SeedOverride(TEXT("TDG.Seed"), 0, TEXT("Semente das próximas partidas no mapa da criatura. Zero sorteia uma nova a cada partida."));
 
 	constexpr int32 MaxRecentNoises = 6;
@@ -55,6 +57,7 @@ void ATDGPrototypeMatch::BeginPlay()
 	Exit->OnComponentBeginOverlap.AddDynamic(this, &ATDGPrototypeMatch::HandleExit);
 
 	BindInput();
+	StartWeather();
 	PlaceCreature();
 }
 
@@ -72,10 +75,23 @@ void ATDGPrototypeMatch::BindInput()
 {
 	EnableInput(GetWorld()->GetFirstPlayerController());
 	UEnhancedInputComponent* Input = Cast<UEnhancedInputComponent>(InputComponent);
-	if (Input && RestartAction && PanelAction)
+	if (Input && RestartAction && PanelAction && WeatherAction)
 	{
 		Input->BindAction(RestartAction, ETriggerEvent::Started, this, &ATDGPrototypeMatch::Restart);
 		Input->BindAction(PanelAction, ETriggerEvent::Started, this, &ATDGPrototypeMatch::TogglePanel);
+		Input->BindAction(WeatherAction, ETriggerEvent::Started, this, &ATDGPrototypeMatch::ChangeWeather);
+	}
+}
+
+void ATDGPrototypeMatch::StartWeather()
+{
+	if (TActorIterator<ATDGWeatherActor> It(GetWorld()); It)
+	{
+		Weather = *It;
+		Weather->OnLightning.AddUObject(this, &ATDGPrototypeMatch::HandleLightning);
+		Weather->OnThunder.AddUObject(this, &ATDGPrototypeMatch::HandleThunder);
+		Weather->SetSeed(Seed);
+		Weather->SetRaining(WeatherChoice.GetValueOnGameThread() != 0);
 	}
 }
 
@@ -103,7 +119,12 @@ void ATDGPrototypeMatch::PlaceCreature()
 	{
 		Creature->SetActorLocationAndRotation(Start->GetActorLocation(), Start->GetActorRotation(), false, nullptr, ETeleportType::TeleportPhysics);
 	}
-	Write(TEXT("partida"), FString::Printf(TEXT("semente %d, criatura em %s"), Seed, *Creature->GetActorLocation().ToCompactString()));
+	Write(TEXT("partida"), FString::Printf(TEXT("semente %d, %s, criatura em %s"), Seed, IsRaining() ? TEXT("chuva") : TEXT("seco"), *Creature->GetActorLocation().ToCompactString()));
+}
+
+bool ATDGPrototypeMatch::IsRaining() const
+{
+	return Weather.IsValid() && Weather->IsRaining();
 }
 
 bool ATDGPrototypeMatch::HasDocument() const
@@ -120,6 +141,13 @@ void ATDGPrototypeMatch::Restart()
 {
 	// Ao jogar dentro do editor, a Unreal põe um prefixo no nome do mapa.
 	UGameplayStatics::OpenLevel(this, FName(UWorld::RemovePIEPrefix(GetWorld()->GetOutermost()->GetName())));
+}
+
+void ATDGPrototypeMatch::ChangeWeather()
+{
+	// Com a prioridade do console, ou a tecla deixaria de valer depois de alguém digitar o comando.
+	WeatherChoice->Set(IsRaining() ? 0 : 1, ECVF_SetByConsole);
+	Restart();
 }
 
 void ATDGPrototypeMatch::HandleNoise(const FTDGNoise& Noise)
@@ -158,6 +186,16 @@ void ATDGPrototypeMatch::HandleGaveUp(const UTDGPortalComponent* NearestDoor)
 void ATDGPrototypeMatch::HandleDocument()
 {
 	Write(TEXT("documento"), TEXT("pego"));
+}
+
+void ATDGPrototypeMatch::HandleLightning()
+{
+	Write(TEXT("clima"), TEXT("relâmpago"));
+}
+
+void ATDGPrototypeMatch::HandleThunder(bool bStarted)
+{
+	Write(TEXT("clima"), bStarted ? TEXT("trovão") : TEXT("fim do trovão"));
 }
 
 void ATDGPrototypeMatch::HandleExit(UPrimitiveComponent*, AActor* Other, UPrimitiveComponent*, int32, bool, const FHitResult&)

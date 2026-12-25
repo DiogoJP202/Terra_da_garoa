@@ -53,6 +53,10 @@ FString TDGCreatureText::Describe(ETDGNoiseKind Kind)
 		return TEXT("grito dela");
 	case ETDGNoiseKind::EnemyWarning:
 		return TEXT("aviso de golpe");
+	case ETDGNoiseKind::Rain:
+		return TEXT("chuva");
+	case ETDGNoiseKind::Thunder:
+		return TEXT("trovão");
 	}
 	return TEXT("?");
 }

@@ -12,6 +12,7 @@ class ATDGPrototypeDocument;
 class UBoxComponent;
 class UInputAction;
 class UTDGNoiseConfig;
+class ATDGWeatherActor;
 class UTDGPortalComponent;
 enum class ETDGEnemyState : uint8;
 
@@ -33,8 +34,8 @@ struct FTDGJudgedNoise
 /**
  * A partida do mapa da criatura: pegar o documento e voltar à rua sem ser pego.
  *
- * Sorteia onde a criatura começa, percebe o fim e recomeça reabrindo o mapa, então nenhum
- * objeto precisa saber voltar ao estado inicial. Cada acontecimento vai para o log.
+ * Escolhe o clima, sorteia onde a criatura começa, percebe o fim e recomeça reabrindo o mapa,
+ * então nenhum objeto precisa saber voltar ao estado inicial. Cada acontecimento vai para o log.
  */
 UCLASS()
 class ATDGPrototypeMatch : public AActor
@@ -53,6 +54,8 @@ public:
 	/** Repete esta partida: digite "TDG.Seed <número>" no console e recomece. */
 	int32 GetSeed() const { return Seed; }
 
+	bool IsRaining() const;
+
 	bool IsPanelOpen() const { return bPanelOpen; }
 	const ATDGEnemyController* GetMind() const { return Mind.Get(); }
 
@@ -64,12 +67,16 @@ public:
 
 	void Restart();
 
+	/** Recomeça com o outro clima, que vale também para as partidas seguintes. */
+	void ChangeWeather();
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 private:
 	void BindInput();
+	void StartWeather();
 	void PlaceCreature();
 	void TogglePanel() { bPanelOpen = !bPanelOpen; }
 
@@ -79,6 +86,8 @@ private:
 	void HandleTouched(bool bFirst);
 	void HandleGaveUp(const UTDGPortalComponent* NearestDoor);
 	void HandleDocument();
+	void HandleLightning();
+	void HandleThunder(bool bStarted);
 	void HandleCaught(APawn& Someone);
 
 	UFUNCTION()
@@ -97,6 +106,9 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input")
 	TObjectPtr<UInputAction> PanelAction;
 
+	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input")
+	TObjectPtr<UInputAction> WeatherAction;
+
 	/** Alcances e áudios desta partida. Sem ele, valem os alcances padrão, sem áudio. */
 	UPROPERTY(EditDefaultsOnly, Category = "TDG")
 	TObjectPtr<const UTDGNoiseConfig> NoiseConfig;
@@ -112,6 +124,7 @@ private:
 	TWeakObjectPtr<ATDGEnemy> Creature;
 	TWeakObjectPtr<ATDGEnemyController> Mind;
 	TWeakObjectPtr<ATDGPrototypeDocument> Document;
+	TWeakObjectPtr<ATDGWeatherActor> Weather;
 
 	ETDGMatchState State = ETDGMatchState::Playing;
 	int32 Seed = 0;

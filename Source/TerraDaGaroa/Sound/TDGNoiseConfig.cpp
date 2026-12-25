@@ -18,6 +18,8 @@ UTDGNoiseConfig::UTDGNoiseConfig()
 		{ ETDGNoiseKind::EnemyCall, 28.f },
 		{ ETDGNoiseKind::EnemyAlert, 28.f },
 		{ ETDGNoiseKind::EnemyWarning, 28.f },
+		{ ETDGNoiseKind::Rain, 9.f },
+		{ ETDGNoiseKind::Thunder, 30.f },
 	};
 	for (const TPair<ETDGNoiseKind, float>& Entry : Reaches)
 	{

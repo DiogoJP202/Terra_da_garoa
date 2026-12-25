@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include "CoreMinimal.h"
+#include "Sound/TDGSoundRules.h"
 
 /** Uma abertura entre dois cômodos, como o som a vê. Os cômodos são números. */
 struct FTDGOpening
@@ -30,23 +30,27 @@ struct FTDGSoundPath
 
 namespace TDGSoundPath
 {
+	/** Quanto o som gasta para ir de um ponto a outro dentro de um cômodo, em metros. */
+	using FCostInRoom = TFunctionRef<float(int32 /*Room*/, const FVector& /*From*/, const FVector& /*To*/)>;
+
 	/**
-	 * Menor caminho do som entre dois pontos: a soma da distância com o que as aberturas
+	 * Menor caminho do som: a soma do que ele gasta em cada cômodo com o que as aberturas
 	 * cobram. É a busca de Dijkstra. Sai do ruído, avança sempre pela abertura mais barata
 	 * até ali e para quando nenhuma outra pode melhorar o que já chegou.
 	 *
 	 * Um ponto no vão de uma porta está nos dois cômodos, por isso as pontas são listas.
 	 * Vazio se não há ligação.
 	 */
-	inline TOptional<FTDGSoundPath> Find(TConstArrayView<FTDGOpening> Openings, TConstArrayView<int32> FromRooms, const FVector& From, TConstArrayView<int32> ToRooms, const FVector& To)
+	inline TOptional<FTDGSoundPath> Search(TConstArrayView<FTDGOpening> Openings, TConstArrayView<int32> FromRooms, const FVector& From, TConstArrayView<int32> ToRooms, const FVector& To, FCostInRoom CostInRoom)
 	{
-		const auto Meters = [](const FVector& A, const FVector& B) { return static_cast<float>(FVector::Dist(A, B) / 100.0); };
-
-		if (FromRooms.ContainsByPredicate([&ToRooms](int32 Room) { return ToRooms.Contains(Room); }))
+		for (const int32 Room : FromRooms)
 		{
-			FTDGSoundPath Straight;
-			Straight.Length = Meters(From, To);
-			return Straight;
+			if (ToRooms.Contains(Room))
+			{
+				FTDGSoundPath Straight;
+				Straight.Length = CostInRoom(Room, From, To);
+				return Straight;
+			}
 		}
 
 		// Um passo é "atravessou esta abertura e saiu neste cômodo".
@@ -68,7 +72,7 @@ namespace TDGSoundPath
 					continue;
 				}
 				FStep Step;
-				Step.Path.Length = SoFar.Length + Meters(Location, Opening.Location);
+				Step.Path.Length = SoFar.Length + CostInRoom(Room, Location, Opening.Location);
 				Step.Path.Barriers = SoFar.Barriers + Opening.Loss;
 				Step.Path.LastOpening = Index;
 				Step.Path.LastRoom = Room;
@@ -103,7 +107,7 @@ namespace TDGSoundPath
 			const FVector& Here = Openings[Step.Path.LastOpening].Location;
 			if (ToRooms.Contains(Step.Room))
 			{
-				Step.Path.Length += Meters(Here, To);
+				Step.Path.Length += CostInRoom(Step.Room, Here, To);
 				if (!Best || Step.Path.GetCost() < Best->GetCost())
 				{
 					Best = Step.Path;
@@ -115,5 +119,17 @@ namespace TDGSoundPath
 			}
 		}
 		return Best;
+	}
+
+	/** Caminho de um ruído que aconteceu em um ponto: gasta a distância. */
+	inline TOptional<FTDGSoundPath> Find(TConstArrayView<FTDGOpening> Openings, TConstArrayView<int32> FromRooms, const FVector& From, TConstArrayView<int32> ToRooms, const FVector& To)
+	{
+		return Search(Openings, FromRooms, From, ToRooms, To, [](int32, const FVector& A, const FVector& B) { return static_cast<float>(FVector::Dist(A, B) / 100.0); });
+	}
+
+	/** Caminho de um barulho que vem da rua inteira: na rua não gasta nada, e em cada cômodo gasta o mesmo, longe ou perto da janela. */
+	inline TOptional<FTDGSoundPath> FindFromOutdoors(TConstArrayView<FTDGOpening> Openings, TConstArrayView<int32> Outdoors, TConstArrayView<int32> ToRooms)
+	{
+		return Search(Openings, Outdoors, FVector::ZeroVector, ToRooms, FVector::ZeroVector, [Outdoors](int32 Room, const FVector&, const FVector&) { return Outdoors.Contains(Room) ? 0.f : TDGSoundRules::OutdoorsLossPerRoom; });
 	}
 }

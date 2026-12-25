@@ -47,7 +47,7 @@ const UTDGNoiseConfig& UTDGSoundSubsystem::GetConfig() const
 	return Config ? *Config : *GetDefault<UTDGNoiseConfig>();
 }
 
-int32 UTDGSoundSubsystem::MakeNoise(ETDGNoiseKind Kind, const FVector& Location, const AActor* Emitter, int32 OriginId)
+FTDGNoise UTDGSoundSubsystem::Create(ETDGNoiseKind Kind, const FVector& Location, const AActor* Emitter, int32 OriginId)
 {
 	const FTDGNoiseEntry* Entry = GetConfig().Find(Kind);
 
@@ -57,7 +57,11 @@ int32 UTDGSoundSubsystem::MakeNoise(ETDGNoiseKind Kind, const FVector& Location,
 	Noise.Reach = Entry ? Entry->Reach : 0.f;
 	Noise.EmitterId = Emitter ? Emitter->GetUniqueID() : 0;
 	Noise.OriginId = OriginId != 0 ? OriginId : ++LastOriginId;
+	return Noise;
+}
 
+void UTDGSoundSubsystem::Announce(const FTDGNoise& Noise)
+{
 	OnNoise.Broadcast(Noise);
 	for (const TWeakInterfacePtr<ITDGNoiseListener>& Listener : TArray(Listeners)) // Cópia: ouvir pode mudar a lista.
 	{
@@ -66,20 +70,31 @@ int32 UTDGSoundSubsystem::MakeNoise(ETDGNoiseKind Kind, const FVector& Location,
 			Judge(*Listener.Get(), Noise);
 		}
 	}
+}
+
+int32 UTDGSoundSubsystem::MakeNoise(ETDGNoiseKind Kind, const FVector& Location, const AActor* Emitter, int32 OriginId)
+{
+	const FTDGNoise Noise = Create(Kind, Location, Emitter, OriginId);
+	Announce(Noise);
 	return Noise.OriginId;
 }
 
 int32 UTDGSoundSubsystem::StartSource(ETDGNoiseKind Kind, const FVector& Location, const AActor* Emitter)
 {
-	const FTDGNoiseEntry* Entry = GetConfig().Find(Kind);
+	FTDGNoise Source = Create(Kind, Location, Emitter);
+	Source.bContinuous = true;
+	Sources.Add(Source);
+	Announce(Source);
+	return Source.OriginId;
+}
 
-	FTDGNoise& Source = Sources.AddDefaulted_GetRef();
-	Source.Kind = Kind;
-	Source.Location = Location;
-	Source.Reach = Entry ? Entry->Reach : 0.f;
-	Source.EmitterId = Emitter ? Emitter->GetUniqueID() : 0;
-	Source.OriginId = ++LastOriginId;
-	return MakeNoise(Kind, Location, Emitter, Source.OriginId);
+int32 UTDGSoundSubsystem::StartOutdoors(ETDGNoiseKind Kind)
+{
+	FTDGNoise Source = Create(Kind, FVector::ZeroVector, nullptr);
+	Source.bContinuous = true;
+	Source.bOutdoors = true;
+	Sources.Add(Source);
+	return Source.OriginId;
 }
 
 void UTDGSoundSubsystem::StopSource(int32 OriginId)
@@ -91,7 +106,10 @@ void UTDGSoundSubsystem::ListenToSources(ITDGNoiseListener& Listener)
 {
 	for (const FTDGNoise& Source : TArray(Sources))
 	{
-		Judge(Listener, Source);
+		if (!Source.bOutdoors)
+		{
+			Judge(Listener, Source);
+		}
 	}
 }
 
@@ -115,7 +133,7 @@ void UTDGSoundSubsystem::Judge(ITDGNoiseListener& Listener, const FTDGNoise& Noi
 	FTDGHeardNoise Heard;
 	Heard.Kind = Margin >= TDGSoundRules::MarginToRecognize ? Noise.Kind : ETDGNoiseKind::Unknown;
 	Heard.OriginId = Noise.OriginId;
-	Heard.bContinuous = Sources.ContainsByPredicate([&Noise](const FTDGNoise& Source) { return Source.OriginId == Noise.OriginId; });
+	Heard.bContinuous = Noise.bContinuous;
 	Heard.Sum = Sum;
 	if (const UTDGPortalComponent* Via = Sum.Via.Get())
 	{
@@ -141,7 +159,7 @@ FTDGSoundSum UTDGSoundSubsystem::Measure(const FTDGNoise& Noise, const FVector& 
 	Sum.Reach = Noise.Reach;
 	Sum.Hearing = Hearing;
 	Sum.Background = GetBackground(Ear, Noise.OriginId);
-	if (const TOptional<FTDGSoundPath> Path = FindPath(Noise.Location, Ear))
+	if (const TOptional<FTDGSoundPath> Path = FindPath(Noise, Ear))
 	{
 		Sum.Path = Path->Length;
 		Sum.Barriers = Path->Barriers;
@@ -150,7 +168,7 @@ FTDGSoundSum UTDGSoundSubsystem::Measure(const FTDGNoise& Noise, const FVector& 
 			Sum.Via = Portals[Path->LastOpening];
 			Sum.ViaRoom = Rooms[Path->LastRoom];
 		}
-		else if (const UTDGPortalComponent* Doorway = FindDoorway(Noise.Location))
+		else if (const UTDGPortalComponent* Doorway = Noise.bOutdoors ? nullptr : FindDoorway(Noise.Location))
 		{
 			// Foi na própria porta. Quem ouve pensa no outro lado: alguém veio de lá ou saiu por ela.
 			const TPair<const ATDGRoomVolume*, const ATDGRoomVolume*> Sides = GetRoomsOf(*Doorway);
@@ -170,7 +188,7 @@ float UTDGSoundSubsystem::GetBackground(const FVector& Location, int32 IgnoredOr
 	float Loudest = 0.f;
 	for (const FTDGNoise& Source : Sources)
 	{
-		const TOptional<FTDGSoundPath> Path = Source.OriginId != IgnoredOriginId ? FindPath(Source.Location, Location) : TOptional<FTDGSoundPath>();
+		const TOptional<FTDGSoundPath> Path = Source.OriginId != IgnoredOriginId ? FindPath(Source, Location) : TOptional<FTDGSoundPath>();
 		if (Path)
 		{
 			Loudest = FMath::Max(Loudest, Source.Reach - Path->GetCost());
@@ -179,15 +197,27 @@ float UTDGSoundSubsystem::GetBackground(const FVector& Location, int32 IgnoredOr
 	return Loudest;
 }
 
-TOptional<FTDGSoundPath> UTDGSoundSubsystem::FindPath(const FVector& From, const FVector& To) const
+TOptional<FTDGSoundPath> UTDGSoundSubsystem::FindPath(const FTDGNoise& Noise, const FVector& To) const
 {
 	if (Rooms.IsEmpty())
 	{
-		FTDGSoundPath Straight; // Mapa sem cômodos marcados: vale a linha reta.
-		Straight.Length = static_cast<float>(FVector::Dist(From, To) / 100.0);
+		FTDGSoundPath Straight; // Mapa sem cômodos marcados: é tudo rua, e vale a linha reta.
+		Straight.Length = Noise.bOutdoors ? 0.f : static_cast<float>(FVector::Dist(Noise.Location, To) / 100.0);
 		return Straight;
 	}
-	return TDGSoundPath::Find(GetOpenings(), FindRooms(From), From, FindRooms(To), To);
+	if (Noise.bOutdoors)
+	{
+		TArray<int32> Outdoors;
+		for (int32 Index = 0; Index < Rooms.Num(); ++Index)
+		{
+			if (Rooms[Index].IsValid() && Rooms[Index]->IsOutdoors())
+			{
+				Outdoors.Add(Index);
+			}
+		}
+		return TDGSoundPath::FindFromOutdoors(GetOpenings(), Outdoors, FindRooms(To));
+	}
+	return TDGSoundPath::Find(GetOpenings(), FindRooms(Noise.Location), Noise.Location, FindRooms(To), To);
 }
 
 const UTDGPortalComponent* UTDGSoundSubsystem::FindDoorway(const FVector& Location) const

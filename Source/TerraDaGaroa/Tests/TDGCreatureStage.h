@@ -9,6 +9,7 @@
 #include "Enemy/TDGEnemy.h"
 #include "Enemy/TDGEnemyController.h"
 #include "EngineUtils.h"
+#include "HAL/IConsoleManager.h"
 #include "Prototype/TDGPrototypeOpening.h"
 #include "Sound/TDGPortalComponent.h"
 #include "Sound/TDGRoomVolume.h"
@@ -134,9 +135,16 @@ inline bool FTDGPlaySceneCommand::Update()
 	return Scene->Tick(*Test);
 }
 
-/** Abre o mapa do zero. Sem isto, a Unreal reaproveitaria o que o teste anterior deixou, com portas abertas e tudo. */
-inline void TDGOpenCreatureMap()
+/** Clima da próxima partida, como na tecla C. */
+inline void TDGSetNextWeather(bool bRaining)
 {
+	IConsoleManager::Get().FindConsoleVariable(TEXT("TDG.Weather"))->Set(bRaining ? 1 : 0, ECVF_SetByConsole);
+}
+
+/** Abre o mapa do zero. Sem isto, a Unreal reaproveitaria o que o teste anterior deixou, com portas abertas e tudo. */
+inline void TDGOpenCreatureMap(bool bRaining = false)
+{
+	TDGSetNextWeather(bRaining);
 	AutomationOpenMap(TDGCreatureMapPackage, true);
 }
 

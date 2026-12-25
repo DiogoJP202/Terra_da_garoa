@@ -84,7 +84,7 @@ void ATDGPrototypeMatchHUD::DrawPanel(const ATDGPrototypeMatch& Match)
 		float Indent = 0.f;
 	};
 	TArray<FLine> Lines;
-	Lines.Add({ FString::Printf(TEXT("Semente %d   partida há %d s"), Match.GetSeed(), FMath::RoundToInt32(Match.GetSeconds())), Gray });
+	Lines.Add({ FString::Printf(TEXT("Semente %d   %s   partida há %d s"), Match.GetSeed(), Match.IsRaining() ? TEXT("chuva") : TEXT("seco"), FMath::RoundToInt32(Match.GetSeconds())), Gray });
 
 	const ATDGEnemyController* Mind = Match.GetMind();
 	if (const ATDGEnemy* Body = Mind ? Cast<ATDGEnemy>(Mind->GetPawn()) : nullptr)
