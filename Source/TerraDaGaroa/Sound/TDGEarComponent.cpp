@@ -5,6 +5,7 @@
 #include "Components/AudioComponent.h"
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
+#include "ProfilingDebugging/CsvProfiler.h"
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundBase.h"
 #include "Sound/TDGNoiseConfig.h"
@@ -74,6 +75,8 @@ void UTDGEarComponent::HandleNoise(const FTDGNoise& Noise)
 
 void UTDGEarComponent::UpdateSources()
 {
+	CSV_SCOPED_TIMING_STAT_EXCLUSIVE(TDGSound);
+
 	const TArray<FTDGNoise>& Sources = GetWorld()->GetSubsystem<UTDGSoundSubsystem>()->GetSources();
 	for (const FTDGNoise& Source : Sources)
 	{

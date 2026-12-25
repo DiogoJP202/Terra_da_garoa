@@ -3,6 +3,7 @@
 #include "Prototype/TDGBenchmarkRunner.h"
 
 #include "Camera/CameraActor.h"
+#include "Enemy/TDGEnemy.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/HUD.h"
@@ -13,6 +14,7 @@
 #include "Misc/Paths.h"
 #include "ProfilingDebugging/CsvProfiler.h"
 #include "RHI.h"
+#include "Sound/TDGSoundSubsystem.h"
 #include "TerraDaGaroa.h"
 #include "TimerManager.h"
 #include "UnrealClient.h"
@@ -30,6 +32,9 @@ namespace TDGBenchmark
 	constexpr float StepWarmup = 3.f;
 	constexpr float CaptureSeconds = 5.f;
 	constexpr float ScreenshotSeconds = 1.f;
+
+	// De um passo a outro de quem corre.
+	constexpr float LureInterval = 0.35f;
 }
 
 void ATDGBenchmarkRunner::Start(const FString& InName)
@@ -101,6 +106,10 @@ void ATDGBenchmarkRunner::Start(const FString& InName)
 	}
 
 	UE_LOG(LogTDG, Display, TEXT("Medição '%s': %d passos, GPU '%s', estilo %s."), *InName, Steps.Num(), *GRHIAdapterName, *Source->GetName());
+	if (TActorIterator<ATDGEnemy>(GetWorld()))
+	{
+		GetWorldTimerManager().SetTimer(LureTimer, this, &ATDGBenchmarkRunner::LureCreature, TDGBenchmark::LureInterval, true);
+	}
 	WaitThen(TDGBenchmark::InitialWarmup, &ATDGBenchmarkRunner::BeginStep);
 }
 
@@ -152,6 +161,19 @@ void ATDGBenchmarkRunner::Finish()
 {
 	UE_LOG(LogTDG, Display, TEXT("Medição concluída: %d de %d passos em %s"), StepIndex, Steps.Num(), *OutputFolder);
 	UKismetSystemLibrary::QuitGame(this, nullptr, EQuitPreference::Quit, false);
+}
+
+void ATDGBenchmarkRunner::LureCreature()
+{
+	const ACameraActor* Camera = Steps.IsValidIndex(StepIndex) ? Steps[StepIndex].Camera.Get() : nullptr;
+	if (Camera)
+	{
+		const FVector Eye = Camera->GetActorLocation();
+		const FVector Forward = Camera->GetActorForwardVector();
+		const FVector Floor = Eye + Forward * (Eye.Z / FMath::Max(-Forward.Z, 0.1));
+		const double Side = ++LureSteps % 2 == 0 ? 120.0 : -120.0; // Vai e vem, para ela nunca parar.
+		GetWorld()->GetSubsystem<UTDGSoundSubsystem>()->MakeNoise(ETDGNoiseKind::RunStep, Floor + Camera->GetActorRightVector() * Side, nullptr);
+	}
 }
 
 void ATDGBenchmarkRunner::RunConsoleCommand(const TCHAR* Command) const

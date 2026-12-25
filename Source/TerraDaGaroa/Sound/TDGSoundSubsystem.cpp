@@ -2,6 +2,7 @@
 
 #include "Sound/TDGSoundSubsystem.h"
 
+#include "ProfilingDebugging/CsvProfiler.h"
 #include "Sound/TDGNoiseConfig.h"
 #include "Sound/TDGPortalComponent.h"
 #include "Sound/TDGRoomVolume.h"
@@ -62,6 +63,8 @@ FTDGNoise UTDGSoundSubsystem::Create(ETDGNoiseKind Kind, const FVector& Location
 
 void UTDGSoundSubsystem::Announce(const FTDGNoise& Noise)
 {
+	CSV_SCOPED_TIMING_STAT_EXCLUSIVE(TDGSound);
+
 	OnNoise.Broadcast(Noise);
 	for (const TWeakInterfacePtr<ITDGNoiseListener>& Listener : TArray(Listeners)) // Cópia: ouvir pode mudar a lista.
 	{
