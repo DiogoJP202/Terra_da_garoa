@@ -39,6 +39,13 @@ namespace TDGNoiseSourcesTest
 			Advance(0.2f);
 		}
 
+		ATDGPrototypeOpening* SpawnDoor(const FVector& Place)
+		{
+			ATDGPrototypeOpening* Door = GetTestWorld()->SpawnActor<ATDGPrototypeOpening>(Place, FRotator::ZeroRotator);
+			Door->GetMesh()->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")));
+			return Door;
+		}
+
 		void SetGait(ETDGGait Gait)
 		{
 			Body->GetLocomotion()->SetRunning(Gait == ETDGGait::Run);
@@ -132,8 +139,7 @@ bool FTDGDoorForceTest::RunTest(const FString& Parameters)
 {
 	TDGNoiseSourcesTest::FNoisyWorld World;
 	const FVector Doorway(150, 0, 0);
-	ATDGPrototypeOpening* Door = World.GetTestWorld()->SpawnActor<ATDGPrototypeOpening>(Doorway, FRotator::ZeroRotator);
-	Door->GetMesh()->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")));
+	ATDGPrototypeOpening* Door = World.SpawnDoor(Doorway);
 	const UTDGPortalComponent& Portal = *Door->GetPortal();
 	TestTrue(TEXT("A porta começa fechada e tira 6 m do som"), !Portal.IsOpen() && Portal.GetLoss() == 6.f);
 
@@ -195,6 +201,70 @@ bool FTDGDoorForceTest::RunTest(const FString& Parameters)
 	AActor* Creature = World.SpawnBlock(FVector(3000, 0, 90), FVector(10));
 	Door->GetPortal()->RequestOpen(Creature, 1.f);
 	TestTrue(TEXT("Uma criatura abre pela abertura, e o ruído é dela"), Portal.IsOpen() && World.Noises.Num() == 1 && World.Noises[0].Kind == ETDGNoiseKind::Door && World.Noises[0].EmitterId == Creature->GetUniqueID());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGSpringDoorTest, "TerraDaGaroa.Sound.SpringDoor", TDGTestFlags)
+
+bool FTDGSpringDoorTest::RunTest(const FString& Parameters)
+{
+	TDGNoiseSourcesTest::FNoisyWorld World;
+	const FVector Doorway(150, 0, 0);
+	const FVector InDoorway = Doorway + FVector(0, 0, 90);
+	const FVector Beside = Doorway + FVector(-100, 0, 90);
+	ATDGPrototypeOpening* Door = World.SpawnDoor(Doorway);
+	const UTDGPortalComponent& Portal = *Door->GetPortal();
+
+	Door->Interact(World.Body);
+	World.Advance(20.f);
+	TestTrue(TEXT("Sem mola, ela fica como foi deixada"), Portal.IsOpen());
+	Door->Interact(World.Body);
+	World.Advance(1.f);
+
+	// Andando, abrir leva 0,6 s. Fechar sozinha leva 1 s, como no passo leve.
+	Door->SetSpring(3.f);
+	World.Noises.Reset();
+	Door->Interact(World.Body);
+	World.Advance(3.4f);
+	TestTrue(TEXT("Com mola, ela dá tempo de passar"), Portal.IsOpen() && !Door->IsActorTickEnabled());
+	World.Advance(1.5f);
+	TestTrue(TEXT("e depois se fecha sozinha"), !Portal.IsOpen() && Door->CanInteract());
+	if (TestEqual(TEXT("Um ruído ao abrir e outro ao se fechar"), World.Noises.Num(), 2))
+	{
+		TestTrue(TEXT("O segundo é baixo, tem nome próprio e não é de ninguém"), World.Noises[1].Kind == ETDGNoiseKind::DoorSpring && World.Noises[1].Reach == 4.f && World.Noises[1].EmitterId == 0);
+	}
+
+	Door->Interact(World.Body);
+	World.Advance(0.7f);
+	World.Body->SetActorLocation(InDoorway);
+	World.Noises.Reset();
+	bool bWaits = true;
+	for (int32 Second = 0; Second < 12; ++Second)
+	{
+		World.Advance(1.f);
+		bWaits &= Portal.IsOpen() && !Door->IsActorTickEnabled();
+	}
+	TestTrue(TEXT("Com alguém no vão, ela espera aberta, parada e muda"), bWaits && World.Noises.IsEmpty());
+	World.Body->SetActorLocation(Beside);
+	World.Advance(4.2f);
+	TestFalse(TEXT("e se fecha depois que a pessoa sai"), Portal.IsOpen());
+
+	Door->Interact(World.Body);
+	World.Advance(4.1f);
+	TestTrue(TEXT("Aos 4 s, ela está no meio do caminho"), Portal.IsOpen() && Door->IsActorTickEnabled());
+	World.Body->SetActorLocation(InDoorway);
+	World.Advance(2.f);
+	TestTrue(TEXT("Quem entra nessa hora não fica preso: ela volta a abrir"), Portal.IsOpen() && World.Body->GetActorLocation().Equals(InDoorway, 3.0));
+	World.Body->SetActorLocation(Beside);
+	World.Advance(4.2f);
+	TestFalse(TEXT("e se fecha de novo quando dá"), Portal.IsOpen());
+
+	Door->Interact(World.Body);
+	World.Advance(2.f);
+	World.Noises.Reset();
+	Door->Interact(World.Body);
+	World.Advance(10.f);
+	TestTrue(TEXT("Fechada à mão antes da hora, ela não faz mais nada sozinha"), !Portal.IsOpen() && World.Noises.Num() == 1 && World.Noises[0].Kind == ETDGNoiseKind::Door);
 	return true;
 }
 

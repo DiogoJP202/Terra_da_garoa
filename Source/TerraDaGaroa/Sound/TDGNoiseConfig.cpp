@@ -13,6 +13,7 @@ UTDGNoiseConfig::UTDGNoiseConfig()
 		{ ETDGNoiseKind::DoorSoft, 4.f },
 		{ ETDGNoiseKind::Door, 6.f },
 		{ ETDGNoiseKind::DoorSlam, 18.f },
+		{ ETDGNoiseKind::DoorSpring, 4.f },
 		{ ETDGNoiseKind::TV, 10.f },
 		{ ETDGNoiseKind::EnemyStep, 9.f },
 		{ ETDGNoiseKind::EnemyCall, 28.f },

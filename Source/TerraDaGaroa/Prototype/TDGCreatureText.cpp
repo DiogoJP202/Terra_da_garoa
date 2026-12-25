@@ -45,6 +45,8 @@ FString TDGCreatureText::Describe(ETDGNoiseKind Kind)
 		return TEXT("porta");
 	case ETDGNoiseKind::DoorSlam:
 		return TEXT("batida de porta");
+	case ETDGNoiseKind::DoorSpring:
+		return TEXT("porta se fechando sozinha");
 	case ETDGNoiseKind::TV:
 		return TEXT("TV");
 	case ETDGNoiseKind::EnemyStep:

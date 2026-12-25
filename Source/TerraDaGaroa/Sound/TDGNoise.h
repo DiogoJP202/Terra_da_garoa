@@ -22,6 +22,9 @@ enum class ETDGNoiseKind : uint8
 	DoorSoft,
 	Door,
 	DoorSlam,
+
+	/** Uma porta com mola se fechando sozinha. Tem nome próprio para o registro não a confundir com alguém fechando a porta. */
+	DoorSpring,
 	TV,
 	EnemyStep,
 	EnemyCall,

@@ -146,8 +146,8 @@ namespace TDGCreatureRecordTest
 				break;
 			}
 			case 3:
-				// Espera o trovão acabar, para o fim dele também ficar no registro. Entra, já com o documento, e volta à rua.
-				if (Match.GetWeather()->IsThundering())
+				// Espera o trovão acabar e a porta se fechar sozinha, para os dois ficarem no registro. Entra, já com o documento, e volta à rua.
+				if (Match.GetWeather()->IsThundering() || TDGFindOpening(World, TEXT("Porta_Rua"))->GetPortal()->IsOpen())
 				{
 					Frame = 0;
 				}
@@ -273,6 +273,7 @@ namespace TDGCreatureRecordTest
 			Test.TestTrue(TEXT("A primeira diz como a partida começou"), EventRows[1].Num() == 5 && EventRows[1][3] == TEXT("partida") && EventRows[1][4].StartsWith(TEXT("semente 7, chuva, criatura em")));
 			const auto Times = [&EventRows](const TCHAR* Sky) { return EventRows.FilterByPredicate([Sky](const TArray<FString>& Row) { return Row[3] == TEXT("clima") && Row[4] == Sky; }).Num(); };
 			Test.TestTrue(TEXT("com os acentos inteiros, e o trovão do começo ao fim"), Times(TEXT("trovão")) == 1 && Times(TEXT("fim do trovão")) == 1);
+			Test.TestTrue(TEXT("a porta que se fechou sozinha, com esse nome"), EventRows.ContainsByPredicate([](const TArray<FString>& Row) { return Row[4].StartsWith(TEXT("porta se fechando sozinha")); }));
 			Test.TestTrue(TEXT("e a última, como acabou"), EventRows.Last()[4] == TEXT("recomeçou"));
 		}
 	};

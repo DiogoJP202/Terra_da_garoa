@@ -7,6 +7,7 @@
 #include "Engine/World.h"
 #include "Sound/TDGPortalComponent.h"
 #include "Sound/TDGSoundSubsystem.h"
+#include "TimerManager.h"
 
 #define LOCTEXT_NAMESPACE "TDGPrototype"
 
@@ -105,6 +106,7 @@ void ATDGPrototypeOpening::Swing(bool bOpen, float Seconds, ETDGNoiseKind Kind, 
 	NoiseKind = Kind;
 	MovedBy = By;
 	SetActorTickEnabled(true);
+	GetWorldTimerManager().ClearTimer(SpringTimer); // Mexeram nela. A mola volta a contar quando ela acabar de abrir.
 
 	// A folha em movimento atravessa quem estiver perto em vez de empurrar. Ela só
 	// bloqueia depois de fechada.
@@ -113,6 +115,15 @@ void ATDGPrototypeOpening::Swing(bool bOpen, float Seconds, ETDGNoiseKind Kind, 
 	{
 		Portal->SetOpen(true);
 		MakeNoise();
+	}
+}
+
+void ATDGPrototypeOpening::CloseBySpring()
+{
+	// Com alguém no vão ela espera, e o relógio tenta de novo.
+	if (IsDoorwayClear())
+	{
+		Swing(false, SoftSeconds, ETDGNoiseKind::DoorSpring, nullptr);
 	}
 }
 
@@ -137,6 +148,10 @@ void ATDGPrototypeOpening::Tick(float DeltaSeconds)
 		Mesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
 		Portal->SetOpen(false);
 		MakeNoise();
+	}
+	else if (SpringSeconds > 0.f)
+	{
+		GetWorldTimerManager().SetTimer(SpringTimer, this, &ATDGPrototypeOpening::CloseBySpring, SpringSeconds, true);
 	}
 	SetActorTickEnabled(false);
 }

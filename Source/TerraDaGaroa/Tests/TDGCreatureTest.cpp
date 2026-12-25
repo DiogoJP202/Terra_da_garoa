@@ -455,7 +455,9 @@ namespace TDGCreatureTest
 				if (Elapsed > 0.5f)
 				{
 					Test.TestTrue(TEXT("Ela estava parada, escutando"), State == ETDGEnemyState::Listen);
-					TDGFindOpening(*Stage.World, TEXT("Porta_Rua"))->Interact(nullptr);
+					ATDGPrototypeOpening* Door = TDGFindOpening(*Stage.World, TEXT("Porta_Rua"));
+					Door->SetSpring(0.f); // Fechada, ela deixaria de ouvir os passos. Aqui a porta fica aberta a cena inteira.
+					Door->Interact(nullptr);
 					bOpened = true;
 				}
 				return false;

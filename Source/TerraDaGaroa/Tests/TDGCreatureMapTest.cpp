@@ -51,10 +51,13 @@ namespace TDGCreatureMapTest
 		TWeakObjectPtr<AActor> View;
 	};
 
-	/** Da rua ao documento e de volta, usando as quatro portas, a janela e a TV. Cada porta é fechada depois de atravessada. */
+	/**
+	 * Da rua ao documento e de volta, usando as quatro portas, a janela e a TV. Duas portas de dentro
+	 * são fechadas depois de atravessadas. A última fica aberta, e a da rua tem de se fechar sozinha.
+	 */
 	const TArray<FStop> Route = {
 		{ FVector2D(300, -90), TEXT("Porta_Rua") },
-		{ FVector2D(300, 100), TEXT("Porta_Rua") },
+		{ FVector2D(300, 100) },
 		{ FVector2D(220, 420), nullptr, false, true },
 		{ FVector2D(330, 250) },
 		{ FVector2D(500, 200) },
@@ -70,9 +73,9 @@ namespace TDGCreatureMapTest
 		{ FVector2D(800, 800), TEXT("Porta_Servico_Escritorio"), false, false, ETDGGait::Run },
 		{ FVector2D(420, 800) },
 		{ FVector2D(300, 690), TEXT("Porta_Servico_Recepcao") },
-		{ FVector2D(300, 500), TEXT("Porta_Servico_Recepcao") },
+		{ FVector2D(300, 500) },
 		{ FVector2D(300, 100), TEXT("Porta_Rua") },
-		{ FVector2D(300, -100), TEXT("Porta_Rua") },
+		{ FVector2D(300, -100) },
 		{ FVector2D(700, -250) },
 		{ FVector2D(1000, -250) },
 	};
@@ -145,7 +148,7 @@ bool FTDGCreatureMapTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-/** Anda pelo mapa inteiro por teclas, fechando as portas atrás de si, e confere a cada quadro se a câmera o mostra. */
+/** Anda pelo mapa inteiro por teclas e confere a cada quadro se a câmera o mostra. No fim, confere como ficou cada porta. */
 DEFINE_LATENT_AUTOMATION_COMMAND_TWO_PARAMETER(FTDGWalkCreatureMapCommand, FAutomationTestBase*, Test, TDGCreatureMapTest::FWalk, Walk);
 
 bool FTDGWalkCreatureMapCommand::Update()
@@ -258,9 +261,9 @@ bool FTDGWalkCreatureMapCommand::Update()
 	Test->TestTrue(TEXT("A TV ficou ligada"), TActorIterator<ATDGPrototypeTV>(World)->IsOn());
 	for (TActorIterator<ATDGPrototypeOpening> It(World); It; ++It)
 	{
-		// O jogador passou por todas as portas e fechou cada uma. A janela ele só abriu.
-		const UTDGPortalComponent& Portal = *It->GetPortal();
-		Test->TestEqual(FString::Printf(TEXT("%s ficou como foi deixada"), *Portal.GetDisplayName().ToString()), Portal.IsOpen(), !Portal.IsWalkable());
+		const FString Label = It->GetActorNameOrLabel();
+		const bool bLeftOpen = Label == TEXT("Porta_Servico_Recepcao") || Label == TEXT("Janela_Corredor");
+		Test->TestEqual(FString::Printf(TEXT("%s, aberta no fim"), *Label), It->GetPortal()->IsOpen(), bLeftOpen);
 	}
 	Test->AddInfo(FString::Printf(TEXT("Percurso em %.0f s. Maior tempo fora da vista da câmera: %.2f s."), Walk.Elapsed, Walk.WorstHidden));
 	return true;

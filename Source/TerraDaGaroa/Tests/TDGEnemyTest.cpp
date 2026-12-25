@@ -194,6 +194,8 @@ bool FTDGMemoryTest::RunTest(const FString& Parameters)
 	TestNearlyEqual(TEXT("T34: em outro cômodo é novidade"), Memory.Remember(TV, 1.0)->Strength, 7.f, 0.01f);
 	Memory.Settle(*Memory.Remember(Hear(9, 7.f, 3.0, Room), 1.0), 1.0);
 	TestNearlyEqual(TEXT("T34: ela nunca se acostuma com passos"), Memory.GetNovelty(ETDGNoiseKind::Step, Room, 1.0), 1.f, 0.001f);
+	Memory.Settle(*Memory.Remember(Hear(10, 7.f, 3.0, Room, ETDGNoiseKind::DoorSpring), 1.0), 1.0);
+	TestNearlyEqual(TEXT("T34: mas se acostuma com uma porta que se fecha sozinha"), Memory.GetNovelty(ETDGNoiseKind::DoorSpring, Room, 1.0), 0.6f, 0.001f);
 	return true;
 }
 

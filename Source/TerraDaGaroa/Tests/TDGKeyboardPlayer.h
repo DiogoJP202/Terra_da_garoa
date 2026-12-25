@@ -65,15 +65,49 @@ struct FTDGKeyboardPlayer
 		HoldOnly(Player, Keys);
 	}
 
-	/** Verdadeiro ao chegar. As teclas de andar continuam apertadas. */
+	/**
+	 * Verdadeiro ao chegar. As teclas de andar continuam apertadas. Empurrado para o lado de uma
+	 * porta, ele ficaria contra a parede para sempre, porque o teclado só tem oito direções. Por
+	 * isso, quando não sai do lugar, anda de lado até ficar de frente para o ponto.
+	 */
 	bool WalkTo(ATDGPlayerController& Player, const FVector2D& Point, ETDGGait Gait, double Near = 25.0)
 	{
-		const FVector2D ToPoint = Point - FVector2D(Player.GetPawn()->GetActorLocation());
+		const FVector2D Here(Player.GetPawn()->GetActorLocation());
+		const FVector2D ToPoint = Point - Here;
 		if (ToPoint.Size() <= Near)
 		{
+			Blocked.Reset();
 			return true;
 		}
-		WalkTowards(Player, static_cast<float>(FMath::RadiansToDegrees(FMath::Atan2(ToPoint.Y, ToPoint.X))), Gait);
+
+		const bool bJustStarted = Elapsed - WalkedAt > 0.1f;
+		if (bJustStarted || FVector2D::Distance(Here, LastPlace) > 5.0)
+		{
+			LastPlace = Here;
+			MovedAt = Elapsed;
+		}
+		WalkedAt = Elapsed;
+
+		double Yaw = FMath::RadiansToDegrees(FMath::Atan2(ToPoint.Y, ToPoint.X));
+		if (Elapsed - MovedAt > 0.4f)
+		{
+			const double View = Player.GetCameraDirector()->GetViewYaw();
+			Blocked = FVector2D(FRotator(0.0, View + FMath::GridSnap(Yaw - View, 45.0), 0.0).Vector());
+			MovedAt = Elapsed;
+		}
+		if (Blocked)
+		{
+			const FVector2D Aside = ToPoint - *Blocked * (ToPoint | *Blocked);
+			if (Aside.Size() > 10.0)
+			{
+				Yaw = FMath::RadiansToDegrees(FMath::Atan2(Aside.Y, Aside.X));
+			}
+			else
+			{
+				Blocked.Reset();
+			}
+		}
+		WalkTowards(Player, static_cast<float>(Yaw), Gait);
 		return false;
 	}
 
@@ -122,6 +156,13 @@ private:
 	TArray<FKey> Held;
 	TWeakObjectPtr<AActor> LastView;
 	float Elapsed = 0.f;
+
+	/** Direção em que ele andava quando parou de sair do lugar. */
+	TOptional<FVector2D> Blocked;
+	FVector2D LastPlace = FVector2D::ZeroVector;
+	float MovedAt = 0.f;
+	float WalkedAt = -1.f;
+
 	float SeenAt = -1.f;
 	float PressedAt = -1.f;
 };

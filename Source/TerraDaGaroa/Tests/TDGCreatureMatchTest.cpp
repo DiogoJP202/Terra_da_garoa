@@ -25,8 +25,6 @@ namespace TDGCreatureMatchTest
 		/** Porta a abrir daqui, se estiver fechada. */
 		const TCHAR* Door = nullptr;
 		bool bDocument = false;
-		/** Em vez de abrir, fecha. */
-		bool bShut = false;
 	};
 
 	/** O caminho mais curto da rua ao documento, e de volta. */
@@ -50,9 +48,7 @@ namespace TDGCreatureMatchTest
 		{ FVector2D(300, -200) },
 	};
 
-	/** Paradas opcionais, com o lugar delas no caminho: fechar a porta da rua ao entrar e abrir a janela do corredor. */
-	const FStop ShutStop = { FVector2D(300, 130), TEXT("Porta_Rua"), false, true };
-	constexpr int32 ShutIndex = 2;
+	/** Parada opcional, com o lugar dela no caminho: abrir a janela do corredor. */
 	const FStop WindowStop = { FVector2D(1290, 100), TEXT("Janela_Corredor") };
 	constexpr int32 WindowIndex = 5;
 
@@ -146,6 +142,10 @@ namespace TDGCreatureMatchTest
 				}
 				Gait = *Chosen;
 			}
+			if (!bAtStop && IsShutOut(World, *Player.GetPawn()))
+			{
+				--Stop;
+			}
 			const FStop& Point = Way[Stop];
 			if (!bAtStop && !Hands.WalkTo(Player, Point.Location, Gait))
 			{
@@ -154,14 +154,14 @@ namespace TDGCreatureMatchTest
 			bAtStop = true;
 
 			AActor* Target = nullptr;
-			if (const ATDGPrototypeOpening* Door = Point.Door ? TDGFindOpening(World, Point.Door) : nullptr)
+			if (ATDGPrototypeOpening* Door = Point.Door ? TDGFindOpening(World, Point.Door) : nullptr)
 			{
 				if (Door->IsActorTickEnabled())
 				{
 					Hands.HoldOnly(Player, {});
 					return; // Espera a folha parar.
 				}
-				Target = Door->GetPortal()->IsOpen() == Point.bShut ? TDGFindOpening(World, Point.Door) : nullptr;
+				Target = Door->GetPortal()->IsOpen() ? nullptr : Door;
 			}
 			else if (Point.bDocument && !TActorIterator<ATDGPrototypeDocument>(&World)->IsTaken())
 			{
@@ -174,6 +174,19 @@ namespace TDGCreatureMatchTest
 			}
 			++Stop;
 			bAtStop = false;
+		}
+
+		/** Ele abriu uma porta com mola e demorou: ela se fechou, e ele ainda está do mesmo lado. */
+		bool IsShutOut(const UWorld& World, const APawn& Body) const
+		{
+			const TCHAR* Door = Stop > 0 ? Way[Stop - 1].Door : nullptr;
+			const UTDGPortalComponent* Portal = Door ? TDGFindOpening(World, Door)->GetPortal() : nullptr;
+			if (!Portal || Portal->IsOpen())
+			{
+				return false;
+			}
+			const FVector2D Doorway(Portal->GetComponentLocation());
+			return ((FVector2D(Body.GetActorLocation()) - Doorway) | (Way[Stop - 1].Location - Doorway)) > 0.0;
 		}
 	};
 
@@ -223,7 +236,7 @@ namespace TDGCreatureMatchTest
 			if (bWasCaught && Match.GetState() == ETDGMatchState::Playing)
 			{
 				Test.TestFalse(TEXT("Na partida nova, o documento está de volta"), Match.HasDocument());
-				Test.TestFalse(TEXT("e a porta que ele deixou aberta está fechada"), TDGFindOpening(*Match.GetWorld(), TEXT("Porta_Rua"))->GetPortal()->IsOpen());
+				Test.TestFalse(TEXT("e a porta que ele deixou aberta está fechada"), TDGFindOpening(*Match.GetWorld(), TEXT("Porta_Escritorio"))->GetPortal()->IsOpen());
 				Test.TestTrue(TEXT("e o tempo começou de novo"), Match.GetSeconds() < 1.f);
 				return true;
 			}
@@ -238,7 +251,7 @@ namespace TDGCreatureMatchTest
 			if (!Match.HasDocument())
 			{
 				TActorIterator<ATDGPrototypeDocument>(Match.GetWorld())->Interact(nullptr);
-				TDGFindOpening(*Match.GetWorld(), TEXT("Porta_Rua"))->Interact(nullptr);
+				TDGFindOpening(*Match.GetWorld(), TEXT("Porta_Escritorio"))->Interact(nullptr);
 			}
 			const APawn* Creature = Match.GetMind() ? Match.GetMind()->GetPawn() : nullptr;
 			if (Creature && Match.GetMind()->GetState() != ETDGEnemyState::Attack)
@@ -538,8 +551,8 @@ namespace TDGCreatureMatchTest
 	/**
 	 * Quantas partidas cada jeito de andar ganha. Não é um teste: serve para ajustar a
 	 * dificuldade, e por isso fica fora da suíte. Uso: -TDGGait=0|1|2|3 -TDGFrom=1 -TDGCount=10,
-	 * -TDGRain para chover, -TDGShut para ele fechar a porta da rua ao entrar e -TDGWindow para ele
-	 * abrir a janela do corredor no caminho. O jeito 3 escolhe o passo pelo que ouve dela.
+	 * -TDGRain para chover, -TDGWindow para ele abrir a janela do corredor no caminho e -TDGSpring=0
+	 * para tirar a mola da porta da rua. O jeito 3 escolhe o passo pelo que ouve dela.
 	 */
 	struct FWinRateSeries : public FTDGMatchSeries
 	{
@@ -548,11 +561,14 @@ namespace TDGCreatureMatchTest
 		int32 Won = 0;
 		int32 Lost = 0;
 		int32 LostOnWayBack = 0;
+		int32 Unfinished = 0;
 		float Seconds = 0.f;
+		float SpringSeconds = -1.f;
 
 		FWinRateSeries()
 		{
 			FParse::Value(FCommandLine::Get(), TEXT("TDGGait="), GaitIndex);
+			FParse::Value(FCommandLine::Get(), TEXT("TDGSpring="), SpringSeconds);
 			bRaining = FParse::Param(FCommandLine::Get(), TEXT("TDGRain"));
 			ReadSeeds();
 			Prepare();
@@ -564,10 +580,6 @@ namespace TDGCreatureMatchTest
 			if (FParse::Param(FCommandLine::Get(), TEXT("TDGWindow")))
 			{
 				Visitor.Way.Insert(WindowStop, WindowIndex);
-			}
-			if (FParse::Param(FCommandLine::Get(), TEXT("TDGShut")))
-			{
-				Visitor.Way.Insert(ShutStop, ShutIndex);
 			}
 			Visitor.bCareful = GaitIndex == 3;
 			Visitor.Gait = Visitor.bCareful ? ETDGGait::Walk : static_cast<ETDGGait>(GaitIndex);
@@ -581,6 +593,10 @@ namespace TDGCreatureMatchTest
 				{
 					TryNumbers(CastChecked<ATDGEnemy>(Match.GetMind()->GetPawn())->GetProfile());
 				}
+				if (SpringSeconds >= 0.f)
+				{
+					TDGFindOpening(*Match.GetWorld(), TEXT("Porta_Rua"))->SetSpring(SpringSeconds);
+				}
 				Visitor.Play(*Match.GetWorld(), Player);
 				return false;
 			}
@@ -589,17 +605,18 @@ namespace TDGCreatureMatchTest
 			Prepare();
 
 			const bool bWon = Match.GetState() == ETDGMatchState::Won;
-			(bWon ? Won : Lost)++;
-			LostOnWayBack += !bWon && Match.HasDocument() ? 1 : 0;
+			const bool bLost = Match.GetState() == ETDGMatchState::Caught;
+			(bWon ? Won : bLost ? Lost : Unfinished)++;
+			LostOnWayBack += bLost && Match.HasDocument() ? 1 : 0;
 			Seconds += bWon ? Match.GetSeconds() : 0.f;
 			Test.AddInfo(FString::Printf(TEXT("PARTIDA semente=%d jeito=%d fim=%s tempo=%.0f ponto=%d"), Seeds[Current], GaitIndex,
-				bWon ? TEXT("ganhou") : Match.GetState() == ETDGMatchState::Caught ? TEXT("pego") : TEXT("tempo"), Match.GetSeconds(), Stop));
+				bWon ? TEXT("ganhou") : bLost ? TEXT("pego") : TEXT("tempo"), Match.GetSeconds(), Stop));
 			return true;
 		}
 
 		virtual void Finish(FAutomationTestBase& Test) override
 		{
-			Test.AddInfo(FString::Printf(TEXT("RESULTADO jeito=%d ganhou=%d perdeu=%d na_volta=%d tempo_medio=%.0f"), GaitIndex, Won, Lost, LostOnWayBack, Won > 0 ? Seconds / Won : 0.f));
+			Test.AddInfo(FString::Printf(TEXT("RESULTADO jeito=%d ganhou=%d perdeu=%d na_volta=%d sem_fim=%d tempo_medio=%.0f"), GaitIndex, Won, Lost, LostOnWayBack, Unfinished, Won > 0 ? Seconds / Won : 0.f));
 		}
 	};
 }
