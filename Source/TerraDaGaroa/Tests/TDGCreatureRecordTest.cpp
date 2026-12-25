@@ -72,6 +72,10 @@ namespace TDGCreatureRecordTest
 				bDone = GetCaught(Test, Match, *Player.GetPawn());
 				break;
 			case 2:
+				if (Frame == 1)
+				{
+					Match.GetWorld()->GetSubsystem<UTDGSoundSubsystem>()->MakeNoise(ETDGNoiseKind::EnemyAlert, FVector(300, 9000, 90), nullptr);
+				}
 				bDone = Match.GetSeconds() > 1.f; // A série recomeça a partida, como a tecla R.
 				Events += bDone ? 1 : 0; // A linha do fim, que só entra ao recomeçar.
 				break;
@@ -102,6 +106,10 @@ namespace TDGCreatureRecordTest
 			case 0:
 				// Ela no corredor. A janela que ele abre põe 7 m de chuva ali.
 				Match.GetMind()->GetPawn()->SetActorLocation(FVector(900, 200, 90), false, nullptr, ETeleportType::TeleportPhysics);
+				Sound.MakeNoise(ETDGNoiseKind::SoftStep, FVector(300, -500, 90), Body);
+				Test.TestTrue(TEXT("Longe demais não é encoberto nem ouvido"), Counters.NoisesCovered == 0 && Counters.NoisesHeard == 0);
+				Sound.MakeNoise(ETDGNoiseKind::Door, TDGFindOpening(World, TEXT("Porta_Escritorio"))->GetPortal()->GetComponentLocation(), Match.GetMind()->GetPawn());
+				Test.TestTrue(TEXT("A porta que ela abre não conta para ele"), Counters.DoorsOpened + Counters.DoorsClosed == 0);
 				Window.Interact(Body);
 				Sound.MakeNoise(ETDGNoiseKind::Step, FVector(1150, 200, 90), Body);
 				Test.TestTrue(TEXT("A chuva encobriu a janela e o passo dele"), Counters.NoisesCovered == 2 && Counters.NoisesHeard == 0);
@@ -111,9 +119,9 @@ namespace TDGCreatureRecordTest
 				GoTo(1);
 				break;
 			case 1:
-				// Fecha a janela no passo leve.
-				Hands.HoldOnly(Player, { EKeys::LeftControl });
-				if (Frame > 5 && Window.CanInteract())
+				// Anda um pouco no passo leve e, ainda nele, fecha a janela.
+				Hands.WalkTowards(Player, 0.f, ETDGGait::Soft);
+				if (Counters.Soft > 0.2f && Window.CanInteract())
 				{
 					Window.Interact(Body);
 					Hands.HoldOnly(Player, {});
@@ -121,18 +129,22 @@ namespace TDGCreatureRecordTest
 				}
 				break;
 			case 2:
-				// Durante o trovão, corre pela rua e bate a porta.
-				if (Window.CanInteract() && Match.GetWeather()->IsThundering())
+			{
+				// Corre um pouco antes do trovão e mais um pouco durante ele. Aí bate a porta, ainda correndo.
+				const bool bThunder = Match.GetWeather()->IsThundering();
+				if (bThunder ? Counters.RunInThunder < 0.5f : Counters.Run < 0.3f)
 				{
-					Hands.WalkTowards(Player, 0.f, ETDGGait::Run);
-					if (Counters.RunInThunder > 0.5f)
-					{
-						TDGFindOpening(World, TEXT("Porta_Rua"))->Interact(Body);
-						Hands.HoldOnly(Player, {});
-						GoTo(3);
-					}
+					Hands.WalkTowards(Player, bThunder ? 0.f : 180.f, ETDGGait::Run);
+					break;
 				}
+				if (bThunder)
+				{
+					TDGFindOpening(World, TEXT("Porta_Rua"))->Interact(Body);
+					GoTo(3);
+				}
+				Hands.HoldOnly(Player, {});
 				break;
+			}
 			case 3:
 				// Entra, já com o documento, e volta à rua.
 				if (Frame == 1)
@@ -241,15 +253,17 @@ namespace TDGCreatureRecordTest
 
 			const int32 Gaits = Number(1, TEXT("parado_ms")) + Number(1, TEXT("leve_ms")) + Number(1, TEXT("andando_ms")) + Number(1, TEXT("correndo_ms"));
 			Test.TestTrue(FString::Printf(TEXT("Parado e andando somam a partida (%d de %d ms)"), Gaits, Number(1, TEXT("tempo_ms"))), FMath::Abs(Gaits - Number(1, TEXT("tempo_ms"))) < 100);
-			Test.TestTrue(FString::Printf(TEXT("A corrida de meio segundo foi toda durante o trovão (%s de %s ms)"), *Cell(1, TEXT("correndo_no_trovao_ms")), *Cell(1, TEXT("correndo_ms"))),
-				Number(1, TEXT("correndo_no_trovao_ms")) >= 500 && Number(1, TEXT("correndo_ms")) == Number(1, TEXT("correndo_no_trovao_ms")));
+			Test.TestTrue(FString::Printf(TEXT("O passo leve tem a sua coluna (%s ms)"), *Cell(1, TEXT("leve_ms"))), Number(1, TEXT("leve_ms")) >= 200);
+			const int32 Before = Number(1, TEXT("correndo_ms")) - Number(1, TEXT("correndo_no_trovao_ms"));
+			Test.TestTrue(FString::Printf(TEXT("Correu meio segundo durante o trovão (%s ms), e um pouco antes dele (%d ms)"), *Cell(1, TEXT("correndo_no_trovao_ms")), Before),
+				Number(1, TEXT("correndo_no_trovao_ms")) >= 500 && Before >= 290 && Before < 400);
 			Test.TestTrue(TEXT("Sobra o que ela ouviu e o que a chuva encobriu"), Number(1, TEXT("ruidos_ouvidos")) >= 1 && Number(1, TEXT("ruidos_encobertos")) >= 2);
 
 			// As duas respostas que a entrevista precisa: por que ela veio, e se avisou antes.
 			Test.TestTrue(TEXT("De quem foi pego, fica o que ela seguia"), !Cell(2, TEXT("ultimo_indicio")).IsEmpty() && !Cell(2, TEXT("ultimo_indicio_lugar")).IsEmpty() && Number(2, TEXT("ultimo_indicio_margem_cm")) > 0);
 			const int32 Warning = Number(2, TEXT("ultimo_aviso_antes_ms"));
 			Test.TestTrue(FString::Printf(TEXT("e que o aviso soou mais de meio segundo antes (%d ms)"), Warning), Warning >= 500 && Warning < 1000);
-			Test.TestTrue(TEXT("Sem aviso, a coluna fica vazia, e não com zero"), Cell(3, TEXT("ultimo_aviso_antes_ms")).IsEmpty());
+			Test.TestTrue(TEXT("Sem aviso que ele pudesse ouvir, a coluna fica vazia, e não com zero"), Cell(3, TEXT("ultimo_aviso_antes_ms")).IsEmpty());
 
 			Test.TestEqual(TEXT("No outro arquivo, uma linha por acontecimento"), EventRows.Num(), 1 + Events);
 			Test.TestTrue(TEXT("A primeira diz como a partida começou"), EventRows[1].Num() == 5 && EventRows[1][3] == TEXT("partida") && EventRows[1][4].StartsWith(TEXT("semente 7, chuva, criatura em")));

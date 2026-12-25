@@ -1,7 +1,10 @@
 // Terra da Garoa
 
+#include "Camera/CameraActor.h"
+#include "Components/StaticMeshComponent.h"
 #include "Enemy/TDGEnemy.h"
 #include "Enemy/TDGEnemyProfile.h"
+#include "Engine/StaticMesh.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -302,7 +305,19 @@ namespace TDGCreatureMatchTest
 				Frame = 0;
 				++Done;
 				Test.TestFalse(TEXT("Cada partida começa com o painel fechado"), Match.IsPanelOpen());
-				Test.TestEqual(FString::Printf(TEXT("Chuva na partida %d"), Done + 1), Match.IsRaining(), Done > 0 && Restarts[Done - 1].bRains);
+				const bool bRains = Done > 0 && Restarts[Done - 1].bRains;
+				Test.TestEqual(FString::Printf(TEXT("Chuva na partida %d"), Done + 1), Match.IsRaining(), bRains);
+				int32 WithDrizzle = 0;
+				for (TActorIterator<ACameraActor> It(Match.GetWorld()); It; ++It)
+				{
+					TInlineComponentArray<UStaticMeshComponent*> Meshes(*It);
+					if (Meshes.ContainsByPredicate([](const UStaticMeshComponent* Mesh) { return GetNameSafe(Mesh->GetStaticMesh()).StartsWith(TEXT("SM_RainCard")); }))
+					{
+						++WithDrizzle;
+						Test.TestEqual(TEXT("A garoa na frente da câmera aparece só quando chove"), !It->IsHidden(), bRains);
+					}
+				}
+				Test.TestEqual(TEXT("As duas câmeras da rua têm garoa"), WithDrizzle, 2);
 				if (Done == Restarts.Num())
 				{
 					return true;
@@ -335,7 +350,11 @@ namespace TDGCreatureMatchTest
 		FVisitor Visitor;
 		TArray<FString> First;
 
-		FSameSeedSeries() { Seeds = { 12, 12, 13 }; }
+		FSameSeedSeries()
+		{
+			Seeds = { 12, 12, 13 };
+			bRaining = true; // Os trovões também saem da semente.
+		}
 
 		virtual bool Tick(FAutomationTestBase& Test, ATDGPrototypeMatch& Match, ATDGPlayerController& Player) override
 		{
