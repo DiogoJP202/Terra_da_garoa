@@ -74,10 +74,11 @@ void ATDGPrototypeRoomPhone::NoticeSomeone()
 	}
 }
 
-void ATDGPrototypeRoomPhone::Interact(AActor* Interactor)
+FTDGInteractionResult ATDGPrototypeRoomPhone::Interact(AActor* Interactor)
 {
 	MakeNoise(ETDGNoiseKind::PhoneHook, Interactor);
 	SetState(ETDGRoomPhoneState::OnHook);
+	return FTDGInteractionResult::Done();
 }
 
 void ATDGPrototypeRoomPhone::SetState(ETDGRoomPhoneState NewState)

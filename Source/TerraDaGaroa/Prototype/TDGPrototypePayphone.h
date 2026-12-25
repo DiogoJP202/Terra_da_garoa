@@ -35,7 +35,7 @@ public:
 	virtual FText GetInteractionText() const override;
 
 	/** Pega o fone e chega perto do disco. */
-	virtual void Interact(AActor* Interactor) override;
+	virtual FTDGInteractionResult Interact(AActor* Interactor) override;
 
 	/** Larga o fone e devolve a câmera. Uma ligação em andamento continua, com o fone pendurado. */
 	void Leave();

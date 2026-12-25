@@ -6,7 +6,9 @@
 #include "TDGCharacter.generated.h"
 
 class UTDGCombatComponent;
+class UTDGDocumentsComponent;
 class UTDGInteractionComponent;
+class UTDGInventoryComponent;
 class UTDGLocomotionComponent;
 
 /**
@@ -24,6 +26,14 @@ public:
 	UTDGLocomotionComponent* GetLocomotion() const { return Locomotion; }
 	UTDGInteractionComponent* GetInteraction() const { return Interaction; }
 	UTDGCombatComponent* GetCombat() const { return Combat; }
+	UTDGInventoryComponent* GetInventory() const { return Inventory; }
+	UTDGDocumentsComponent* GetDocuments() const { return Documents; }
+
+	/**
+	 * Larga todas as teclas: para, deixa de correr, abaixa a arma e desiste da facada. Quem tira o
+	 * controle do jogador chama isto, porque o aviso de que ele soltou a tecla não vai chegar.
+	 */
+	void ReleaseControls();
 
 	virtual void PossessedBy(AController* NewController) override;
 	virtual void UnPossessed() override;
@@ -37,4 +47,10 @@ private:
 
 	UPROPERTY(VisibleAnywhere, Category = "TDG")
 	TObjectPtr<UTDGCombatComponent> Combat;
+
+	UPROPERTY(VisibleAnywhere, Category = "TDG")
+	TObjectPtr<UTDGInventoryComponent> Inventory;
+
+	UPROPERTY(VisibleAnywhere, Category = "TDG")
+	TObjectPtr<UTDGDocumentsComponent> Documents;
 };

@@ -8,7 +8,7 @@
 
 class UStaticMeshComponent;
 
-/** Parte comum dos objetos que o jogador usa nos protótipos: malha, texto e destaque. */
+/** Parte comum dos objetos que o jogador usa: malha, texto e destaque. */
 UCLASS(Abstract)
 class ATDGInteractableActor : public AActor, public ITDGInteractable
 {
@@ -23,11 +23,14 @@ public:
 	virtual void SetFocused(bool bFocused) override;
 
 	/** Cada objeto define o seu. A macro existe porque a Unreal precisa instanciar toda UCLASS, até as abstratas. */
-	virtual void Interact(AActor* Interactor) override PURE_VIRTUAL(ATDGInteractableActor::Interact, );
+	virtual FTDGInteractionResult Interact(AActor* Interactor) override PURE_VIRTUAL(ATDGInteractableActor::Interact, return {};);
 
 	UStaticMeshComponent* GetMesh() const { return Mesh; }
 
 protected:
+	/** Some de vista e deixa de existir para a colisão. O ator continua no mapa, para o save saber dele. */
+	void RemoveFromWorld();
+
 	/** Malha e material são definidos no Blueprint. O material precisa do parâmetro "Highlight" ou "Glow". */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "TDG")
 	TObjectPtr<UStaticMeshComponent> Mesh;

@@ -16,10 +16,12 @@
 #include "InputActionValue.h"
 #include "Interaction/TDGInteractionComponent.h"
 #include "TerraDaGaroa.h"
+#include "UI/TDGInterfaceComponent.h"
 
 ATDGPlayerController::ATDGPlayerController()
 {
 	CameraDirector = CreateDefaultSubobject<UTDGCameraDirectorComponent>(TEXT("CameraDirector"));
+	Interface = CreateDefaultSubobject<UTDGInterfaceComponent>(TEXT("Interface"));
 
 	// Por padrão a Unreal devolve a visão ao personagem sempre que ele é assumido.
 	// Aqui quem escolhe a visão é o diretor.
@@ -62,11 +64,27 @@ void ATDGPlayerController::SetupInputComponent()
 		Input->BindAction(SoftStepAction, ETriggerEvent::Completed, this, &ATDGPlayerController::HandleSoftStep);
 	}
 	Input->BindAction(InteractAction, ETriggerEvent::Started, this, &ATDGPlayerController::HandleInteract);
+	if (InventoryAction)
+	{
+		Input->BindAction(InventoryAction, ETriggerEvent::Started, this, &ATDGPlayerController::HandleInventory);
+	}
 	Input->BindAction(AimAction, ETriggerEvent::Started, this, &ATDGPlayerController::HandleAim);
 	Input->BindAction(AimAction, ETriggerEvent::Completed, this, &ATDGPlayerController::HandleAim);
 	Input->BindAction(AimCursorAction, ETriggerEvent::Triggered, this, &ATDGPlayerController::HandleAimCursor);
 	Input->BindAction(AttackAction, ETriggerEvent::Started, this, &ATDGPlayerController::HandleAttack);
 	Input->BindAction(AttackAction, ETriggerEvent::Completed, this, &ATDGPlayerController::HandleAttack);
+}
+
+void ATDGPlayerController::OnPossess(APawn* InPawn)
+{
+	Super::OnPossess(InPawn);
+	Interface->Follow(Cast<ATDGCharacter>(InPawn));
+}
+
+void ATDGPlayerController::OnUnPossess()
+{
+	Interface->Follow(nullptr);
+	Super::OnUnPossess();
 }
 
 void ATDGPlayerController::PlayerTick(float DeltaTime)
@@ -207,6 +225,11 @@ void ATDGPlayerController::HandleInteract()
 	{
 		Body->GetInteraction()->TryInteract();
 	}
+}
+
+void ATDGPlayerController::HandleInventory()
+{
+	Interface->OpenItems();
 }
 
 void ATDGPlayerController::HandleAim(const FInputActionValue& Value)

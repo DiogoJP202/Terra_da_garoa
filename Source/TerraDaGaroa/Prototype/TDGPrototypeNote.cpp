@@ -2,6 +2,8 @@
 
 #include "Prototype/TDGPrototypeNote.h"
 
+#include "Documents/TDGDocumentsComponent.h"
+
 #define LOCTEXT_NAMESPACE "TDGPrototype"
 
 ATDGPrototypeNote::ATDGPrototypeNote()
@@ -17,13 +19,20 @@ FVector ATDGPrototypeNote::GetInteractionLocation() const
 	return Super::GetInteractionLocation() + FVector(0.0, 0.0, 25.0);
 }
 
-void ATDGPrototypeNote::Interact(AActor*)
+FTDGInteractionResult ATDGPrototypeNote::Interact(AActor* Interactor)
 {
 	bBeingRead = !bBeingRead;
 	if (bBeingRead)
 	{
+		UTDGDocumentsComponent* Documents = Interactor ? Interactor->FindComponentByClass<UTDGDocumentsComponent>() : nullptr;
+		if (Documents && Document)
+		{
+			Documents->Add(*Document);
+			Documents->MarkRead(Document);
+		}
 		OnRead.Broadcast();
 	}
+	return FTDGInteractionResult::Done();
 }
 
 void ATDGPrototypeNote::SetFocused(bool bFocused)

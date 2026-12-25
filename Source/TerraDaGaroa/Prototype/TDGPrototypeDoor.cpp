@@ -35,9 +35,10 @@ void ATDGPrototypeDoor::BeginPlay()
 	NearbyArea->OnComponentEndOverlap.AddDynamic(this, &ATDGPrototypeDoor::OnNearbyEnd);
 }
 
-void ATDGPrototypeDoor::Interact(AActor*)
+FTDGInteractionResult ATDGPrototypeDoor::Interact(AActor*)
 {
 	SetOpen(true);
+	return FTDGInteractionResult::Done();
 }
 
 void ATDGPrototypeDoor::SetOpen(bool bInOpen)

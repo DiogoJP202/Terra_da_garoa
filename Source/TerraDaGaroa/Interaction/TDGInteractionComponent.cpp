@@ -52,11 +52,27 @@ bool UTDGInteractionComponent::TryInteract()
 	{
 		return false;
 	}
-	CastChecked<ITDGInteractable>(Target)->Interact(GetOwner());
+	const FTDGInteractionResult Result = CastChecked<ITDGInteractable>(Target)->Interact(GetOwner());
 
 	// Interagir pode mudar o estado do objeto, e ele deixar de aceitar interação.
 	UpdateFocus();
+	OnFocusChanged.Broadcast();
+	OnInteracted.Broadcast(*Target, Result); // Por último: quem ouve pode abrir uma tela e parar o jogo.
 	return true;
+}
+
+TOptional<FTDGInteractionResult> UTDGInteractionComponent::TryUseItem(FName ItemId)
+{
+	UpdateFocus();
+	AActor* Target = Focus.Get();
+	TOptional<FTDGInteractionResult> Result;
+	if (Target)
+	{
+		Result = CastChecked<ITDGInteractable>(Target)->UseItem(GetOwner(), ItemId);
+		UpdateFocus();
+		OnFocusChanged.Broadcast();
+	}
+	return Result;
 }
 
 void UTDGInteractionComponent::OnSphereBegin(UPrimitiveComponent*, AActor* OtherActor, UPrimitiveComponent*, int32, bool, const FHitResult&)
@@ -142,6 +158,7 @@ void UTDGInteractionComponent::SetFocus(AActor* NewFocus)
 	{
 		Interactable->SetFocused(true);
 	}
+	OnFocusChanged.Broadcast();
 }
 
 bool UTDGInteractionComponent::IsReachable(const AActor& Target, const FVector& TargetLocation) const

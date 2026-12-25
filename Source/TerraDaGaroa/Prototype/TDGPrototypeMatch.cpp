@@ -3,6 +3,7 @@
 #include "Prototype/TDGPrototypeMatch.h"
 
 #include "Components/BoxComponent.h"
+#include "Documents/TDGDocumentsComponent.h"
 #include "Enemy/TDGEnemy.h"
 #include "Enemy/TDGEnemyController.h"
 #include "Engine/World.h"
@@ -126,7 +127,9 @@ bool ATDGPrototypeMatch::IsRaining() const
 
 bool ATDGPrototypeMatch::HasDocument() const
 {
-	return Document.IsValid() && Document->IsTaken();
+	const APawn* Player = UGameplayStatics::GetPlayerPawn(this, 0);
+	const UTDGDocumentsComponent* Documents = Player ? Player->FindComponentByClass<UTDGDocumentsComponent>() : nullptr;
+	return Document.IsValid() && Documents && Documents->Has(Document->GetDocument());
 }
 
 float ATDGPrototypeMatch::GetSeconds() const

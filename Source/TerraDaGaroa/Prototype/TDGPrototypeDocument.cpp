@@ -2,6 +2,8 @@
 
 #include "Prototype/TDGPrototypeDocument.h"
 
+#include "Documents/TDGDocumentsComponent.h"
+
 #define LOCTEXT_NAMESPACE "TDGPrototype"
 
 ATDGPrototypeDocument::ATDGPrototypeDocument()
@@ -9,12 +11,17 @@ ATDGPrototypeDocument::ATDGPrototypeDocument()
 	InteractionText = LOCTEXT("TakeDocument", "Pegar documento");
 }
 
-void ATDGPrototypeDocument::Interact(AActor*)
+FTDGInteractionResult ATDGPrototypeDocument::Interact(AActor* Interactor)
 {
+	UTDGDocumentsComponent* Documents = Interactor ? Interactor->FindComponentByClass<UTDGDocumentsComponent>() : nullptr;
+	if (Documents && Document)
+	{
+		Documents->Add(*Document);
+	}
 	bTaken = true;
-	SetActorHiddenInGame(true);
-	SetActorEnableCollision(false);
+	RemoveFromWorld();
 	OnTaken.Broadcast();
+	return FTDGInteractionResult::Done();
 }
 
 #undef LOCTEXT_NAMESPACE

@@ -5,6 +5,41 @@
 #include "UObject/Interface.h"
 #include "TDGInteractable.generated.h"
 
+/** O que aconteceu em uma interação. O objeto diz o que mostrar; quem decide como é a interface. */
+USTRUCT(BlueprintType)
+struct FTDGInteractionResult
+{
+	GENERATED_BODY()
+
+	/** Falso quando nada mudou: a porta está trancada, o item não cabe. */
+	UPROPERTY(BlueprintReadOnly, Category = "TDG")
+	bool bDone = true;
+
+	/** Frase para o jogador. Vazia quando o que aconteceu já se vê. */
+	UPROPERTY(BlueprintReadOnly, Category = "TDG")
+	FText Message;
+
+	/** O que abrir na tela, como um documento. Nulo na maioria das vezes. */
+	UPROPERTY(BlueprintReadOnly, Category = "TDG")
+	TObjectPtr<UObject> Show;
+
+	static FTDGInteractionResult Done(const FText& Message = FText::GetEmpty(), UObject* Show = nullptr)
+	{
+		FTDGInteractionResult Result;
+		Result.Message = Message;
+		Result.Show = Show;
+		return Result;
+	}
+
+	static FTDGInteractionResult Refused(const FText& Message)
+	{
+		FTDGInteractionResult Result;
+		Result.bDone = false;
+		Result.Message = Message;
+		return Result;
+	}
+};
+
 UINTERFACE(MinimalAPI, meta = (CannotImplementInterfaceInBlueprint))
 class UTDGInteractable : public UInterface
 {
@@ -30,7 +65,10 @@ public:
 	/** Ponto usado para medir distância e direção. */
 	virtual FVector GetInteractionLocation() const = 0;
 
-	virtual void Interact(AActor* Interactor) = 0;
+	virtual FTDGInteractionResult Interact(AActor* Interactor) = 0;
+
+	/** O jogador escolheu "Usar" um item com este objeto em foco. Nulo quando o objeto não tem o que fazer com ele. */
+	virtual TOptional<FTDGInteractionResult> UseItem(AActor* Interactor, FName ItemId) { return {}; }
 
 	/** Liga ou desliga o destaque visual. */
 	virtual void SetFocused(bool bFocused) = 0;

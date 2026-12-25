@@ -31,7 +31,7 @@ public:
 	/** O vão, e não a folha: aberta ou fechada, ela é usada do mesmo lugar. */
 	virtual FVector GetInteractionLocation() const override;
 
-	virtual void Interact(AActor* Interactor) override;
+	virtual FTDGInteractionResult Interact(AActor* Interactor) override;
 
 	UTDGPortalComponent* GetPortal() const { return Portal; }
 

@@ -32,3 +32,9 @@ void ATDGInteractableActor::SetFocused(bool bFocused)
 		Material->SetScalarParameterValue(TEXT("Glow"), bFocused ? 0.5f : 0.f);
 	}
 }
+
+void ATDGInteractableActor::RemoveFromWorld()
+{
+	SetActorHiddenInGame(true);
+	SetActorEnableCollision(false);
+}

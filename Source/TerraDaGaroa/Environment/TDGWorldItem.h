@@ -1,0 +1,38 @@
+// Terra da Garoa
+
+#pragma once
+
+#include "Interaction/TDGInteractableActor.h"
+#include "TDGWorldItem.generated.h"
+
+class UTDGItemDefinition;
+
+/**
+ * Um item no mundo, à espera de alguém. Só some depois de entrar no inventário: se não couber,
+ * continua onde está, e por isso um item essencial nunca se perde.
+ */
+UCLASS()
+class ATDGWorldItem : public ATDGInteractableActor
+{
+	GENERATED_BODY()
+
+public:
+	virtual bool CanInteract() const override { return Item && !bTaken; }
+	virtual FText GetInteractionText() const override;
+	virtual FTDGInteractionResult Interact(AActor* Interactor) override;
+	virtual void OnConstruction(const FTransform& Transform) override;
+
+	bool IsTaken() const { return bTaken; }
+
+	/** Usado por quem o cria em código, antes de ele aparecer. */
+	void SetItem(UTDGItemDefinition* InItem, int32 InQuantity = 1);
+
+private:
+	UPROPERTY(EditAnywhere, Category = "TDG")
+	TObjectPtr<UTDGItemDefinition> Item;
+
+	UPROPERTY(EditAnywhere, Category = "TDG", meta = (ClampMin = "1"))
+	int32 Quantity = 1;
+
+	bool bTaken = false;
+};

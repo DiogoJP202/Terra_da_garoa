@@ -12,7 +12,7 @@ ATDGPrototypeSwitch::ATDGPrototypeSwitch()
 	InteractionText = LOCTEXT("UseSwitch", "Usar interruptor");
 }
 
-void ATDGPrototypeSwitch::Interact(AActor*)
+FTDGInteractionResult ATDGPrototypeSwitch::Interact(AActor*)
 {
 	bOn = !bOn;
 	for (ALight* Light : Lights)
@@ -23,6 +23,7 @@ void ATDGPrototypeSwitch::Interact(AActor*)
 		}
 	}
 	OnToggled.Broadcast(bOn);
+	return FTDGInteractionResult::Done();
 }
 
 #undef LOCTEXT_NAMESPACE

@@ -5,9 +5,11 @@
 #include "Interaction/TDGInteractableActor.h"
 #include "TDGPrototypeDocument.generated.h"
 
+class UTDGDocumentDefinition;
+
 DECLARE_MULTICAST_DELEGATE(FTDGOnDocumentTaken);
 
-/** O documento que o jogador entra no prédio para buscar. Some ao ser pego. */
+/** O documento que o jogador entra no prédio para buscar. Some ao ser pego e vai para os documentos dele. */
 UCLASS()
 class ATDGPrototypeDocument : public ATDGInteractableActor
 {
@@ -17,12 +19,17 @@ public:
 	ATDGPrototypeDocument();
 
 	virtual bool CanInteract() const override { return !bTaken; }
-	virtual void Interact(AActor* Interactor) override;
+	virtual FTDGInteractionResult Interact(AActor* Interactor) override;
 
 	bool IsTaken() const { return bTaken; }
+
+	const UTDGDocumentDefinition* GetDocument() const { return Document; }
 
 	FTDGOnDocumentTaken OnTaken;
 
 private:
+	UPROPERTY(EditAnywhere, Category = "TDG")
+	TObjectPtr<UTDGDocumentDefinition> Document;
+
 	bool bTaken = false;
 };

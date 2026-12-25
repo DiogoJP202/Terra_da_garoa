@@ -18,7 +18,7 @@ class ATDGPrototypeSwitch : public ATDGInteractableActor
 public:
 	ATDGPrototypeSwitch();
 
-	virtual void Interact(AActor* Interactor) override;
+	virtual FTDGInteractionResult Interact(AActor* Interactor) override;
 
 	bool IsOn() const { return bOn; }
 

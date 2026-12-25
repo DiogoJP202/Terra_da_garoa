@@ -32,6 +32,7 @@ public:
 
 	/** Volta à câmera da zona em que o jogador está. */
 	void LeaveCloseUp();
+	bool IsInCloseUp() const { return CloseUp.IsValid(); }
 
 	/** Direção horizontal da câmera da zona atual. É a referência do movimento relativo à câmera. */
 	float GetViewYaw() const;

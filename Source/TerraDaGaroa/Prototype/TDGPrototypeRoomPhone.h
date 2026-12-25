@@ -35,7 +35,7 @@ public:
 
 	/** Só com o fone pendurado: quem joga o põe de volta no gancho. */
 	virtual bool CanInteract() const override { return State == ETDGRoomPhoneState::OffHook; }
-	virtual void Interact(AActor* Interactor) override;
+	virtual FTDGInteractionResult Interact(AActor* Interactor) override;
 
 	/** Alguém ligou para cá. Falso se está ocupado. */
 	bool StartRinging();

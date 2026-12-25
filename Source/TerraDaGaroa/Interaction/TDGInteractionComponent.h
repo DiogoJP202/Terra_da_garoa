@@ -5,6 +5,10 @@
 #include "Components/SphereComponent.h"
 #include "TDGInteractionComponent.generated.h"
 
+struct FTDGInteractionResult;
+
+DECLARE_MULTICAST_DELEGATE_TwoParams(FTDGOnInteracted, AActor& /*Target*/, const FTDGInteractionResult&);
+
 /**
  * Descobre com o que o personagem pode interagir e escolhe um único alvo.
  *
@@ -22,8 +26,17 @@ public:
 	/** Interage com o alvo selecionado. Falso se não houver alvo. */
 	bool TryInteract();
 
+	/** Usa um item no alvo selecionado. Vazio se não houver alvo ou se ele não tiver o que fazer com o item. */
+	TOptional<FTDGInteractionResult> TryUseItem(FName ItemId);
+
 	/** Alvo selecionado agora, ou nulo. */
 	AActor* GetFocus() const { return Focus.Get(); }
+
+	/** Uma interação aconteceu ou foi recusada. É por aqui que a interface sabe o que mostrar. */
+	FTDGOnInteracted OnInteracted;
+
+	/** Mudou o alvo, ou o que se pode fazer com ele. */
+	FSimpleMulticastDelegate OnFocusChanged;
 
 protected:
 	virtual void BeginPlay() override;

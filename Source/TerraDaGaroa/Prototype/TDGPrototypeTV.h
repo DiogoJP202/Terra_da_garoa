@@ -17,7 +17,7 @@ public:
 	ATDGPrototypeTV();
 
 	virtual FText GetInteractionText() const override;
-	virtual void Interact(AActor* Interactor) override;
+	virtual FTDGInteractionResult Interact(AActor* Interactor) override;
 
 	bool IsOn() const { return SourceId != 0; }
 

@@ -1,0 +1,207 @@
+"""Desenha as texturas das telas, pixel por pixel. Uso: python make_ui.py [pasta]
+
+A tela tem 640x360 pixels virtuais, e um pixel daqui é um pixel de lá. Painéis são esticados pelo
+meio (9 partes): só a borda de cada textura guarda desenho. Paleta em Docs/ART_PIPELINE.md."""
+import os
+import random
+import sys
+
+from PIL import Image, ImageDraw
+
+INK, GREEN, METAL, PAPER, PHOSPHOR, AMBER, RED = "#101212", "#283832", "#68665C", "#D6C9AA", "#8EB78A", "#CF9D58", "#913B35"
+BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
+
+
+def rgb(color, k=1.0, a=255):
+    return tuple(min(255, int(int(color[i:i + 2], 16) * k)) for i in (1, 3, 5)) + (a,)
+
+
+def grain(im, seed, amount, box=None):
+    """Sujeira: cada pixel clareia ou escurece um pouco. Blocos de 1 e de 3 pixels, para não parecer chuvisco de TV."""
+    r, px = random.Random(seed), im.load()
+    x0, y0, x1, y1 = box or (0, 0, im.width, im.height)
+    big = {}
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            if px[x, y][3]:
+                k = 1 + (r.random() - .5) * amount + (big.setdefault((x // 3, y // 3), r.random()) - .5) * amount
+                px[x, y] = tuple(max(0, min(255, int(c * k))) for c in px[x, y][:3]) + (px[x, y][3],)
+    return im
+
+
+def bevel(d, box, light, dark, steps=1):
+    x0, y0, x1, y1 = box
+    for i in range(steps):
+        d.line([(x0 + i, y1 - i), (x0 + i, y0 + i), (x1 - i, y0 + i)], fill=light)
+        d.line([(x0 + i, y1 - i), (x1 - i, y1 - i), (x1 - i, y0 + i)], fill=dark)
+
+
+def screw(d, x, y):
+    d.rectangle([x, y, x + 4, y + 4], fill=rgb(METAL, .75))
+    d.point([(x, y), (x + 4, y), (x, y + 4), (x + 4, y + 4)], fill=rgb(INK))
+    d.line([(x + 1, y + 3), (x + 3, y + 1)], fill=rgb(INK))
+    d.point([(x + 1, y + 1)], fill=rgb(METAL, 1.4))
+
+
+def back():
+    """Fundo que se repete: chapa pintada, com riscos."""
+    im = grain(Image.new("RGBA", (128, 128), rgb(INK, 1.35)), 1, .22)
+    d, r = ImageDraw.Draw(im), random.Random(2)
+    for _ in range(14):
+        x, y, n = r.randrange(128), r.randrange(128), r.randrange(4, 18)
+        d.line([(x, y), (x + n, y + r.choice((-1, 0, 1)))], fill=rgb(INK, r.choice((.8, 1.8))))
+    return im
+
+
+def shade():
+    """Escurece os cantos em degraus pontilhados, como em um console de 32 bits."""
+    im = Image.new("RGBA", (256, 256)); px = im.load()
+    for y in range(256):
+        for x in range(256):
+            k = max(0., ((x - 127.5) ** 2 + (y - 127.5) ** 2) ** .5 / 181 - .45) * 1.5
+            level = int(k * 5 + BAYER[y % 4][x % 4] / 16.)
+            px[x, y] = (6, 7, 7, min(5, level) * 42)
+    return im
+
+
+def plate():
+    """Frente de gaveta de aço, verde de repartição, com parafusos nos cantos."""
+    im = Image.new("RGBA", (64, 64), rgb(GREEN)); d = ImageDraw.Draw(im)
+    grain(im, 3, .16)
+    d.rectangle([0, 0, 63, 63], outline=rgb(INK, .6))
+    bevel(d, (1, 1, 62, 62), rgb(GREEN, 1.7), rgb(GREEN, .5))
+    bevel(d, (2, 2, 61, 61), rgb(GREEN, 1.3), rgb(GREEN, .7))
+    for x in (5, 54):
+        for y in (5, 54):
+            screw(d, x, y)
+    for x, y, n in ((14, 2, 5), (40, 61, 7), (61, 20, 1), (2, 44, 1)):  # Tinta descascada.
+        d.line([(x, y), (x + n, y)], fill=rgb(METAL, 1.1))
+    return im
+
+
+def recess():
+    """Rebaixo escuro onde se põe algo."""
+    im = Image.new("RGBA", (32, 32), rgb(INK, .8)); d = ImageDraw.Draw(im)
+    bevel(d, (0, 0, 31, 31), rgb(INK, .3), rgb(GREEN, 1.5))
+    bevel(d, (1, 1, 30, 30), rgb(INK, .3), rgb(GREEN, 1.1))
+    bevel(d, (2, 2, 29, 29), rgb(INK, .45), rgb(INK, 1.1))
+    return im
+
+
+def bezel():
+    """Moldura do monitor: plástico amarelado de hospital em volta de um vidro verde e fundo."""
+    im = Image.new("RGBA", (64, 64), rgb(METAL, .95)); d = ImageDraw.Draw(im)
+    grain(im, 4, .14)
+    d.rectangle([0, 0, 63, 63], outline=rgb(INK, .6))
+    bevel(d, (1, 1, 62, 62), rgb(METAL, 1.55), rgb(METAL, .5))
+    d.rectangle([7, 7, 56, 56], fill=rgb(INK, .3))
+    d.rectangle([8, 8, 55, 55], fill=(13, 26, 20, 255))
+    d.point([(8, 8), (55, 8), (8, 55), (55, 55)], fill=rgb(INK, .3))
+    d.line([(8, 57), (56, 57), (56, 8)], fill=rgb(METAL, 1.4))
+    return im
+
+
+def scan():
+    """Linhas do tubo, para pôr por cima do vidro. Repete."""
+    im = Image.new("RGBA", (4, 4)); px = im.load()
+    for x in range(4):
+        px[x, 1] = px[x, 3] = (0, 0, 0, 70)
+    return im
+
+
+def paper():
+    """Fibra e manchas de papel velho. Repete."""
+    im = grain(Image.new("RGBA", (128, 128), rgb(PAPER, .93)), 5, .055); px, r = im.load(), random.Random(6)
+    for cx, cy, size, k in ((30, 90, 26, .93), (100, 34, 34, .95), (76, 116, 15, .9)):
+        for y in range(128):
+            for x in range(128):
+                dist = ((min(abs(x - cx), 128 - abs(x - cx))) ** 2 + (min(abs(y - cy), 128 - abs(y - cy))) ** 2) ** .5
+                if dist < size - r.random() * 5:
+                    px[x, y] = tuple(int(c * k) for c in px[x, y][:3]) + (255,)
+    return im
+
+
+def sheet():
+    """Borda gasta de uma folha, com sombra. O meio é transparente: a fibra fica por baixo."""
+    im = Image.new("RGBA", (32, 32)); d, r = ImageDraw.Draw(im), random.Random(7)
+    d.rectangle([0, 0, 31, 31], outline=rgb(PAPER, .55))
+    d.rectangle([1, 1, 30, 30], outline=rgb(PAPER, .78, 150))
+    for i in range(32):
+        for x, y in ((i, 0), (i, 31), (0, i), (31, i)):
+            if r.random() < .16:
+                im.putpixel((x, y), rgb(PAPER, .3))
+    for x, y in ((0, 0), (31, 0), (0, 31), (31, 31)):
+        im.putpixel((x, y), rgb(INK))
+    return im
+
+
+def tab(on):
+    """Orelha de pasta suspensa."""
+    im = Image.new("RGBA", (64, 32)); d = ImageDraw.Draw(im); k = .92 if on else .5
+    d.polygon([(0, 31), (0, 7), (5, 1), (58, 1), (63, 7), (63, 31)], fill=rgb(PAPER, k))
+    grain(im, 8, .06)
+    d.line([(0, 31), (0, 7), (5, 1), (58, 1), (63, 7), (63, 31)], fill=rgb(PAPER, k * .55))
+    d.line([(6, 2), (57, 2)], fill=rgb(PAPER, min(1.12, k * 1.2)))
+    if on:
+        d.line([(7, 4), (56, 4)], fill=rgb(RED, 1.05))
+    else:
+        d.line([(0, 31), (63, 31)], fill=rgb(INK, .6))
+    return im
+
+
+def tag(on):
+    """Etiqueta de patrimônio: chapinha de alumínio com um furo de cada lado."""
+    im = Image.new("RGBA", (32, 32), rgb(AMBER, .95) if on else rgb(METAL, .62)); d = ImageDraw.Draw(im)
+    grain(im, 9, .1)
+    base = AMBER if on else METAL
+    d.rectangle([0, 0, 31, 31], outline=rgb(INK, .5))
+    bevel(d, (1, 1, 30, 30), rgb(base, 1.35 if on else 1.05), rgb(base, .55 if on else .35))
+    for x in (4, 26):
+        d.rectangle([x, 15, x + 1, 16], fill=rgb(INK, .5))
+    for x, y in ((0, 0), (31, 0), (0, 31), (31, 31)):
+        im.putpixel((x, y), (0, 0, 0, 0))
+    return im
+
+
+def corners(color):
+    """Cantoneiras em volta do espaço escolhido."""
+    im = Image.new("RGBA", (32, 32)); d = ImageDraw.Draw(im)
+    for grow, c in ((0, rgb(INK, .4)), (1, rgb(color, 1.1)), (2, rgb(color, .8))):
+        a, b, n = grow, 31 - grow, 9 - grow
+        for x, sx in ((a, 1), (b, -1)):
+            for y, sy in ((a, 1), (b, -1)):
+                d.line([(x, y), (x + sx * n, y)], fill=c)
+                d.line([(x, y), (x, y + sy * n)], fill=c)
+    return im
+
+
+def key():
+    """Tecla ao lado do que ela faz."""
+    im = Image.new("RGBA", (16, 16), rgb(PAPER, .92)); d = ImageDraw.Draw(im)
+    d.rectangle([0, 0, 15, 15], outline=rgb(INK, .6))
+    d.rectangle([1, 13, 14, 14], fill=rgb(PAPER, .5))
+    d.line([(1, 1), (14, 1)], fill=rgb(PAPER, 1.15))
+    for x, y in ((0, 0), (15, 0), (0, 15), (15, 15)):
+        im.putpixel((x, y), (0, 0, 0, 0))
+    return im
+
+
+def strip():
+    """Faixa atrás das frases durante o jogo: some nas pontas em pontilhado."""
+    im = Image.new("RGBA", (128, 16)); px = im.load()
+    for y in range(16):
+        for x in range(128):
+            edge = min(x, 127 - x) / 40.
+            if edge * 16 > BAYER[y % 4][x % 4]:
+                px[x, y] = (8, 9, 9, 205)
+    return im
+
+
+ALL = {"Back": back(), "Shade": shade(), "Plate": plate(), "Recess": recess(), "Bezel": bezel(), "Scan": scan(), "Paper": paper(), "Sheet": sheet(),
+       "Tab": tab(False), "TabOn": tab(True), "Tag": tag(False), "TagOn": tag(True), "Pick": corners(AMBER), "Held": corners(PHOSPHOR), "Key": key(), "Strip": strip()}
+
+if __name__ == "__main__":
+    out = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.abspath(__file__))
+    for name, image in ALL.items():
+        image.save(os.path.join(out, "T_UI_%s.png" % name))
+    print(len(ALL), "texturas")

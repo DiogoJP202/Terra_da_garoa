@@ -22,7 +22,7 @@ public:
 	ATDGPrototypeDoor();
 
 	virtual bool CanInteract() const override { return !bOpen && Angle <= 0.f; }
-	virtual void Interact(AActor* Interactor) override;
+	virtual FTDGInteractionResult Interact(AActor* Interactor) override;
 
 	bool IsOpen() const { return bOpen; }
 

@@ -9,6 +9,7 @@ class ATDGCharacter;
 class UInputAction;
 class UInputMappingContext;
 class UTDGCameraDirectorComponent;
+class UTDGInterfaceComponent;
 struct FInputActionValue;
 struct FTDGFrameView;
 
@@ -28,6 +29,7 @@ public:
 	ATDGPlayerController();
 
 	UTDGCameraDirectorComponent* GetCameraDirector() const { return CameraDirector; }
+	UTDGInterfaceComponent* GetInterface() const { return Interface; }
 
 	/** Ergue ou abaixa a arma do personagem. */
 	void SetAiming(bool bAiming);
@@ -46,12 +48,15 @@ public:
 protected:
 	virtual void BeginPlay() override;
 	virtual void SetupInputComponent() override;
+	virtual void OnPossess(APawn* InPawn) override;
+	virtual void OnUnPossess() override;
 
 private:
 	void HandleMove(const FInputActionValue& Value);
 	void HandleRun(const FInputActionValue& Value);
 	void HandleSoftStep(const FInputActionValue& Value);
 	void HandleInteract();
+	void HandleInventory();
 	void HandleAim(const FInputActionValue& Value);
 	void HandleAimCursor(const FInputActionValue& Value);
 	void HandleAttack(const FInputActionValue& Value);
@@ -66,6 +71,9 @@ private:
 
 	UPROPERTY(VisibleAnywhere, Category = "TDG")
 	TObjectPtr<UTDGCameraDirectorComponent> CameraDirector;
+
+	UPROPERTY(VisibleAnywhere, Category = "TDG")
+	TObjectPtr<UTDGInterfaceComponent> Interface;
 
 	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input")
 	TObjectPtr<UInputMappingContext> InputMapping;
@@ -82,6 +90,10 @@ private:
 
 	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input")
 	TObjectPtr<UInputAction> InteractAction;
+
+	/** Opcional. Onde fica vazia, o inventário não abre. */
+	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input")
+	TObjectPtr<UInputAction> InventoryAction;
 
 	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input")
 	TObjectPtr<UInputAction> AimAction;

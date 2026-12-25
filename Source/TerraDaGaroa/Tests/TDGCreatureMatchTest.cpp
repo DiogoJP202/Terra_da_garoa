@@ -115,7 +115,7 @@ namespace TDGCreatureMatchTest
 			// Pega o documento, abre a porta e vai atrás dela, colado.
 			if (!Match.HasDocument())
 			{
-				TActorIterator<ATDGPrototypeDocument>(Match.GetWorld())->Interact(nullptr);
+				TActorIterator<ATDGPrototypeDocument>(Match.GetWorld())->Interact(Player.GetPawn());
 				TDGFindOpening(*Match.GetWorld(), TEXT("Porta_Escritorio"))->Interact(nullptr);
 			}
 			const APawn* Creature = Match.GetMind() ? Match.GetMind()->GetPawn() : nullptr;
@@ -159,7 +159,7 @@ namespace TDGCreatureMatchTest
 				break;
 			case 10:
 				Test.TestTrue(TEXT("Entrar e sair sem o documento não acaba a partida"), Match.GetState() == ETDGMatchState::Playing);
-				TActorIterator<ATDGPrototypeDocument>(Match.GetWorld())->Interact(nullptr);
+				TActorIterator<ATDGPrototypeDocument>(Match.GetWorld())->Interact(Player.GetPawn());
 				Teleport(400.0, 450.0); // Longe da rua, para a volta contar como uma chegada nova.
 				break;
 			case 15:

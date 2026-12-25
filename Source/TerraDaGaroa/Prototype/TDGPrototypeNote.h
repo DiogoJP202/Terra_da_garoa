@@ -5,11 +5,13 @@
 #include "Interaction/TDGInteractableActor.h"
 #include "TDGPrototypeNote.generated.h"
 
+class UTDGDocumentDefinition;
+
 DECLARE_MULTICAST_DELEGATE(FTDGOnNoteRead);
 
 /**
  * Um papel para ler. O texto aparece na tela, porque na textura de um objeto distante ninguém
- * o leria. Quem se afasta ou se vira para de ler.
+ * o leria. Quem se afasta ou se vira para de ler, e relê nos documentos do personagem.
  */
 UCLASS()
 class ATDGPrototypeNote : public ATDGInteractableActor
@@ -21,7 +23,7 @@ public:
 
 	virtual FText GetInteractionText() const override { return bBeingRead ? StopReadingText : InteractionText; }
 	virtual FVector GetInteractionLocation() const override;
-	virtual void Interact(AActor* Interactor) override;
+	virtual FTDGInteractionResult Interact(AActor* Interactor) override;
 	virtual void SetFocused(bool bFocused) override;
 
 	bool IsBeingRead() const { return bBeingRead; }
@@ -35,6 +37,10 @@ private:
 
 	UPROPERTY(EditAnywhere, Category = "TDG")
 	FText StopReadingText;
+
+	/** O mesmo texto, para reler depois. */
+	UPROPERTY(EditAnywhere, Category = "TDG")
+	TObjectPtr<UTDGDocumentDefinition> Document;
 
 	bool bBeingRead = false;
 };
