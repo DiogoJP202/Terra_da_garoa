@@ -67,14 +67,6 @@ void ATDGPrototypePayphone::BeginPlay()
 	BindInput();
 }
 
-void ATDGPrototypePayphone::EndPlay(const EEndPlayReason::Type EndPlayReason)
-{
-	// As teclas são de quem joga, e não do mapa. Sem isto, recomeçar com o fone na mão deixaria
-	// as teclas de andar cobertas na partida seguinte.
-	SetKeys(false);
-	Super::EndPlay(EndPlayReason);
-}
-
 void ATDGPrototypePayphone::BindInput()
 {
 	EnableInput(GetWorld()->GetFirstPlayerController());

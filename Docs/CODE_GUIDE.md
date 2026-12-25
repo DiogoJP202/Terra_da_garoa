@@ -145,7 +145,7 @@ Siga uma ligação, da tecla ao ouvido da criatura:
 4. `Prototype/TDGPrototypeRoomPhone.cpp`: toca, percebe que alguém chegou e derruba o fone.
 5. `Sound/TDGPortalComponent.cpp`, `Connect`: une os dois fones. **Para o som, uma linha aberta é uma porta com um lado na rua e o outro na sala.** É por isso que a criatura ouve quem está no orelhão sem nenhuma regra nova.
 
-**O detalhe que costuma confundir:** as teclas. Com o fone na mão, `IMC_Phone` entra por cima de `IMC_Prototype`, e `WASD` larga o fone em vez de andar. Os contextos pertencem ao jogador local, que sobrevive à troca de mapa. Por isso `EndPlay` os devolve: sem isso, recomeçar com o fone na mão deixaria o personagem sem andar.
+**O detalhe que costuma confundir:** as teclas. Com o fone na mão, `IMC_Phone` entra por cima de `IMC_Prototype`, e `WASD` larga o fone em vez de andar. Quem chega correndo não o larga na mesma hora, porque a Unreal ignora as teclas que já estavam apertadas até alguém soltá-las. Recomeçar com o fone na mão também não deixa nada preso: a lista de contextos fica no controller, e cada partida cria um novo.
 
 **Experimente:** em `BP_Payphone`, abra `Pace` e mude `Return Speed` de 300 para 600 e disque. O disco volta na metade do tempo, e os estalos acompanham sem mudar mais nada.
 
@@ -192,4 +192,4 @@ Siga uma ligação, da tecla ao ouvido da criatura:
 | 7 | Espaço de recorte (clip space) e a divisão por W, interpolação com e sem perspectiva, pontilhado ordenado (matriz de Bayer), ordem do pós-processamento |
 | 9 | Grafos e Dijkstra, subsistemas da Unreal, escala de volume e filtro passa-baixa |
 | 10 | Máquina de estados, malha de navegação, timers, sorteio com semente |
-| 11 | Contextos de input com prioridade, movimento por regra em vez de animação, tempo de vida do jogador local e do mapa |
+| 11 | Contextos de input com prioridade, movimento por regra em vez de animação, o que some e o que fica quando o mapa recomeça |
