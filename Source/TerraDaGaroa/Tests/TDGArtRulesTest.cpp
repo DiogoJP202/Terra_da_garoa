@@ -171,6 +171,7 @@ namespace TDGArtRules
 		}
 
 		// Visto do meio da peça, cada triângulo virado para fora soma volume, e cada um do avesso tira.
+		constexpr double FlatVolume = 1.0; // Em cm³. Uma peça achatada não tem lado de dentro.
 		int32 InsideOut = 0;
 		for (const int32 Piece : TSet<int32>(Pieces))
 		{
@@ -197,7 +198,7 @@ namespace TDGArtRules
 					Volume += FVector::DotProduct(A - Middle, FVector::CrossProduct(B - C, A - C)) / 6.0;
 				}
 			}
-			InsideOut += Volume < -1.0 ? 1 : 0;
+			InsideOut += Volume < -FlatVolume ? 1 : 0;
 		}
 
 		TArray<FString> Problems;
