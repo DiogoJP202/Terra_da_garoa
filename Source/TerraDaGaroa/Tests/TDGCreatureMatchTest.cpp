@@ -196,6 +196,8 @@ namespace TDGCreatureMatchTest
 			if (Match.GetState() == ETDGMatchState::Won)
 			{
 				Test.TestTrue(TEXT("Só ganha com o documento"), Match.HasDocument());
+				const UTDGSoundSubsystem* Sound = Match.GetWorld()->GetSubsystem<UTDGSoundSubsystem>();
+				Test.TestTrue(TEXT("e só depois de sair do prédio"), Sound->GetRoomAt(Player.GetPawn()->GetActorLocation())->IsOutdoors());
 				Test.AddInfo(FString::Printf(TEXT("Ganhou com a semente %d, em %.0f s, depois de ser pego %d vez(es)."), Seeds[Current], Match.GetSeconds(), Caught));
 				Seeds.SetNum(Current + 1); // Uma vitória basta.
 				return true;
@@ -258,35 +260,46 @@ namespace TDGCreatureMatchTest
 		}
 	};
 
-	/** Só o documento faz a volta à rua valer. */
+	/** Só ganha quem leva o documento até a rua. Encostar na parede dela, por dentro, não vale. */
 	struct FEmptyHandedSeries : public FTDGMatchSeries
 	{
 		int32 Frame = 0;
 
 		virtual bool Tick(FAutomationTestBase& Test, ATDGPrototypeMatch& Match, ATDGPlayerController& Player) override
 		{
-			const auto Teleport = [&Player](double Y)
+			const auto Teleport = [&Player](double X, double Y)
 			{
-				Player.GetPawn()->SetActorLocation(FVector(300, Y, 90), false, nullptr, ETeleportType::TeleportPhysics);
+				Player.GetPawn()->SetActorLocation(FVector(X, Y, 90), false, nullptr, ETeleportType::TeleportPhysics);
 			};
 			switch (++Frame)
 			{
 			case 1:
-				Teleport(200.0);
+				Teleport(300.0, 200.0);
 				break;
 			case 5:
-				Teleport(-200.0);
+				Teleport(300.0, -200.0);
 				break;
 			case 10:
 				Test.TestTrue(TEXT("Entrar e sair sem o documento não acaba a partida"), Match.GetState() == ETDGMatchState::Playing);
 				TActorIterator<ATDGPrototypeDocument>(Match.GetWorld())->Interact(nullptr);
-				Teleport(200.0);
+				Teleport(400.0, 450.0); // Longe da rua, para a volta contar como uma chegada nova.
 				break;
 			case 15:
-				Teleport(-200.0);
+				Teleport(1000.0, 60.0);
 				break;
 			case 20:
-				Test.TestTrue(TEXT("Com ele, acaba"), Match.GetState() == ETDGMatchState::Won);
+				Test.TestTrue(TEXT("Com ele, junto à parede do corredor, a partida continua"), Match.GetState() == ETDGMatchState::Playing);
+				Teleport(400.0, 450.0);
+				break;
+			case 25:
+				Teleport(300.0, 60.0);
+				break;
+			case 30:
+				Test.TestTrue(TEXT("e junto à porta da rua fechada também"), Match.GetState() == ETDGMatchState::Playing);
+				Teleport(300.0, -200.0);
+				break;
+			case 35:
+				Test.TestTrue(TEXT("Na rua, acaba"), Match.GetState() == ETDGMatchState::Won);
 				return true;
 			}
 			return false;

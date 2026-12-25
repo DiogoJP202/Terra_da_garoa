@@ -151,10 +151,12 @@ void ATDGPrototypeMatch::HandleJudged(const FTDGNoise& Noise, const FTDGSoundSum
 	RecentNoises.SetNum(FMath::Min(RecentNoises.Num(), MaxRecentNoises));
 }
 
-void ATDGPrototypeMatch::HandleExit(UPrimitiveComponent*, AActor* Other, UPrimitiveComponent*, int32, bool, const FHitResult&)
+void ATDGPrototypeMatch::HandleExit(UPrimitiveComponent*, AActor* Other, UPrimitiveComponent* Touching, int32, bool, const FHitResult&)
 {
 	const APawn* Someone = Cast<APawn>(Other);
-	if (HasDocument() && Someone && Someone->IsPlayerControlled())
+
+	// Só o corpo conta. A esfera de interação alcança a rua de dentro do prédio, através da parede.
+	if (HasDocument() && Someone && Someone->IsPlayerControlled() && Touching == Someone->GetRootComponent())
 	{
 		Finish(ETDGMatchState::Won);
 	}
