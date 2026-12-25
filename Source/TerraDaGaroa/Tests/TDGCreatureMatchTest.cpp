@@ -25,6 +25,8 @@ namespace TDGCreatureMatchTest
 		/** Porta a abrir daqui, se estiver fechada. */
 		const TCHAR* Door = nullptr;
 		bool bDocument = false;
+		/** Em vez de abrir, fecha. */
+		bool bShut = false;
 	};
 
 	/** O caminho mais curto da rua ao documento, e de volta. */
@@ -47,6 +49,12 @@ namespace TDGCreatureMatchTest
 		{ FVector2D(300, 100), TEXT("Porta_Rua") },
 		{ FVector2D(300, -200) },
 	};
+
+	/** Paradas opcionais, com o lugar delas no caminho: fechar a porta da rua ao entrar e abrir a janela do corredor. */
+	const FStop ShutStop = { FVector2D(300, 130), TEXT("Porta_Rua"), false, true };
+	constexpr int32 ShutIndex = 2;
+	const FStop WindowStop = { FVector2D(1290, 100), TEXT("Janela_Corredor") };
+	constexpr int32 WindowIndex = 5;
 
 	/**
 	 * Decide como andar só pelo que se ouve dela, como na brincadeira de estátua: para quando ela
@@ -111,6 +119,7 @@ namespace TDGCreatureMatchTest
 	/** Vai e volta pelo caminho mais curto, sem se esconder. Sempre no mesmo passo, ou escolhendo o passo pelo que ouve. */
 	struct FVisitor
 	{
+		TArray<FStop> Way = ShortestWay;
 		FTDGKeyboardPlayer Hands;
 		ETDGGait Gait = ETDGGait::Walk;
 		bool bCareful = false;
@@ -121,7 +130,7 @@ namespace TDGCreatureMatchTest
 		void Play(UWorld& World, ATDGPlayerController& Player)
 		{
 			Hands.Tick(World.GetDeltaSeconds());
-			if (!ShortestWay.IsValidIndex(Stop))
+			if (!Way.IsValidIndex(Stop))
 			{
 				Hands.HoldOnly(Player, {});
 				return;
@@ -137,7 +146,7 @@ namespace TDGCreatureMatchTest
 				}
 				Gait = *Chosen;
 			}
-			const FStop& Point = ShortestWay[Stop];
+			const FStop& Point = Way[Stop];
 			if (!bAtStop && !Hands.WalkTo(Player, Point.Location, Gait))
 			{
 				return;
@@ -152,7 +161,7 @@ namespace TDGCreatureMatchTest
 					Hands.HoldOnly(Player, {});
 					return; // Espera a folha parar.
 				}
-				Target = Door->GetPortal()->IsOpen() ? nullptr : TDGFindOpening(World, Point.Door);
+				Target = Door->GetPortal()->IsOpen() == Point.bShut ? TDGFindOpening(World, Point.Door) : nullptr;
 			}
 			else if (Point.bDocument && !TActorIterator<ATDGPrototypeDocument>(&World)->IsTaken())
 			{
@@ -503,7 +512,8 @@ namespace TDGCreatureMatchTest
 	/**
 	 * Quantas partidas cada jeito de andar ganha. Não é um teste: serve para ajustar a
 	 * dificuldade, e por isso fica fora da suíte. Uso: -TDGGait=0|1|2|3 -TDGFrom=1 -TDGCount=10,
-	 * e -TDGRain para chover. O jeito 3 escolhe o passo pelo que ouve dela.
+	 * -TDGRain para chover, -TDGShut para ele fechar a porta da rua ao entrar e -TDGWindow para ele
+	 * abrir a janela do corredor no caminho. O jeito 3 escolhe o passo pelo que ouve dela.
 	 */
 	struct FWinRateSeries : public FTDGMatchSeries
 	{
@@ -525,6 +535,14 @@ namespace TDGCreatureMatchTest
 		void Prepare()
 		{
 			Visitor = FVisitor();
+			if (FParse::Param(FCommandLine::Get(), TEXT("TDGWindow")))
+			{
+				Visitor.Way.Insert(WindowStop, WindowIndex);
+			}
+			if (FParse::Param(FCommandLine::Get(), TEXT("TDGShut")))
+			{
+				Visitor.Way.Insert(ShutStop, ShutIndex);
+			}
 			Visitor.bCareful = GaitIndex == 3;
 			Visitor.Gait = Visitor.bCareful ? ETDGGait::Walk : static_cast<ETDGGait>(GaitIndex);
 		}
