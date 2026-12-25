@@ -7,8 +7,8 @@
 #include "Prototype/TDGPrototypeRoomPhone.h"
 #include "Prototype/TDGPrototypeVisitor.h"
 #include "Sound/TDGEarComponent.h"
-#include "Tests/TDGCreatureStage.h"
 #include "Tests/TDGTestBuilding.h"
+#include "Tests/TDGVisitor.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -275,10 +275,7 @@ namespace TDGPhoneTest
 			{
 				Stage.CloseDoors();
 				Stage.Respawn(Starts[Turn].Place, Turn + 1);
-				for (TActorIterator<ATDGPrototypeRoomPhone> It(Stage.World); It; ++It)
-				{
-					Phone = It->GetExtension() == Starts[Turn].Extension ? *It : Phone;
-				}
+				Phone = TDGFindRoomPhone(*Stage.World, Starts[Turn].Extension);
 				RangAt = Elapsed + 0.5f;
 				AnsweredAt = 0.f;
 				Rings = 0;

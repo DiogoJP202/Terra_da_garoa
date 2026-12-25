@@ -9,191 +9,23 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Prototype/TDGMatchRecorder.h"
-#include "Prototype/TDGPrototypeDocument.h"
 #include "Sound/TDGSoundSubsystem.h"
 #include "Tests/TDGCreatureSeries.h"
-#include "Tests/TDGKeyboardPlayer.h"
+#include "Tests/TDGVisitor.h"
 #include "Weather/TDGWeatherActor.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
 namespace TDGCreatureMatchTest
 {
-	struct FStop
-	{
-		FVector2D Location;
-		/** Porta a abrir daqui, se estiver fechada. */
-		const TCHAR* Door = nullptr;
-		bool bDocument = false;
-	};
-
-	/** O caminho mais curto da rua ao documento, e de volta. */
-	const TArray<FStop> ShortestWay = {
-		{ FVector2D(300, -90), TEXT("Porta_Rua") },
-		{ FVector2D(300, 100) },
-		{ FVector2D(330, 250) },
-		{ FVector2D(500, 200) },
-		{ FVector2D(760, 180) },
-		{ FVector2D(1100, 170), TEXT("Porta_Escritorio") },
-		{ FVector2D(1100, 400) },
-		{ FVector2D(1340, 400) },
-		{ FVector2D(1400, 660), nullptr, true },
-		{ FVector2D(1340, 400) },
-		{ FVector2D(1100, 400), TEXT("Porta_Escritorio") },
-		{ FVector2D(1100, 170) },
-		{ FVector2D(760, 180) },
-		{ FVector2D(500, 200) },
-		{ FVector2D(330, 250) },
-		{ FVector2D(300, 100), TEXT("Porta_Rua") },
-		{ FVector2D(300, -200) },
-	};
-
 	/** Parada opcional, com o lugar dela no caminho: abrir a janela do corredor. */
-	const FStop WindowStop = { FVector2D(1290, 100), TEXT("Janela_Corredor") };
+	const FTDGVisitorStop WindowStop = { FVector2D(1290, 100), TEXT("Janela_Corredor") };
 	constexpr int32 WindowIndex = 5;
-
-	/**
-	 * Decide como andar só pelo que se ouve dela, como na brincadeira de estátua: para quando ela
-	 * para, pisa leve quando ela está perto e corre quando ela grita. Não olha onde ela está.
-	 */
-	struct FCarefulEar
-	{
-		struct FHeard
-		{
-			float Margin = 0.f;
-			double Time = -100.0;
-		};
-		TSharedRef<FHeard> Step = MakeShared<FHeard>();
-		TSharedRef<FHeard> Alert = MakeShared<FHeard>();
-		TWeakObjectPtr<UTDGSoundSubsystem> Sound;
-
-		void ListenTo(UWorld& World, const APawn& Body)
-		{
-			UTDGSoundSubsystem* Now = World.GetSubsystem<UTDGSoundSubsystem>();
-			if (Sound == Now)
-			{
-				return;
-			}
-			Sound = Now;
-			*Step = FHeard();
-			*Alert = FHeard();
-			Now->OnNoise.AddWeakLambda(&Body, [Now, &Body, Step = Step, Alert = Alert](const FTDGNoise& Noise)
-			{
-				const float Margin = Now->Measure(Noise, Body.GetActorLocation(), 1.f).GetMargin();
-				if (Margin > 0.f && Noise.Kind == ETDGNoiseKind::EnemyStep)
-				{
-					*Step = { Margin, Now->GetWorld()->GetTimeSeconds() };
-				}
-				else if (Margin > 0.f && (Noise.Kind == ETDGNoiseKind::EnemyAlert || Noise.Kind == ETDGNoiseKind::EnemyWarning))
-				{
-					*Alert = { Margin, Now->GetWorld()->GetTimeSeconds() };
-				}
-			});
-		}
-
-		/** Vazio é ficar parado. */
-		TOptional<ETDGGait> ChooseGait() const
-		{
-			const double Now = Sound->GetWorld()->GetTimeSeconds();
-			if (Now - Alert->Time < 1.5)
-			{
-				return ETDGGait::Run;
-			}
-			const double Silence = Now - Step->Time;
-			if (Silence > 4.0)
-			{
-				return ETDGGait::Walk; // Não se ouve um passo dela há tempo: está longe.
-			}
-			if (Silence > 0.8 && Step->Margin > 1.f)
-			{
-				return {}; // Os passos pararam. Ela está escutando.
-			}
-			return Step->Margin > 3.f ? ETDGGait::Soft : ETDGGait::Walk;
-		}
-	};
-
-	/** Vai e volta pelo caminho mais curto, sem se esconder. Sempre no mesmo passo, ou escolhendo o passo pelo que ouve. */
-	struct FVisitor
-	{
-		TArray<FStop> Way = ShortestWay;
-		FTDGKeyboardPlayer Hands;
-		ETDGGait Gait = ETDGGait::Walk;
-		bool bCareful = false;
-		FCarefulEar Ear;
-		int32 Stop = 0;
-		bool bAtStop = false;
-
-		void Play(UWorld& World, ATDGPlayerController& Player)
-		{
-			Hands.Tick(World.GetDeltaSeconds());
-			if (!Way.IsValidIndex(Stop))
-			{
-				Hands.HoldOnly(Player, {});
-				return;
-			}
-			if (bCareful)
-			{
-				Ear.ListenTo(World, *Player.GetPawn());
-				const TOptional<ETDGGait> Chosen = Ear.ChooseGait();
-				if (!Chosen)
-				{
-					Hands.HoldOnly(Player, {});
-					return;
-				}
-				Gait = *Chosen;
-			}
-			if (!bAtStop && IsShutOut(World, *Player.GetPawn()))
-			{
-				--Stop;
-			}
-			const FStop& Point = Way[Stop];
-			if (!bAtStop && !Hands.WalkTo(Player, Point.Location, Gait))
-			{
-				return;
-			}
-			bAtStop = true;
-
-			AActor* Target = nullptr;
-			if (ATDGPrototypeOpening* Door = Point.Door ? TDGFindOpening(World, Point.Door) : nullptr)
-			{
-				if (Door->IsActorTickEnabled())
-				{
-					Hands.HoldOnly(Player, {});
-					return; // Espera a folha parar.
-				}
-				Target = Door->GetPortal()->IsOpen() ? nullptr : Door;
-			}
-			else if (Point.bDocument && !TActorIterator<ATDGPrototypeDocument>(&World)->IsTaken())
-			{
-				Target = *TActorIterator<ATDGPrototypeDocument>(&World);
-			}
-			if (Target)
-			{
-				Hands.Use(Player, *Target, Gait);
-				return;
-			}
-			++Stop;
-			bAtStop = false;
-		}
-
-		/** Ele abriu uma porta com mola e demorou: ela se fechou, e ele ainda está do mesmo lado. */
-		bool IsShutOut(const UWorld& World, const APawn& Body) const
-		{
-			const TCHAR* Door = Stop > 0 ? Way[Stop - 1].Door : nullptr;
-			const UTDGPortalComponent* Portal = Door ? TDGFindOpening(World, Door)->GetPortal() : nullptr;
-			if (!Portal || Portal->IsOpen())
-			{
-				return false;
-			}
-			const FVector2D Doorway(Portal->GetComponentLocation());
-			return ((FVector2D(Body.GetActorLocation()) - Doorway) | (Way[Stop - 1].Location - Doorway)) > 0.0;
-		}
-	};
 
 	/** Dá para ganhar jogando de verdade, com ela solta. */
 	struct FWinSeries : public FTDGMatchSeries
 	{
-		FVisitor Visitor;
+		FTDGVisitor Visitor;
 		int32 Caught = 0;
 
 		FWinSeries() { Seeds = { 1, 2, 3, 4, 5, 6 }; }
@@ -382,7 +214,7 @@ namespace TDGCreatureMatchTest
 	/** T30: a mesma semente e os mesmos toques dão a mesma partida, ruído por ruído. */
 	struct FSameSeedSeries : public FTDGMatchSeries
 	{
-		FVisitor Visitor;
+		FTDGVisitor Visitor;
 		TArray<FString> First;
 		bool bNoise = false;
 
@@ -409,7 +241,7 @@ namespace TDGCreatureMatchTest
 				return false;
 			}
 			Visitor.Hands.HoldOnly(Player, {});
-			Visitor = FVisitor();
+			Visitor = FTDGVisitor();
 			bNoise = false;
 			const TArray<FString>& Record = Match.GetRecorder().GetEvents();
 			if (Current == 0)
@@ -434,7 +266,7 @@ namespace TDGCreatureMatchTest
 	/** Duas partidas em imagens, com o painel aberto. Não confere nada sozinho: use com -TDGShots. */
 	struct FScreensSeries : public FTDGMatchSeries
 	{
-		FVisitor Visitor;
+		FTDGVisitor Visitor;
 		int32 Shot = 0;
 
 		FScreensSeries() { Seeds = { 1, 3 }; }
@@ -459,7 +291,7 @@ namespace TDGCreatureMatchTest
 			{
 				return false;
 			}
-			Visitor = FVisitor();
+			Visitor = FTDGVisitor();
 			Shot = 0;
 			return true;
 		}
@@ -553,10 +385,13 @@ namespace TDGCreatureMatchTest
 	 * dificuldade, e por isso fica fora da suíte. Uso: -TDGGait=0|1|2|3 -TDGFrom=1 -TDGCount=10,
 	 * -TDGRain para chover, -TDGWindow para ele abrir a janela do corredor no caminho e -TDGSpring=0
 	 * para tirar a mola da porta da rua. O jeito 3 escolhe o passo pelo que ouve dela.
+	 *
+	 * Com -TDGPhoneMap, no mapa do telefone. Lá, -TDGCall=2131 liga para esse ramal antes de entrar,
+	 * -TDGNote busca o bilhete antes de ligar e -TDGWaits espera no fone até ela atender.
 	 */
 	struct FWinRateSeries : public FTDGMatchSeries
 	{
-		FVisitor Visitor;
+		FTDGVisitor Visitor;
 		int32 GaitIndex = 1;
 		int32 Won = 0;
 		int32 Lost = 0;
@@ -564,22 +399,36 @@ namespace TDGCreatureMatchTest
 		int32 Unfinished = 0;
 		float Seconds = 0.f;
 		float SpringSeconds = -1.f;
+		FString Extension;
 
 		FWinRateSeries()
 		{
 			FParse::Value(FCommandLine::Get(), TEXT("TDGGait="), GaitIndex);
 			FParse::Value(FCommandLine::Get(), TEXT("TDGSpring="), SpringSeconds);
 			bRaining = FParse::Param(FCommandLine::Get(), TEXT("TDGRain"));
+			FParse::Value(FCommandLine::Get(), TEXT("TDGCall="), Extension);
+			if (FParse::Param(FCommandLine::Get(), TEXT("TDGPhoneMap")))
+			{
+				Package = TDGPhoneMapPackage;
+			}
 			ReadSeeds();
 			Prepare();
 		}
 
 		void Prepare()
 		{
-			Visitor = FVisitor();
+			Visitor = FTDGVisitor();
 			if (FParse::Param(FCommandLine::Get(), TEXT("TDGWindow")))
 			{
 				Visitor.Way.Insert(WindowStop, WindowIndex);
+			}
+			if (!Extension.IsEmpty())
+			{
+				Visitor.Way.Insert(TDGCallTrip(*Extension, FParse::Param(FCommandLine::Get(), TEXT("TDGWaits"))), 0);
+			}
+			if (FParse::Param(FCommandLine::Get(), TEXT("TDGNote")))
+			{
+				Visitor.Way.Insert(TDGNoteTrip, 0);
 			}
 			Visitor.bCareful = GaitIndex == 3;
 			Visitor.Gait = Visitor.bCareful ? ETDGGait::Walk : static_cast<ETDGGait>(GaitIndex);

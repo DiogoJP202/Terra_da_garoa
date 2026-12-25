@@ -3,17 +3,22 @@
 #include "Misc/AutomationTest.h"
 #include "Prototype/TDGCreatureText.h"
 #include "Tests/TDGCreatureSeries.h"
+#include "Tests/TDGVisitor.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
 namespace TDGCreatureLongRunTest
 {
-	/** T27: minutos de ruídos e portas ao acaso. Ela não pode ficar parada sem motivo. */
+	/** T27: minutos de ruídos e portas ao acaso, e de ligações, se o mapa tiver telefones. Ela não pode ficar parada sem motivo. */
 	struct FNeverStuckScene : public FTDGCreatureScene
 	{
 		FRandomStream Random;
 		float NextNoise = 0.f;
 		float NextDoor = 0.f;
+		float NextCall = 0.f;
+		TArray<ATDGPrototypeRoomPhone*> Phones;
+		int32 Calls = 0;
+		int32 Answered = 0;
 		float StillSince = 0.f;
 		FVector StillAt = FVector::ZeroVector;
 		float LongestStill = 0.f;
@@ -28,6 +33,11 @@ namespace TDGCreatureLongRunTest
 			Stage.MovePlayer(FVector2D(100, -500)); // Na rua, longe das portas.
 			Stage.Respawn(FVector2D(350, 800), Random.GetInitialSeed());
 			Stage.Mind->OnGaveUp.AddLambda([this](const UTDGPortalComponent*) { ++GaveUp; });
+			for (TActorIterator<ATDGPrototypeRoomPhone> It(Stage.World); It; ++It)
+			{
+				Phones.Add(*It);
+				It->OnChanged.AddLambda([this](ETDGRoomPhoneState State) { Answered += State == ETDGRoomPhoneState::OffHook ? 1 : 0; });
+			}
 		}
 
 		virtual bool Tick(FAutomationTestBase& Test) override
@@ -52,6 +62,20 @@ namespace TDGCreatureLongRunTest
 					Opening->Interact(nullptr);
 				}
 			}
+			if (Elapsed > NextCall && !Phones.IsEmpty())
+			{
+				// Um telefone toca, ou alguém põe o fone caído de volta no gancho.
+				NextCall = Elapsed + Random.FRandRange(15.f, 40.f);
+				ATDGPrototypeRoomPhone* Phone = Phones[Random.RandHelper(Phones.Num())];
+				if (Phone->CanInteract())
+				{
+					Phone->Interact(nullptr);
+				}
+				else
+				{
+					Calls += Phone->StartRinging() ? 1 : 0;
+				}
+			}
 
 			const FVector Location = Stage.Creature->GetActorLocation();
 			Visited.Add(Stage.GetRoom(Location));
@@ -74,7 +98,7 @@ namespace TDGCreatureLongRunTest
 			}
 			Test.TestEqual(TEXT("T27: não desistiu de nenhum caminho livre"), GaveUp, 0);
 			Test.TestEqual(TEXT("T27: passou pelos quatro cômodos"), Visited.Num(), 4);
-			Test.AddInfo(FString::Printf(TEXT("RONDA semente=%d segundos=%.0f maior_parada=%.1f desistiu=%d"), Random.GetInitialSeed(), Elapsed, LongestStill, GaveUp));
+			Test.AddInfo(FString::Printf(TEXT("RONDA semente=%d segundos=%.0f maior_parada=%.1f desistiu=%d ligacoes=%d atendidas=%d"), Random.GetInitialSeed(), Elapsed, LongestStill, GaveUp, Calls, Answered));
 			return true;
 		}
 	};
@@ -114,6 +138,54 @@ namespace TDGCreatureLongRunTest
 			return true;
 		}
 	};
+
+	/**
+	 * T19: depois de seis minutos disso, com fones caídos e portas de qualquer jeito, quem joga ainda
+	 * resolve o puzzle por teclas, do bilhete à saída. Ela some no fim, porque ser pego é outro assunto.
+	 */
+	struct FStillSolvableSeries : public FLongRunSeries
+	{
+		FTDGVisitor Visitor;
+		bool bSolving = false;
+		float SolvingSince = 0.f;
+		bool bRang = false;
+
+		FStillSolvableSeries() { Package = TDGPhoneMapPackage; }
+
+		virtual bool Tick(FAutomationTestBase& Test, ATDGPrototypeMatch& Match, ATDGPlayerController& Player) override
+		{
+			UWorld& World = *Match.GetWorld();
+			if (!bSolving)
+			{
+				bSolving = FLongRunSeries::Tick(Test, Match, Player);
+				if (bSolving)
+				{
+					TActorIterator<ATDGEnemy>(&World)->Destroy();
+					Player.GetPawn()->SetActorLocation(FVector(300, -300, 90), false, nullptr, ETeleportType::TeleportPhysics);
+					Visitor = FTDGVisitor();
+					Visitor.Way = TDGNoteTrip;
+					Visitor.Way.Append(TDGServiceTrip);
+					Visitor.Way.Append(TDGCallTrip(TEXT("2131"), false));
+					Visitor.Way.Append(TDGShortestWay);
+					SolvingSince = Match.GetSeconds();
+					bRang = false;
+				}
+				return false;
+			}
+			Visitor.Play(World, Player);
+			bRang |= TDGFindRoomPhone(World, TEXT("2131"))->GetState() == ETDGRoomPhoneState::Ringing;
+			if (Match.GetState() == ETDGMatchState::Playing && Match.GetSeconds() - SolvingSince < 150.f)
+			{
+				return false;
+			}
+			const bool bSolved = bRang && Match.GetState() == ETDGMatchState::Won;
+			Test.TestTrue(FString::Printf(TEXT("T19, semente %d: o puzzle ainda se resolve (parada %d de %d)"), Seeds[Current], Visitor.Stop, Visitor.Way.Num()), bSolved);
+			Test.AddInfo(FString::Printf(TEXT("PUZZLE semente=%d resolvido=%d segundos=%.0f"), Seeds[Current], bSolved ? 1 : 0, Match.GetSeconds() - SolvingSince));
+			Visitor.Hands.HoldOnly(Player, {});
+			bSolving = false;
+			return true;
+		}
+	};
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGCreatureNeverStuckTest, "TerraDaGaroa.Creature.NeverStuck", TDGTestFlags)
@@ -125,5 +197,6 @@ bool FTDGCreatureNeverStuckTest::RunTest(const FString& Parameters)
 }
 
 TDG_MATCH_SERIES(FTDGCreatureLongRunTest, "TDGLong.Creature.NeverStuck", TDGCreatureLongRunTest::FLongRunSeries)
+TDG_MATCH_SERIES(FTDGPhoneLongRunTest, "TDGLong.Phone.StillSolvable", TDGCreatureLongRunTest::FStillSolvableSeries)
 
 #endif // WITH_DEV_AUTOMATION_TESTS

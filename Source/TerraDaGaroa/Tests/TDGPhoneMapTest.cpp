@@ -6,7 +6,7 @@
 #include "Prototype/TDGPrototypePayphone.h"
 #include "Prototype/TDGPrototypeRoomPhone.h"
 #include "Tests/TDGCreatureSeries.h"
-#include "Tests/TDGKeyboardPlayer.h"
+#include "Tests/TDGVisitor.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -17,18 +17,6 @@ namespace TDGPhoneMapTest
 	{
 		TActorIterator<TActor> It(World);
 		return It ? *It : nullptr;
-	}
-
-	ATDGPrototypeRoomPhone* FindPhone(const UWorld* World, const TCHAR* Extension)
-	{
-		for (TActorIterator<ATDGPrototypeRoomPhone> It(World); It; ++It)
-		{
-			if (It->GetExtension() == Extension)
-			{
-				return *It;
-			}
-		}
-		return nullptr;
 	}
 
 	/** O que o bilhete promete é o que o orelhão alcança. */
@@ -153,7 +141,7 @@ namespace TDGPhoneMapTest
 			Steps.Add([this, &Test]()
 			{
 				Test.TestTrue(FString::Printf(TEXT("A mão leva perto de 3 s para discar 2131 (%.1f s)"), DialSeconds), DialSeconds > 2.f && DialSeconds < 4.5f);
-				Test.TestTrue(TEXT("e o telefone do serviço toca"), FindPhone(Stage.World, TEXT("2131"))->GetState() == ETDGRoomPhoneState::Ringing);
+				Test.TestTrue(TEXT("e o telefone do serviço toca"), TDGFindRoomPhone(*Stage.World, TEXT("2131"))->GetState() == ETDGRoomPhoneState::Ringing);
 				Send(EKeys::E, IE_Pressed);
 				return true;
 			});
@@ -195,7 +183,7 @@ namespace TDGPhoneMapTest
 					return false;
 				}
 				Test.TestTrue(TEXT("O teclado numérico também disca, e a ligação anterior cai"),
-					FindPhone(Stage.World, TEXT("2114"))->GetState() == ETDGRoomPhoneState::Ringing && FindPhone(Stage.World, TEXT("2131"))->GetState() == ETDGRoomPhoneState::OnHook);
+					TDGFindRoomPhone(*Stage.World, TEXT("2114"))->GetState() == ETDGRoomPhoneState::Ringing && TDGFindRoomPhone(*Stage.World, TEXT("2131"))->GetState() == ETDGRoomPhoneState::OnHook);
 				return true;
 			});
 
@@ -329,8 +317,8 @@ namespace TDGPhoneMapTest
 			APawn* Body = Stage.Player->GetPawn();
 			ATDGPrototypePayphone* Payphone = FindActor<ATDGPrototypePayphone>(Stage.World);
 			ATDGPrototypeNote* Note = FindActor<ATDGPrototypeNote>(Stage.World);
-			ATDGPrototypeRoomPhone* Service = FindPhone(Stage.World, TEXT("2131"));
-			ATDGPrototypeRoomPhone* Reception = FindPhone(Stage.World, TEXT("2114"));
+			ATDGPrototypeRoomPhone* Service = TDGFindRoomPhone(*Stage.World, TEXT("2131"));
+			ATDGPrototypeRoomPhone* Reception = TDGFindRoomPhone(*Stage.World, TEXT("2114"));
 			Stage.Mind->Destroy(); // Vira uma estátua. Solta, ela pegaria quem posa ao lado.
 
 			const auto Dial = [Payphone]()
