@@ -317,6 +317,6 @@ O limite da [D-006](#d-006-renderer-forward-sem-lumen) é 8 ms. O quadro inteiro
 - **Problema:** o M2 só começaria depois do teste com cinco pessoas, que ainda não aconteceu. E a proposta punha o telefone na recepção, a única entrada do prédio.
 - **Alternativas:** esperar o teste; fazer o M2 inteiro, com o risco de jogar fora a chuva que acaba e o sapato molhado; um número que o personagem lembra sozinho, mais simples, em que nada é digitado.
 - **Decisão:** só o telefone avança. Há um aparelho na sala de serviço, que ajuda, e outro na recepção, que atrapalha. O jogador lê os dois ramais em um bilhete e disca os números no orelhão, em um telefone de disco, com a mão do personagem na tela.
-- **Justificativa:** a criatura segue o toque com ou sem chuva, então o telefone vale qualquer que seja o resultado do teste. Digitar faz da investigação um conhecimento de quem joga: quem perde e recomeça já sabe o ramal. As partidas que levaram à sala de serviço estão em [AI/PROTOTYPE](AI/PROTOTYPE.md#onde-pôr-o-telefone).
+- **Justificativa:** a criatura segue o toque com ou sem chuva, então o telefone vale qualquer que seja o resultado do teste. Digitar faz da investigação um conhecimento de quem joga: quem perde e recomeça já sabe o ramal. As partidas que levaram à sala de serviço, e as que conferiram a previsão com o telefone pronto, estão em [AI/PROTOTYPE](AI/PROTOTYPE.md#onde-pôr-o-telefone).
 - **Consequências:** o mapa do M1 não muda, e o telefone ganha um mapa próprio. O disco sugere uma época, que a história ainda não definiu: é pergunta para o Luiz.
-- **Estado:** provisória. Falta jogar.
+- **Estado:** implementada em 25/12/2026, provisória até a partida do desenvolvedor.

@@ -123,20 +123,25 @@ Cinco pessoas mostram problemas grandes de compreensão. Não provam preferênci
 
 ### Onde pôr o telefone
 
-A proposta original punha o único telefone na recepção. Antes de programar, medi com um telefone falso, em uma cópia descartável, com o robô e as mesmas sementes em todos os casos. A margem é o intervalo de 95%.
+A proposta original punha o único telefone na recepção. Antes de programar, previ o resultado com um telefone falso, em uma cópia descartável. Depois, repeti com o telefone pronto. O robô, as sementes e os climas são os mesmos em todos os casos, e a margem é o intervalo de 95%.
 
-| O que o robô faz | Partidas | Vitórias | Margem |
+| O que o robô faz | Previsto | Medido | Margem do medido |
 |---|---|---|---|
-| Não liga | 160 | 42% | 35 a 50 |
-| Liga para a recepção, só no seco | 80 | 38% | 28 a 48 |
-| Busca o bilhete na recepção, volta e liga para o serviço | 160 | 62% | 55 a 70 |
-| Já sabe o ramal e liga para o serviço | 160 | 82% | 75 a 87 |
+| Não liga | 42% | 42%, 67 de 160 | 35 a 50 |
+| Liga para a recepção, só no seco | 38% | 28%, 22 de 80 | 19 a 38 |
+| Busca o bilhete, liga para o serviço e entra logo | 62% | 79%, 127 de 160 | 72 a 85 |
+| O mesmo, mas espera no fone até ela atender | – | 77%, 123 de 160 | 70 a 83 |
+| Já sabe o ramal, liga para o serviço e entra logo | 82% | 68%, 109 de 160 | 61 a 75 |
+| O mesmo, mas espera no fone até ela atender | – | 74%, 118 de 160 | 66 a 80 |
 
-- **Na recepção, ligar não ajuda.** É a única entrada, e o toque traz a criatura para onde o jogador precisa passar. Esse ramal vira a resposta errada do puzzle.
-- **Ela derruba o fone ao chegar.** Se o aparelho tocasse até o fim, o robô venceria 98%.
-- **O perigo fica na volta.** No seco, ligando para o serviço, 14 das 16 derrotas foram depois de pegar o documento.
+- **O ramal da recepção atrapalha.** É a única entrada, e o toque traz a criatura para onde o jogador precisa passar: 48 das 58 derrotas foram antes de pegar o documento. É a resposta errada do puzzle.
+- **O do serviço ajuda mais que o previsto** para quem busca o bilhete antes.
+- **Já saber o número poupa a ida ao balcão, mas não aumenta as vitórias.** A previsão dizia o contrário.
+- **Quem liga e entra logo pode cruzar com ela.** No seco, em 50 de 80 ligações feitas no começo da partida ela estava fora do serviço, e em 37 passou pela recepção para atender. Entrando logo, 18 partidas acabaram antes do documento. Esperando no fone até ela atender, foram 4.
+- **Ela derruba o fone ao chegar.** Na previsão, se o aparelho tocasse até o fim, o robô venceria 98%.
+- **Depois de atender, ela fica cerca de 15 s na sala.** Os passos na calçada, perto do orelhão, chegam a ela pelo fone e a seguram um pouco mais.
 
-O robô nunca se esconde, e o tempo do disco não entrou nessa conta.
+O robô nunca se esconde. Os números servem para comparar um caso com outro, e não para dizer o quanto o jogo é difícil para uma pessoa.
 
 ### O que fica para depois
 

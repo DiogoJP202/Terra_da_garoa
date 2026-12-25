@@ -10,6 +10,7 @@
 #include "Misc/Parse.h"
 #include "Prototype/TDGMatchRecorder.h"
 #include "Sound/TDGSoundSubsystem.h"
+#include "TerraDaGaroa.h"
 #include "Tests/TDGCreatureSeries.h"
 #include "Tests/TDGVisitor.h"
 #include "Weather/TDGWeatherActor.h"
@@ -25,6 +26,7 @@ namespace TDGCreatureMatchTest
 	/** Dá para ganhar jogando de verdade, com ela solta. */
 	struct FWinSeries : public FTDGMatchSeries
 	{
+		TArray<FTDGVisitorStop> Way = TDGShortestWay;
 		FTDGVisitor Visitor;
 		int32 Caught = 0;
 
@@ -44,14 +46,45 @@ namespace TDGCreatureMatchTest
 				const UTDGSoundSubsystem* Sound = Match.GetWorld()->GetSubsystem<UTDGSoundSubsystem>();
 				Test.TestTrue(TEXT("e só depois de sair do prédio"), Sound->GetRoomAt(Player.GetPawn()->GetActorLocation())->IsOutdoors());
 				Test.AddInfo(FString::Printf(TEXT("Ganhou com a semente %d, em %.0f s, depois de ser pego %d vez(es)."), Seeds[Current], Match.GetSeconds(), Caught));
+				CheckVictory(Test, Match);
 				Seeds.SetNum(Current + 1); // Uma vitória basta.
 				return true;
 			}
 			++Caught;
-			Visitor.Stop = 0;
-			Visitor.bAtStop = false;
+			Visitor = FTDGVisitor();
+			Visitor.Way = Way;
 			Test.TestTrue(TEXT("Em seis partidas, quem só anda ganha pelo menos uma"), Current + 1 < Seeds.Num());
 			return true;
+		}
+
+		virtual void CheckVictory(FAutomationTestBase& Test, const ATDGPrototypeMatch& Match) {}
+	};
+
+	/** O puzzle do telefone inteiro, por teclas: ler o bilhete, ligar para o serviço, esperar ela atender e entrar. */
+	struct FPhoneWinSeries : public FWinSeries
+	{
+		FPhoneWinSeries()
+		{
+			Package = TDGPhoneMapPackage;
+			Way = TDGNoteTrip;
+			Way.Append(TDGCallTrip(TEXT("2131"), true));
+			Way.Append(TDGShortestWay);
+			Visitor.Way = Way;
+		}
+
+		virtual void CheckVictory(FAutomationTestBase& Test, const ATDGPrototypeMatch& Match) override
+		{
+			const TCHAR* Story[] = { TEXT(";bilhete;lido"), TEXT(";orelhão;linha livre"), TEXT(";orelhão;discando"), TEXT(";orelhão;chamando 2131"),
+				TEXT(";orelhão;linha aberta 2131"), TEXT(";fim;ganhou") };
+			int32 Told = 0;
+			int32 PhoneLines = 0;
+			for (const FString& Event : Match.GetRecorder().GetEvents())
+			{
+				Told += Told < UE_ARRAY_COUNT(Story) && Event.Contains(Story[Told]) ? 1 : 0;
+				PhoneLines += Event.Contains(TEXT("disco")) || Event.Contains(TEXT("estalo")) ? 1 : 0;
+			}
+			Test.TestEqual(TEXT("O registro conta a ligação na ordem em que ela aconteceu"), Told, static_cast<int32>(UE_ARRAY_COUNT(Story)));
+			Test.TestEqual(TEXT("sem uma linha por estalo do disco"), PhoneLines, 0);
 		}
 	};
 
@@ -388,6 +421,8 @@ namespace TDGCreatureMatchTest
 	 *
 	 * Com -TDGPhoneMap, no mapa do telefone. Lá, -TDGCall=2131 liga para esse ramal antes de entrar,
 	 * -TDGNote busca o bilhete antes de ligar e -TDGWaits espera no fone até ela atender.
+	 *
+	 * -TDGEvents escreve no log tudo o que aconteceu em cada partida.
 	 */
 	struct FWinRateSeries : public FTDGMatchSeries
 	{
@@ -400,6 +435,32 @@ namespace TDGCreatureMatchTest
 		float Seconds = 0.f;
 		float SpringSeconds = -1.f;
 		FString Extension;
+
+		/** Segundos de partida em que cada coisa aconteceu, ou -1. */
+		struct FCallTimes
+		{
+			float Rang = -1.f;
+			float Answered = -1.f;
+			float Left = -1.f;
+			float Document = -1.f;
+
+			void Watch(const ATDGPrototypeMatch& Match, const FString& Extension)
+			{
+				const UWorld& World = *Match.GetWorld();
+				const ATDGPrototypeRoomPhone& Phone = *TDGFindRoomPhone(World, Extension);
+				const ETDGRoomPhoneState State = Phone.GetState();
+				const auto Mark = [Now = Match.GetSeconds()](float& Time, bool bHappened) { Time = Time < 0.f && bHappened ? Now : Time; };
+				Mark(Rang, State == ETDGRoomPhoneState::Ringing);
+				Mark(Answered, Rang >= 0.f && State == ETDGRoomPhoneState::OffHook);
+				Mark(Document, Match.HasDocument());
+				if (Answered >= 0.f && Match.GetMind())
+				{
+					const UTDGSoundSubsystem* Sound = World.GetSubsystem<UTDGSoundSubsystem>();
+					Mark(Left, Sound->GetRoomAt(Match.GetMind()->GetPawn()->GetActorLocation()) != Sound->GetRoomAt(Phone.GetActorLocation()));
+				}
+			}
+		};
+		FCallTimes Times;
 
 		FWinRateSeries()
 		{
@@ -446,6 +507,10 @@ namespace TDGCreatureMatchTest
 				{
 					TDGFindOpening(*Match.GetWorld(), TEXT("Porta_Rua"))->SetSpring(SpringSeconds);
 				}
+				if (!Extension.IsEmpty())
+				{
+					Times.Watch(Match, Extension);
+				}
 				Visitor.Play(*Match.GetWorld(), Player);
 				return false;
 			}
@@ -460,6 +525,18 @@ namespace TDGCreatureMatchTest
 			Seconds += bWon ? Match.GetSeconds() : 0.f;
 			Test.AddInfo(FString::Printf(TEXT("PARTIDA semente=%d jeito=%d fim=%s tempo=%.0f ponto=%d"), Seeds[Current], GaitIndex,
 				bWon ? TEXT("ganhou") : bLost ? TEXT("pego") : TEXT("tempo"), Match.GetSeconds(), Stop));
+			if (FParse::Param(FCommandLine::Get(), TEXT("TDGEvents")))
+			{
+				for (const FString& Event : Match.GetRecorder().GetEvents())
+				{
+					UE_LOG(LogTDG, Display, TEXT("ACONTECEU semente=%d %s"), Seeds[Current], *Event);
+				}
+			}
+			if (!Extension.IsEmpty())
+			{
+				Test.AddInfo(FString::Printf(TEXT("LIGACAO semente=%d tocou=%.1f atendeu=%.1f saiu=%.1f documento=%.1f"), Seeds[Current], Times.Rang, Times.Answered, Times.Left, Times.Document));
+				Times = FCallTimes();
+			}
 			return true;
 		}
 
@@ -471,6 +548,7 @@ namespace TDGCreatureMatchTest
 }
 
 TDG_MATCH_SERIES(FTDGMatchWinTest, "TerraDaGaroa.Creature.Match.CanBeWon", TDGCreatureMatchTest::FWinSeries)
+TDG_MATCH_SERIES(FTDGMatchPhoneWinTest, "TerraDaGaroa.Phone.CanBeWon", TDGCreatureMatchTest::FPhoneWinSeries)
 TDG_MATCH_SERIES(FTDGMatchLoseTest, "TerraDaGaroa.Creature.Match.CaughtRestarts", TDGCreatureMatchTest::FLoseSeries)
 TDG_MATCH_SERIES(FTDGMatchDocumentTest, "TerraDaGaroa.Creature.Match.NeedsTheDocument", TDGCreatureMatchTest::FEmptyHandedSeries)
 TDG_MATCH_SERIES(FTDGMatchKeysTest, "TerraDaGaroa.Creature.Match.KeysWork", TDGCreatureMatchTest::FKeysSeries)

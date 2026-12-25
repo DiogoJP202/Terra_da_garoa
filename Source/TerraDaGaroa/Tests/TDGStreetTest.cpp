@@ -24,7 +24,9 @@ namespace TDGStreetTest
 		FKey Tapped;
 		bool bWalking = false;
 		bool bLeaving = false;
-		bool bSawCreature = false;
+
+		/** Os mapas por onde a tecla M passa depois da rua. */
+		TArray<FName> MapsAfter;
 	};
 }
 
@@ -51,7 +53,7 @@ bool FTDGWalkStreetCommand::Update()
 		Test->TestEqual(TEXT("As três câmeras aparecem uma vez cada, na ordem"), Walk.Cameras, TArray<FName>{ TEXT("R1"), TEXT("R2"), TEXT("R3") });
 		Test->TestEqual(TEXT("V percorre os três estilos e volta ao primeiro"), Walk.Styles,
 			TArray<FName>{ TEXT("DA_Style_PS1"), TEXT("DA_Style_Soft"), TEXT("DA_Style_Clean"), TEXT("DA_Style_PS1") });
-		Test->TestTrue(TEXT("M passa pelo mapa da criatura antes de voltar ao primeiro"), Walk.bSawCreature);
+		Test->TestEqual(TEXT("M passa pelos dois mapas da criatura antes de voltar ao primeiro"), Walk.MapsAfter, TArray<FName>{ TEXT("L_Prototype_Creature"), TEXT("L_Prototype_Phone") });
 		Test->TestEqual(TEXT("O mapa do playtest continua no estilo limpo"), GetFNameSafe(Player->GetVisualStyle()), FName(TEXT("DA_Style_Clean")));
 		return true;
 	}
@@ -64,9 +66,10 @@ bool FTDGWalkStreetCommand::Update()
 	}
 	if (Walk.bLeaving)
 	{
-		if (!Walk.bSawCreature && World->GetMapName().EndsWith(TEXT("L_Prototype_Creature")))
+		const FName Map(*UWorld::RemovePIEPrefix(World->GetMapName()));
+		if (Map != TEXT("L_Prototype_Street") && !Walk.MapsAfter.Contains(Map))
 		{
-			Walk.bSawCreature = true;
+			Walk.MapsAfter.Add(Map);
 			Walk.Tapped = EKeys::M;
 			TDGSendKey(*Player, Walk.Tapped, IE_Pressed);
 		}

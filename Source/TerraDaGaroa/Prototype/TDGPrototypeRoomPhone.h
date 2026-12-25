@@ -64,7 +64,10 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category = "TDG", meta = (ClampMin = "1"))
 	int32 Rings = 5;
 
-	/** Do começo de um toque ao começo do seguinte. No Brasil, é um segundo de toque e quatro de silêncio. */
+	/**
+	 * Do começo de um toque ao começo do seguinte. No Brasil, é um segundo de toque e quatro de
+	 * silêncio. O tom de chamada do orelhão é um som em laço de 5 s: mude os dois juntos.
+	 */
 	UPROPERTY(EditDefaultsOnly, Category = "TDG", meta = (ClampMin = "0.5", Units = "s"))
 	float RingInterval = 5.f;
 
