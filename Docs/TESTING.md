@@ -227,15 +227,15 @@ No arquivo de acontecimentos, as linhas `bilhete` e `orelhão` contam quando a p
 
 ## Medição de desempenho
 
-Cada mapa do protótipo tem um modo que percorre de três a seis câmeras fixas em 360 e em 270 linhas, com o estilo do mapa, grava um CSV e uma imagem por passo e fecha o jogo em um a dois minutos. No pacote Development:
+Cada mapa do protótipo tem um modo que percorre de três a sete câmeras fixas em 360 e em 270 linhas, com o estilo do mapa, grava um CSV e uma imagem por passo e fecha o jogo em um a três minutos. No pacote Development:
 
 ```powershell
 .\TerraDaGaroa.exe -TDGBench=nome -ResX=1920 -ResY=1080 -fullscreen
 ```
 
-Para medir outro mapa, ponha o nome dele logo depois do nome do jogo: `L_Prototype_Street` ou `L_Prototype_Creature`. Para medir outro estilo, acrescente `-TDGStyle=DA_Style_Soft`.
+Para medir outro mapa, ponha o nome dele logo depois do nome do jogo: `L_Prototype_Street`, `L_Prototype_Creature` ou `L_Prototype_Phone`. Para medir outro estilo, acrescente `-TDGStyle=DA_Style_Soft`.
 
-**No mapa da criatura,** ela passa a medição inteira caçando, atraída por passos. Para chover, acrescente `-dpcvars="TDG.Weather=1"`. O custo dela está nas colunas `Exclusive/GameThread/` do CSV: `TDGSound`, `TDGCreature`, `Pathfinding` e `CharacterMovement`.
+**Nos mapas da criatura e do telefone,** ela passa a medição inteira caçando, atraída por passos. No do telefone, a sétima câmera é a de perto do orelhão. Para chover, acrescente `-dpcvars="TDG.Weather=1"`. O custo dela está nas colunas `Exclusive/GameThread/` do CSV: `TDGSound`, `TDGCreature`, `Pathfinding` e `CharacterMovement`.
 
 Os arquivos vão para `Saved/Benchmarks/nome/`. Meça na tomada, sem outros programas pesados, e repita: duas medições que divergem mais de 10% não valem. Se divergirem, compare `GameThreadTime`: quando ele dobra junto com a GPU em uma cena parada, a causa é outro programa, não o jogo. Um vídeo no navegador também multiplica o tempo de GPU, e aí `GameThreadTime` quase não muda: meça o `L_Prototype_Camera` junto e compare com a tabela da [D-017](DECISIONS.md).
 

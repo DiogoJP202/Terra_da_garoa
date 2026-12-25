@@ -61,7 +61,7 @@ flowchart LR
 | `ATDGEnemyController` | Criatura | Lembra, escolhe o que seguir e manda o corpo andar | Saber onde o jogador está |
 | `ATDGEnemy` | Mapa | Corpo: anda, esbarra em portas, grita e sente quem está ao alcance | Decidir |
 | `ATDGWeatherActor` | Mapa, um por mapa | Liga a chuva e os trovões no sistema de som e faz o clarão | Conhecer a criatura ou o jogador |
-| `ATDGPrototypePayphone` | Mapa do telefone | Junta disco, mão, close e teclas enquanto alguém usa o orelhão | Saber em que pé está a ligação |
+| `ATDGPrototypePayphone` | Mapa do telefone | Junta disco, mão, close e teclas enquanto alguém usa o orelhão | Decidir em que pé está a ligação |
 | `UTDGPhoneCallComponent` | Orelhão | Em que pé está a ligação e que tom se ouve no fone | Conhecer disco, mão ou teclas |
 | `ATDGPrototypeRoomPhone` | Mapa do telefone | Toca, percebe que alguém chegou e cai do gancho | Saber quem ligou ou quem chegou |
 
@@ -101,7 +101,7 @@ No código, a posição do jogador está sempre a uma chamada de distância, e u
 
 A conta do som já sabe passar por portas. Uma linha aberta é mais uma passagem entre dois cômodos, só que com as pontas longe uma da outra: o som entra por um fone e sai no outro, com perda de 2 m.
 
-Com isso, nada precisou ser escrito para a criatura. Quem está no orelhão ouve a sala dela, ela ouve os passos na calçada, e a chuva da rua entra na sala pelo fone. E quem decide o que passa é a mesma conta de sempre.
+Com isso, a criatura não precisou de nenhuma regra para a linha. Só o toque entrou na lista de barulhos com que ela se acostuma. Quem está no orelhão ouve a sala dela, ela ouve os passos na calçada, e a chuva da rua entra na sala pelo fone. E quem decide o que passa é a mesma conta de sempre.
 
 ```mermaid
 flowchart LR
