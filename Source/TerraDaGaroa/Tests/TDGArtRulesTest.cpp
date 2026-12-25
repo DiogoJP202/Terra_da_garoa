@@ -5,13 +5,19 @@
 // As regras valem para os assets de origem, que só existem no editor.
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 
+#include "Animation/AnimData/IAnimationDataModel.h"
+#include "Animation/AnimSequence.h"
+#include "Animation/Skeleton.h"
+#include "AnimationRuntime.h"
 #include "AssetRegistry/IAssetRegistry.h"
 #include "Camera/TDGCameraZone.h"
 #include "Components/LocalLightComponent.h"
 #include "Engine/Level.h"
 #include "Engine/PostProcessVolume.h"
+#include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
+#include "Materials/Material.h"
 #include "Misc/AutomationTest.h"
 #include "Visual/TDGVisualStyleActor.h"
 
@@ -29,7 +35,8 @@ namespace TDGArtRules
 			{ TEXT("StaticMesh"), TEXT("SM_") }, { TEXT("SkeletalMesh"), TEXT("SK_") }, { TEXT("Texture2D"), TEXT("T_") },
 			{ TEXT("Material"), TEXT("M_") }, { TEXT("MaterialInstanceConstant"), TEXT("MI_") }, { TEXT("MaterialFunction"), TEXT("MF_") },
 			{ TEXT("MaterialParameterCollection"), TEXT("MPC_") }, { TEXT("AnimSequence"), TEXT("A_") }, { TEXT("SoundWave"), TEXT("S_") },
-			{ TEXT("Blueprint"), TEXT("BP_") }, { TEXT("World"), TEXT("L_") }, { TEXT("InputAction"), TEXT("IA_") }, { TEXT("InputMappingContext"), TEXT("IMC_") }
+			{ TEXT("Blueprint"), TEXT("BP_") }, { TEXT("World"), TEXT("L_") }, { TEXT("InputAction"), TEXT("IA_") }, { TEXT("InputMappingContext"), TEXT("IMC_") },
+			{ TEXT("Skeleton"), TEXT("SKEL_") }, { TEXT("BlendSpace1D"), TEXT("BS_") }, { TEXT("AnimBlueprint"), TEXT("ABP_") }
 		};
 		const TCHAR* const* Found = Prefixes.Find(ClassName);
 		return Found ? *Found : nullptr;
@@ -84,6 +91,110 @@ namespace TDGArtRules
 		return Mesh.GetNaniteSettings().bEnabled ? TArray<FString>{ TEXT("está com Nanite ligado") } : TArray<FString>();
 	}
 
+	/**
+	 * Um personagem com a escala ou a frente errada aparece certo parado. O defeito só se vê
+	 * quando ele recebe uma animação ou um objeto na mão, sem nenhuma mensagem.
+	 */
+	TArray<FString> CheckSkeleton(const FReferenceSkeleton& Skeleton)
+	{
+		TArray<FString> Problems;
+		const TArray<FTransform>& Pose = Skeleton.GetRefBonePose();
+		if (const FTransform* Wrong = Pose.FindByPredicate([](const FTransform& Bone) { return !Bone.GetScale3D().Equals(FVector::OneVector, 0.01); }))
+		{
+			Problems.Add(FString::Printf(TEXT("tem osso com escala %.2f: personagem se modela em centímetros"), Wrong->GetScale3D().X));
+		}
+
+		const int32 LeftThigh = Skeleton.FindBoneIndex(TEXT("thigh_l"));
+		if (LeftThigh == INDEX_NONE)
+		{
+			Problems.Add(TEXT("não tem o osso thigh_l: use os nomes do manequim da Unreal"));
+			return Problems;
+		}
+		const FVector Left = FAnimationRuntime::GetComponentSpaceTransformRefPose(Skeleton, LeftThigh).GetLocation();
+		if (Left.X <= FMath::Abs(Left.Y))
+		{
+			Problems.Add(TEXT("não está de frente para +Y, como o manequim da Unreal"));
+		}
+		return Problems;
+	}
+
+	TArray<FString> CheckSkin(const TArray<FSkeletalMaterial>& Skin)
+	{
+		TArray<FString> Problems;
+		for (const FSkeletalMaterial& Part : Skin)
+		{
+			const UMaterial* Base = Part.MaterialInterface ? Part.MaterialInterface->GetBaseMaterial() : nullptr;
+			if (!Base || Base->GetPathName() != TEXT("/Game/TDG/Materials/M_PSX.M_PSX"))
+			{
+				Problems.Add(FString::Printf(TEXT("a parte %s não usa uma instância do M_PSX"), *Part.MaterialSlotName.ToString()));
+			}
+			else if (!Base->GetUsageByFlag(MATUSAGE_SkeletalMesh))
+			{
+				Problems.Add(TEXT("usa um M_PSX que não aceita personagens, e ficaria cinza no pacote"));
+			}
+		}
+		return Problems;
+	}
+
+	/** Onde um osso está em um ponto da animação, de 0 a 1, a partir do chão entre os pés. */
+	using FFindBone = TFunctionRef<FVector(FName Bone, double At)>;
+
+	/**
+	 * O jogo é que move o corpo e que diz em que ponto do passo ele está (FTDGStepCycle). A
+	 * animação precisa andar sem sair do lugar e contar o passo do mesmo jeito, ou o pé
+	 * desliza e o ruído sai com ele no ar.
+	 */
+	TArray<FString> CheckGait(FFindBone FindBone)
+	{
+		TArray<FString> Problems;
+		for (const FName Bone : { FName("pelvis"), FName("foot_l"), FName("foot_r") })
+		{
+			if (FVector::Dist(FindBone(Bone, 0.0), FindBone(Bone, 1.0)) > 1.0)
+			{
+				Problems.Add(TEXT("não termina onde começou: precisa andar sem sair do lugar"));
+				break;
+			}
+		}
+
+		// Um pé encosta à frente do outro, depois de descer.
+		const auto Lands = [&FindBone](FName Foot, FName Other, double At)
+		{
+			const auto GetLead = [&](double Moment) { return (FindBone(Foot, Moment) - FindBone(Other, Moment)).Y; };
+			double Longest = 10.0;
+			for (int32 Sample = 0; Sample < 20; ++Sample)
+			{
+				Longest = FMath::Max(Longest, GetLead(Sample / 20.0));
+			}
+			const double Before = FMath::Frac(At + 0.9);
+			return GetLead(At) > Longest * 0.85 && FindBone(Foot, Before).Z > FindBone(Foot, At).Z + 2.0;
+		};
+		if (!Lands(TEXT("foot_l"), TEXT("foot_r"), 0.0) || !Lands(TEXT("foot_r"), TEXT("foot_l"), 0.5))
+		{
+			Problems.Add(TEXT("precisa começar com o pé esquerdo encostando no chão e ter o direito na metade"));
+		}
+		return Problems;
+	}
+
+	FVector FindBoneIn(const UAnimSequence& Animation, FName Bone, double At)
+	{
+		const IAnimationDataModel& Tracks = *Animation.GetDataModel();
+		const FReferenceSkeleton& Skeleton = Animation.GetSkeleton()->GetReferenceSkeleton();
+		const FFrameTime Time = FFrameTime::FromDecimal(At * Tracks.GetNumberOfFrames());
+		FTransform Place;
+		for (int32 Index = Skeleton.FindBoneIndex(Bone); Index != INDEX_NONE; Index = Skeleton.GetParentIndex(Index))
+		{
+			const FName Name = Skeleton.GetBoneName(Index);
+			Place *= Tracks.IsValidBoneTrackName(Name) ? Tracks.EvaluateBoneTrackTransform(Name, Time, EAnimInterpolationType::Linear) : Skeleton.GetRefBonePose()[Index];
+		}
+		return Place.GetLocation();
+	}
+
+	/** As animações de andar, reconhecidas pelo nome. Ver a tabela de nomes em ART_PIPELINE. */
+	bool IsGait(const FString& Name)
+	{
+		return Name.EndsWith(TEXT("_Walk")) || Name.EndsWith(TEXT("_Run")) || Name.EndsWith(TEXT("_SoftStep"));
+	}
+
 	/** Prototypes/ será descartada. O que depender dela deixaria de abrir. */
 	TArray<FString> CheckDependencies(const FString& Package, const TArray<FName>& Dependencies)
 	{
@@ -134,6 +245,44 @@ bool FTDGArtRulesCatchTest::RunTest(const FString& Parameters)
 	Mesh->GetNaniteSettings().bEnabled = true;
 	TestEqual(TEXT("Malha com Nanite"), TDGArtRules::CheckMesh(*Mesh).Num(), 1);
 
+	// Um esqueleto mínimo, como chega o de um personagem importado certo ou errado.
+	const auto CheckSkeleton = [](double RootScale, const FVector& LeftThigh)
+	{
+		FReferenceSkeleton Skeleton;
+		{
+			FReferenceSkeletonModifier Bones(Skeleton, nullptr);
+			Bones.Add(FMeshBoneInfo(TEXT("root"), TEXT("root"), INDEX_NONE), FTransform(FQuat::Identity, FVector::ZeroVector, FVector(RootScale)));
+			Bones.Add(FMeshBoneInfo(TEXT("thigh_l"), TEXT("thigh_l"), 0), FTransform(LeftThigh / RootScale));
+		}
+		return TDGArtRules::CheckSkeleton(Skeleton).Num();
+	};
+	TestEqual(TEXT("Personagem certo"), CheckSkeleton(1.0, FVector(9, 0, 93)), 0);
+	TestEqual(TEXT("Personagem modelado em metros"), CheckSkeleton(100.0, FVector(9, 0, 93)), 1);
+	TestEqual(TEXT("Personagem de frente para +X, como um objeto"), CheckSkeleton(1.0, FVector(0, -9, 93)), 1);
+
+	TestEqual(TEXT("Personagem com o material padrão da Unreal"), TDGArtRules::CheckSkin({ FSkeletalMaterial(UMaterial::GetDefaultMaterial(MD_Surface)) }).Num(), 1);
+	TestEqual(TEXT("Personagem sem material"), TDGArtRules::CheckSkin({ FSkeletalMaterial() }).Num(), 1);
+
+	// Uma caminhada de brinquedo: cada pé vai e volta 35 cm e sobe 10 cm na volta.
+	const auto CheckGait = [](double Shift, double Travel)
+	{
+		return TDGArtRules::CheckGait([Shift, Travel](FName Bone, double At)
+		{
+			const FVector Body(0.0, Travel * At, 0.0);
+			if (Bone == TEXT("pelvis"))
+			{
+				return Body + FVector(0, 0, 90);
+			}
+			const double Angle = UE_DOUBLE_TWO_PI * (At + Shift + (Bone == TEXT("foot_r") ? 0.5 : 0.0));
+			return Body + FVector(0.0, 35.0 * FMath::Cos(Angle), 8.0 + 10.0 * FMath::Max(0.0, -FMath::Sin(Angle)));
+		}).Num();
+	};
+	TestEqual(TEXT("Caminhada certa"), CheckGait(0.0, 0.0), 0);
+	TestEqual(TEXT("Caminhada que sai do lugar"), CheckGait(0.0, 150.0), 1);
+	TestEqual(TEXT("Caminhada que começa com o pé direito"), CheckGait(0.5, 0.0), 1);
+	TestEqual(TEXT("Caminhada que começa com o pé já apoiado"), CheckGait(0.12, 0.0), 1);
+	TestEqual(TEXT("Caminhada que começa com o pé no ar"), CheckGait(-0.12, 0.0), 1);
+
 	const TArray<FName> Provisional = { TEXT("/Game/TDG/Prototypes/Street/T_Phone_D"), TEXT("/Game/TDG/Materials/M_PSX") };
 	TestEqual(TEXT("Definitivo que usa provisório"), TDGArtRules::CheckDependencies(TEXT("/Game/TDG/Props/SM_Phone_01"), Provisional).Num(), 1);
 	TestEqual(TEXT("Provisório pode usar provisório"), TDGArtRules::CheckDependencies(TEXT("/Game/TDG/Prototypes/Street/SM_Phone_01"), Provisional).Num(), 0);
@@ -146,6 +295,8 @@ bool FTDGArtAssetsTest::RunTest(const FString& Parameters)
 {
 	int32 Textures = 0;
 	int32 Meshes = 0;
+	int32 Characters = 0;
+	int32 Gaits = 0;
 	const TArray<FAssetData> Assets = TDGArtRules::FindAssets();
 	for (const FAssetData& Asset : Assets)
 	{
@@ -165,13 +316,26 @@ bool FTDGArtAssetsTest::RunTest(const FString& Parameters)
 			++Meshes;
 			Problems.Append(TDGArtRules::CheckMesh(*CastChecked<UStaticMesh>(Asset.GetAsset())));
 		}
+		else if (Asset.IsInstanceOf<USkeletalMesh>())
+		{
+			++Characters;
+			const USkeletalMesh& Mesh = *CastChecked<USkeletalMesh>(Asset.GetAsset());
+			Problems.Append(TDGArtRules::CheckSkeleton(Mesh.GetRefSkeleton()));
+			Problems.Append(TDGArtRules::CheckSkin(Mesh.GetMaterials()));
+		}
+		else if (Asset.IsInstanceOf<UAnimSequence>() && TDGArtRules::IsGait(Asset.AssetName.ToString()))
+		{
+			++Gaits;
+			const UAnimSequence& Animation = *CastChecked<UAnimSequence>(Asset.GetAsset());
+			Problems.Append(TDGArtRules::CheckGait([&Animation](FName Bone, double At) { return TDGArtRules::FindBoneIn(Animation, Bone, At); }));
+		}
 		for (const FString& Problem : Problems)
 		{
 			AddError(FString::Printf(TEXT("%s: %s."), *Asset.PackageName.ToString(), *Problem));
 		}
 	}
-	AddInfo(FString::Printf(TEXT("%d assets conferidos, com %d texturas e %d malhas."), Assets.Num(), Textures, Meshes));
-	TestTrue(TEXT("A busca encontrou texturas e malhas"), Textures > 0 && Meshes > 0);
+	AddInfo(FString::Printf(TEXT("%d assets conferidos, com %d texturas, %d malhas, %d personagens e %d animações de andar."), Assets.Num(), Textures, Meshes, Characters, Gaits));
+	TestTrue(TEXT("A busca encontrou cada tipo de asset"), Textures > 0 && Meshes > 0 && Characters > 0 && Gaits > 0);
 	return true;
 }
 
