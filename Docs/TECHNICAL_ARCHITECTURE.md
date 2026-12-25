@@ -2,7 +2,7 @@
 
 ## Estado atual
 
-**Implementado na Fase 1:** movimento, câmera por zonas e interação de teste, no mapa `L_Prototype_Camera`. **Na Fase 2b:** mira, disparo e faca de teste. As duas aguardam playtest. **Na Fase 3:** estilo visual, material-base e a rua `L_Prototype_Street`, aguardando aprovação da equipe. **Na Fase 2c:** som por salas, chuva e uma criatura que caça pelo ouvido, no mapa `L_Prototype_Creature`, aguardando o teste com jogadores. **Na Fase 2d:** um telefone de disco que atrai a criatura, no mapa `L_Prototype_Phone`, aceito pelo desenvolvedor. A câmera fixa está confirmada. Falta escolher entre os controles A e B ([D-010](DECISIONS.md)).
+**Implementado na Fase 1:** movimento, câmera por zonas e interação de teste, no mapa `L_Prototype_Camera`. **Na Fase 2b:** mira, disparo e faca de teste. As duas aguardam playtest. **Na Fase 3:** estilo visual, material-base e a rua `L_Prototype_Street`, aguardando aprovação da equipe. **Na Fase 2c:** som por salas, chuva e uma criatura que caça pelo ouvido, no mapa `L_Prototype_Creature`, aguardando o teste com jogadores. **Na Fase 2d:** um telefone de disco que atrai a criatura, no mapa `L_Prototype_Phone`, aceito pelo desenvolvedor. **Antes do M3:** um boneco animado no lugar da cápsula do jogador, aguardando a partida do desenvolvedor. A câmera fixa está confirmada. Falta escolher entre os controles A e B ([D-010](DECISIONS.md)).
 
 Para entender o código, comece pelo [guia de leitura](CODE_GUIDE.md).
 
@@ -56,7 +56,8 @@ flowchart LR
 | `ATDGVisualStyleActor` | Mapa, um por mapa | Leva os números do estilo à resolução e aos materiais | Conhecer objetos, câmeras ou o jogador |
 | `UTDGSoundSubsystem` | Mundo | Recebe cada ruído, faz a conta e entrega um indício a quem ouviu | Dizer quem fez o ruído |
 | `ATDGRoomVolume`, `UTDGPortalComponent` | Mapa | Marcam as salas e o que as liga; a abertura guarda quanto tira do som | Conhecer portas concretas |
-| `UTDGFootstepComponent` | Quem anda | Transforma distância andada em ruído | Decidir o alcance: isso é da tabela `UTDGNoiseConfig` |
+| `UTDGFootstepComponent` | Quem anda | Transforma distância andada em ponto do passo e em ruído | Decidir o alcance: isso é da tabela `UTDGNoiseConfig` |
+| `UTDGBodyAnimInstance` | Malha do personagem | Leva à animação o ponto e o tamanho do passo e a direção da mira | Escolher animações: isso é do Animation Blueprint |
 | `UTDGEarComponent` | Quem joga | Toca cada ruído com o volume da mesma conta | Usar a distância até a câmera |
 | `ATDGEnemyController` | Criatura | Lembra, escolhe o que seguir e manda o corpo andar | Saber onde o jogador está |
 | `ATDGEnemy` | Mapa | Corpo: anda, esbarra em portas, grita e sente quem está ao alcance | Decidir |
@@ -67,7 +68,7 @@ flowchart LR
 
 O GameMode apenas define classes padrão. Regras de porta, dano ou pista nunca ficam nele.
 
-**Regras sem mundo.** `TDGMovementRules.h`, `TDGZoneSelector.h`, `TDGTargetRules.h`, `TDGAttackState.h`, `TDGAimRules.h`, `TDGFrame.h`, `TDGPixelSize.h`, `TDGSoundRules.h`, `TDGSoundPath.h`, `TDGEvidence.h`, `TDGEnemyRules.h` e `TDGDialMotion.h` recebem valores e devolvem valores. Os componentes só fazem a ligação com a Unreal. Isso permite testar a regra sem abrir mapa.
+**Regras sem mundo.** `TDGMovementRules.h`, `TDGZoneSelector.h`, `TDGTargetRules.h`, `TDGAttackState.h`, `TDGAimRules.h`, `TDGFrame.h`, `TDGPixelSize.h`, `TDGSoundRules.h`, `TDGSoundPath.h`, `TDGStepCycle.h`, `TDGEvidence.h`, `TDGEnemyRules.h` e `TDGDialMotion.h` recebem valores e devolvem valores. Os componentes só fazem a ligação com a Unreal. Isso permite testar a regra sem abrir mapa.
 
 **Dependência proibida.** Nada fora de `Prototype/` inclui arquivos de `Prototype/`. Essa pasta será apagada. Do mesmo modo, `Combat/` não inclui nada de `Camera/` nem de `Player/` ([D-009](DECISIONS.md)). `Sound/` não inclui nenhuma outra pasta do jogo, e `Enemy/` e `Weather/` só incluem `Sound/` ([D-020](DECISIONS.md#d-020-indício-sem-autor)). O teste `Architecture.FoldersStayApart` confere as pastas do protótipo, do som, da criatura e do clima.
 
@@ -96,6 +97,25 @@ A ordem em cada quadro é controller, combate, locomotion e CharacterMovement. A
 ### Por que a criatura não conhece o jogador
 
 No código, a posição do jogador está sempre a uma chamada de distância, e um atalho no fim do prazo estragaria o jogo sem ninguém notar. Por isso o som apaga o autor antes de entregar o indício, e um teste reprova se `Enemy/` incluir as pastas do jogador ou da câmera, ou usar o que dá o lugar exato de um ruído. Ela só acha alguém encostando nele. As peças e o caminho de um ruído estão em [AI/ARCHITECTURE](AI/ARCHITECTURE.md).
+
+### Por que a animação segue o passo
+
+O pé que encosta no chão interessa a dois: à imagem e à criatura, que ouve. O caminho mais comum na Unreal é pôr um aviso dentro da animação, e o ruído sair dele. Aqui é o contrário ([D-027](DECISIONS.md#d-027-o-passo-manda-na-animação-e-no-ruído)): uma regra do jogo conta o passo pela distância andada, faz o ruído e diz à animação em que ponto está.
+
+```mermaid
+flowchart LR
+  Move[CharacterMovement] -- distância andada --> Feet[UTDGFootstepComponent]
+  Feet -- o pé encostou --> Sound[UTDGSoundSubsystem]
+  Feet -- ponto e tamanho do passo --> Anim[UTDGBodyAnimInstance]
+  Combat[UTDGCombatComponent] -- direção da mira --> Anim
+  Anim -- cinco números --> ABP[Animation Blueprint: mistura as animações]
+```
+
+- **O pé não desliza,** porque a animação avança com a distância, e não com o tempo.
+- **Trocar uma animação não muda o que a criatura ouve.** O robô também joga sem imagem nenhuma, e o ruído é o mesmo.
+- **A ordem em cada quadro** é movimento, passos e malha. O corpo mostra o passo do mesmo quadro.
+
+A mira continua saindo do eixo do corpo. O boneco só gira o tronco para a arma acompanhar o laser.
 
 ### Por que a linha telefônica é uma abertura
 
@@ -150,7 +170,7 @@ Source/TerraDaGaroa/
 ├── TerraDaGaroa.Build.cs
 ├── TerraDaGaroa.h / .cpp      # módulo e LogTDG
 ├── Player/                    # controller e input
-├── Character/                 # personagem e movimento
+├── Character/                 # personagem, movimento e números para a animação
 ├── Camera/                    # zonas, diretor e conversão entre mundo e quadro
 ├── Combat/                    # arma, estados, mira e contrato de alvo
 ├── Interaction/               # contrato e seleção do objeto
@@ -159,7 +179,7 @@ Source/TerraDaGaroa/
 ├── Enemy/                     # memória, estados e corpo da criatura
 ├── Weather/                   # chuva, relâmpago e trovão
 ├── Visual/                    # estilo visual e tamanho do pixel
-├── Prototype/                 # descartável: portas, TV, telefone, alvos, partida, HUD, playtest, medição
+├── Prototype/                 # descartável: boneco, portas, TV, telefone, alvos, partida, HUD, playtest, medição
 └── Tests/                     # testes de automação
 ```
 

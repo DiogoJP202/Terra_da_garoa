@@ -16,6 +16,7 @@ Estados: `Implementado e validado`, `Implementado e não validado`, `Planejado`,
 | Criatura que caça pelo som | Implementado, aguardando playtest | 2c | Som |
 | Chuva e trovão cobrindo ruídos | Implementado, aguardando playtest | 2c | Som |
 | Telefone de disco e ramais | Implementado e aceito pelo desenvolvedor, aguardando playtest | 2d | Som, criatura |
+| Corpo animado do jogador | Implementado, aguardando a partida do desenvolvedor | Antes do [M3](AI/MILESTONES.md#m3-ouvinte-definitivo) | Movimentação, som, mira |
 | Inventário e recursos | Aguardando decisão | 4 | Mecânica central, regras de cura e recarga |
 | Persistência (save) | Planejado | 4 | IDs estáveis nos objetos |
 | Combate | Aguardando decisão | 5 | Esquema de controle, A ou B |
@@ -28,7 +29,7 @@ Estados: `Implementado e validado`, `Implementado e não validado`, `Planejado`,
 
 **Mapa:** `Content/TDG/Prototypes/Camera/L_Prototype_Camera`, com sala, corredor em L, segunda sala, obstáculos, duas portas, um objeto interativo e pelo menos cinco zonas de câmera, uma delas com inversão proposital de 180°.
 
-**Personagem:** cápsula com indicador visível de frente. Velocidade e rotação vêm de um Data Asset.
+**Personagem:** um boneco animado provisório, descrito [mais abaixo](#corpo-animado-do-jogador). Velocidade e rotação vêm de um Data Asset.
 
 **Regras de câmera**
 
@@ -189,6 +190,39 @@ Estados: `Implementado e validado`, `Implementado e não validado`, `Planejado`,
 - [ ] Dá para saber, só pelo fone, que ela atendeu.
 - [ ] Fica claro qual ramal ajuda.
 - [ ] Depois de ligar, entrar ainda dá medo.
+
+## Corpo animado do jogador
+
+**Mapas:** os quatro do protótipo. O boneco entrou no lugar da cápsula, que continua lá, invisível: é ela que anda, colide e atira.
+
+**Objetivo:** achar os problemas do primeiro personagem animado do projeto antes que o Thiago modele o definitivo.
+
+| Situação | O que o corpo faz |
+|---|---|
+| Parado | Respira |
+| Passo leve, nos dois mapas do prédio | Anda agachado |
+| Andando e correndo | Muda o tamanho do passo com a velocidade |
+| De costas, no controle A | A caminhada ao contrário |
+| Virando parado | Troca os pés, sem ruído |
+| Mirando, no protótipo e na rua | Ergue a arma com as duas mãos, e o tronco acompanha o laser |
+
+**Regras**
+
+- O passo avança com a distância andada, e o ruído sai quando o pé encosta no chão ([D-027](DECISIONS.md#d-027-o-passo-manda-na-animação-e-no-ruído)).
+- Entre duas velocidades, o passo tem tamanho intermediário. De costas são 58 cm, e não 75, porque o personagem anda mais devagar.
+- Girar no lugar não faz ruído, mas também não apaga o de quem anda aos pedacinhos.
+- `B` troca entre o corpo que dobra e o corpo em partes rígidas, só para a equipe comparar.
+- Velocidade, giro, mira, colisão e alcance dos ruídos são os de antes.
+
+**Limites conhecidos:** os pés giram junto com o corpo e escorregam um pouco ao frear ou raspar na parede. Facada, ferimento e morte não têm animação.
+
+**Critérios de aceite**
+
+- [ ] Os pés parecem firmes.
+- [ ] A equipe escolheu entre o corpo que dobra e o em partes.
+- [ ] O passo leve agachado passa a ideia de silêncio.
+- [ ] O controle continua igual ao da cápsula.
+- [ ] Dá para achar o personagem no escuro.
 
 ## Fases seguintes
 

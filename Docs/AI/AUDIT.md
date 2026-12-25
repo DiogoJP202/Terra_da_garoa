@@ -2,7 +2,7 @@
 
 Estado em 24/12/2026, na `main`, commit `e51646f` (tag `v0.3.0`). Leitura apenas: nada foi alterado. Os números de linha valem para esse commit.
 
-> Este é o retrato de antes da criatura. No mesmo dia, a branch `proto/ouvinte` acrescentou som, navegação e a primeira IA. O estado atual está em [GAMEPLAY_SYSTEMS](../GAMEPLAY_SYSTEMS.md).
+> Este é o retrato de antes da criatura. No mesmo dia, a branch `proto/ouvinte` acrescentou som, navegação e a primeira IA, e no dia 25 veio o primeiro personagem animado. O estado atual está em [GAMEPLAY_SYSTEMS](../GAMEPLAY_SYSTEMS.md).
 
 ## Em resumo
 

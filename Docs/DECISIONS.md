@@ -32,6 +32,7 @@ Estados: `Aceita`, `Provisória`, `Aberta`, `Substituída`.
 | [D-024](#d-024-a-porta-da-rua-se-fecha-sozinha) | A porta da rua se fecha sozinha | Provisória |
 | [D-025](#d-025-o-telefone-antes-do-teste-do-m1) | O telefone antes do teste do M1 | Aceita |
 | [D-026](#d-026-repositório-público-no-github) | Repositório público no GitHub | Aceita |
+| [D-027](#d-027-o-passo-manda-na-animação-e-no-ruído) | O passo manda na animação e no ruído | Provisória |
 
 ---
 
@@ -330,3 +331,13 @@ O limite da [D-006](#d-006-renderer-forward-sem-lumen) é 8 ms. O quadro inteiro
 - **Decisão:** repositório público, em <https://github.com/DiogoJP202/Terra_da_garoa>, com a `main` e as tags.
 - **Justificativa:** escolha do desenvolvedor, depois de ver o que ficaria à vista.
 - **Consequências:** qualquer pessoa lê o código, os documentos e o histórico, e fechar depois não apaga as cópias já feitas. Senha, token e contato de pessoas não entram em commit. Não há arquivo de licença: os direitos continuam com a equipe. O remoto só tem o que foi enviado, e cada envio continua dependendo de autorização.
+
+## D-027: O passo manda na animação e no ruído
+
+- **Data:** 25/12/2026
+- **Problema:** com um corpo animado, dois sistemas precisam saber quando o pé encosta no chão: a imagem e o som que a criatura ouve.
+- **Alternativas:** um aviso dentro da animação, que é o caminho mais comum na Unreal; animação pelo tempo, com a velocidade ajustada; o plugin da Unreal que casa animação e distância.
+- **Decisão:** uma regra do jogo, `FTDGStepCycle`, conta em que ponto do passo o corpo está, de 0 a 1, pela distância andada. A animação lê esse número, e o ruído sai quando ele passa pelo ponto em que um pé encosta. Um componente em C++ entrega os números, e um Animation Blueprint mistura as animações.
+- **Justificativa:** o ruído decide se a criatura encontra o jogador. Se saísse da animação, trocar uma caminhada mudaria a dificuldade do jogo, e as partidas do robô, que rodam sem imagem, não valeriam. A conta é uma divisão, e não pede plugin.
+- **Medição:** o robô jogou 160 partidas antes e 160 depois, com as mesmas sementes: venceu 42% (margem de 35 a 50) e 39% (32 a 47). As margens se cruzam, então não há sinal de que o jogo mudou.
+- **Consequências:** toda animação de andar começa com o pé esquerdo encostando, tem o direito na metade e não sai do lugar. Um teste confere. O tamanho do passo passa a variar com a velocidade, e de costas ele encurta de 75 para 58 cm.

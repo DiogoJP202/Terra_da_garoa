@@ -2,7 +2,7 @@
 
 Survival horror autoral com estética PSX, desenvolvido como TCC de um curso de desenvolvimento de jogos. Nome provisório.
 
-**Fase atual:** pré-produção. Existe um protótipo jogável de câmera, movimentação e mira, à espera de playtest, uma rua de teste com o visual PSX, à espera da aprovação da equipe, e um prédio em caixas cinza com a primeira criatura, que caça pelo som. Um segundo mapa desse prédio tem um telefone para atraí-la. A câmera será fixa. O esquema de controle ainda não foi escolhido.
+**Fase atual:** pré-produção. Existe um protótipo jogável de câmera, movimentação e mira, à espera de playtest, uma rua de teste com o visual PSX, à espera da aprovação da equipe, e um prédio em caixas cinza com a primeira criatura, que caça pelo som. Um segundo mapa desse prédio tem um telefone para atraí-la. O personagem é um boneco animado provisório. A câmera será fixa. O esquema de controle ainda não foi escolhido.
 
 ## Objetivos
 
@@ -92,10 +92,11 @@ Abra o projeto e aperte Play, ou execute um pacote gerado. No mapa que abre com 
 | `T` | Alternar entre a mira pelo corpo e a trava automática |
 | `1` `2` | Trocar entre os controles A (tanque) e B (movimento pela tela) |
 | `V` | Trocar o visual: PS1, Suave ou Limpo |
+| `B` | Trocar o corpo do boneco: que dobra ou em partes |
 | `M` | Trocar de mapa: protótipo, rua com garoa, prédio da criatura ou prédio com telefone |
 | `R` | Voltar ao início e medir de novo |
 
-**No prédio da criatura,** pegue o documento no escritório e volte para a rua. Ela é cega e ouve tudo o que você ouve: jogue com fone. Não há arma, e as teclas `1`, `2` e `T` não valem. A tela mostra só as quatro primeiras teclas; as outras são de quem testa.
+**No prédio da criatura,** pegue o documento no escritório e volte para a rua. Ela é cega e ouve tudo o que você ouve: jogue com fone. Não há arma, e as teclas `1`, `2` e `T` não valem. A tela mostra só as quatro primeiras teclas; as outras são de quem testa. `V`, `B` e `M` valem aqui também.
 
 | Tecla | Ação |
 |---|---|
