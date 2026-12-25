@@ -4,7 +4,7 @@
 
 **Exemplos prontos.** De objeto, a rua: fontes em `Art/Street/`, importados em `Content/TDG/Prototypes/Street/`. De personagem, o boneco: `Art/Dummy/Dummy.blend` e `Content/TDG/Prototypes/Dummy/`.
 
-**O que o computador confere sozinho.** O teste `TerraDaGaroa.Art` reprova nome fora do padrão, textura grande, filtrada, com mipmaps ou fora de potência de dois, malha com Nanite, asset definitivo que dependa de `Prototypes/`, mapa sem estilo visual e personagem com escala, frente, material ou caminhada errados. Rode `.\Scripts\Invoke-Tests.ps1 -Filter TerraDaGaroa.Art` depois de importar.
+**O que o computador confere sozinho.** O teste `TerraDaGaroa.Art` reprova nome fora do padrão, textura grande, filtrada, com mipmaps ou fora de potência de dois, malha com Nanite, asset definitivo que dependa de `Prototypes/`, mapa sem estilo visual e personagem com escala, frente, faces, material ou caminhada errados. Rode `.\Scripts\Invoke-Tests.ps1 -Filter TerraDaGaroa.Art` depois de importar.
 
 ## Nomes
 
@@ -138,7 +138,7 @@ Arraste o FBX para o Content Browser e confira:
 
 Valem as mesmas regras de textura, material e exportação, menos no que está aqui. O jogador é uma cápsula de 64 cm de largura e 1,76 m de altura: o corpo é só o que se vê, não colide com nada e pode ser trocado sem mexer no controle.
 
-### Três erros sem nenhum aviso
+### Quatro erros sem nenhum aviso
 
 A Unreal importa todos eles sem reclamar. Quem reprova é o teste `TerraDaGaroa.Art`.
 
@@ -146,6 +146,7 @@ A Unreal importa todos eles sem reclamar. Quem reprova é o teste `TerraDaGaroa.
 |---|---|---|
 | Personagem se modela em **centímetros** | No Blender, `Unit Scale` em 0,01: ele tem 175 unidades de altura | O osso principal chega 100 vezes maior, e o que for preso à mão também |
 | A frente é **-Y** no Blender, que vira +Y na Unreal | É o lado que a vista frontal do Blender mostra, e o do manequim da Unreal | Animação feita para outro personagem só o balança |
+| **Faces para fora** | No Blender, `Mesh > Normals > Recalculate Outside`. Ele mostra os dois lados de cada face, e a Unreal só o de fora. Para ver como ela, ligue `Backface Culling` em `Viewport Shading` | A peça mostra o lado de trás, visto por dentro. A primeira versão do boneco tinha a nuca no lugar do rosto |
 | **Material antes da malha** | Crie a `MI_` primeiro e escolha-a na malha importada | Fica com o cinza padrão da Unreal |
 
 ### Esqueleto

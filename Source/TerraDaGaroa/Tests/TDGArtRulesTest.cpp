@@ -19,6 +19,7 @@
 #include "Engine/Texture2D.h"
 #include "Materials/Material.h"
 #include "Misc/AutomationTest.h"
+#include "Rendering/SkeletalMeshRenderData.h"
 #include "Visual/TDGVisualStyleActor.h"
 
 /** Regras de Docs/ART_PIPELINE.md. Cada função devolve o que está errado, ou nada. */
@@ -134,6 +135,91 @@ namespace TDGArtRules
 			}
 		}
 		return Problems;
+	}
+
+	/**
+	 * A Unreal só desenha o lado de fora de cada face, e o Blender mostra os dois. Uma peça do
+	 * avesso mostra as costas, vistas por dentro, no lugar da frente, e a luz bate ao contrário.
+	 *
+	 * Corners traz três cantos por triângulo. Triângulos que dividem um lugar são da mesma peça.
+	 */
+	TArray<FString> CheckFaces(const TArray<FVector>& Points, const TArray<uint32>& Corners)
+	{
+		TMap<FIntVector, int32> Places;
+		TArray<int32> Pieces; // De cada lugar.
+		TArray<int32> Where;  // O lugar de cada canto.
+		for (const uint32 Corner : Corners)
+		{
+			const int32 Place = Places.FindOrAdd(FIntVector(Points[Corner] * 10.0), Places.Num());
+			if (Place == Pieces.Num())
+			{
+				Pieces.Add(Place);
+			}
+			Where.Add(Place);
+		}
+		for (int32 Index = 0; Index < Corners.Num(); ++Index)
+		{
+			const int32 Joined = Pieces[Where[Index]];
+			const int32 Piece = Pieces[Where[Index - Index % 3]];
+			if (Joined != Piece)
+			{
+				for (int32& Candidate : Pieces)
+				{
+					Candidate = Candidate == Joined ? Piece : Candidate;
+				}
+			}
+		}
+
+		// Visto do meio da peça, cada triângulo virado para fora soma volume, e cada um do avesso tira.
+		int32 InsideOut = 0;
+		for (const int32 Piece : TSet<int32>(Pieces))
+		{
+			FVector Middle = FVector::ZeroVector;
+			int32 Found = 0;
+			for (int32 Index = 0; Index < Corners.Num(); ++Index)
+			{
+				if (Pieces[Where[Index]] == Piece)
+				{
+					Middle += Points[Corners[Index]];
+					++Found;
+				}
+			}
+			Middle /= Found;
+
+			double Volume = 0.0;
+			for (int32 Index = 0; Index + 2 < Corners.Num(); Index += 3)
+			{
+				if (Pieces[Where[Index]] == Piece)
+				{
+					const FVector& A = Points[Corners[Index]];
+					const FVector& B = Points[Corners[Index + 1]];
+					const FVector& C = Points[Corners[Index + 2]];
+					Volume += FVector::DotProduct(A - Middle, FVector::CrossProduct(B - C, A - C)) / 6.0;
+				}
+			}
+			InsideOut += Volume < -1.0 ? 1 : 0;
+		}
+
+		TArray<FString> Problems;
+		if (InsideOut > 0)
+		{
+			Problems.Add(FString::Printf(TEXT("tem peças do avesso (%d): no Blender, Mesh > Normals > Recalculate Outside"), InsideOut));
+		}
+		return Problems;
+	}
+
+	TArray<FString> CheckFaces(const USkeletalMesh& Mesh)
+	{
+		const FSkeletalMeshLODRenderData& Drawn = Mesh.GetResourceForRendering()->LODRenderData[0];
+		const FPositionVertexBuffer& Vertices = Drawn.StaticVertexBuffers.PositionVertexBuffer;
+		TArray<FVector> Points;
+		for (uint32 Index = 0; Index < Vertices.GetNumVertices(); ++Index)
+		{
+			Points.Add(FVector(Vertices.VertexPosition(Index)));
+		}
+		TArray<uint32> Corners;
+		Drawn.MultiSizeIndexContainer.GetIndexBuffer(Corners);
+		return CheckFaces(Points, Corners);
 	}
 
 	/** Onde um osso está em um ponto da animação, de 0 a 1, a partir do chão entre os pés. */
@@ -263,6 +349,26 @@ bool FTDGArtRulesCatchTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Personagem com o material padrão da Unreal"), TDGArtRules::CheckSkin({ FSkeletalMaterial(UMaterial::GetDefaultMaterial(MD_Surface)) }).Num(), 1);
 	TestEqual(TEXT("Personagem sem material"), TDGArtRules::CheckSkin({ FSkeletalMaterial() }).Num(), 1);
 
+	// Duas pirâmides separadas. A ordem dos cantos diz qual é o lado de fora de cada face.
+	const auto CheckFaces = [](bool bSecondInsideOut)
+	{
+		TArray<FVector> Points;
+		TArray<uint32> Corners;
+		for (const bool bInsideOut : { false, bSecondInsideOut })
+		{
+			const uint32 First = Points.Num();
+			const FVector Base(First * 10.0, 0.0, 0.0);
+			Points.Append({ Base, Base + FVector(10, 0, 0), Base + FVector(0, 10, 0), Base + FVector(0, 0, 10) });
+			for (const FUintVector& Face : { FUintVector(0, 1, 2), FUintVector(0, 3, 1), FUintVector(0, 2, 3), FUintVector(1, 3, 2) })
+			{
+				Corners.Append({ First + Face.X, First + (bInsideOut ? Face.Z : Face.Y), First + (bInsideOut ? Face.Y : Face.Z) });
+			}
+		}
+		return TDGArtRules::CheckFaces(Points, Corners).Num();
+	};
+	TestEqual(TEXT("Personagem com as faces para fora"), CheckFaces(false), 0);
+	TestEqual(TEXT("Personagem com uma peça do avesso"), CheckFaces(true), 1);
+
 	// Uma caminhada de brinquedo: cada pé vai e volta 35 cm e sobe 10 cm na volta.
 	const auto CheckGait = [](double Shift, double Travel)
 	{
@@ -322,6 +428,7 @@ bool FTDGArtAssetsTest::RunTest(const FString& Parameters)
 			const USkeletalMesh& Mesh = *CastChecked<USkeletalMesh>(Asset.GetAsset());
 			Problems.Append(TDGArtRules::CheckSkeleton(Mesh.GetRefSkeleton()));
 			Problems.Append(TDGArtRules::CheckSkin(Mesh.GetMaterials()));
+			Problems.Append(TDGArtRules::CheckFaces(Mesh));
 		}
 		else if (Asset.IsInstanceOf<UAnimSequence>() && TDGArtRules::IsGait(Asset.AssetName.ToString()))
 		{

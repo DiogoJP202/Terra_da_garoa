@@ -10,7 +10,7 @@ Primeiro personagem animado do projeto, provisório, que aguarda a partida do de
 
 - Boneco animado no lugar da cápsula do jogador, nos quatro mapas: respira, anda, corre, troca os pés ao girar, agacha no passo leve e mira com as duas mãos. Fontes em `Art/Dummy/`.
 - Tecla `B`, que troca entre o corpo que dobra e o corpo em partes rígidas.
-- Regras de arte para personagens, e testes que reprovam escala, frente, material e caminhada errados.
+- Regras de arte para personagens, e testes que reprovam escala, frente, faces, material e caminhada errados.
 
 ### Alterado
 

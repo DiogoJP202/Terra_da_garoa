@@ -22,7 +22,7 @@ O tempo do jogo avança em passos fixos de 1/60 s. O resultado não depende da v
 | `TerraDaGaroa.Playtest.*` | Dados de playtest incompletos ou contados em dobro |
 | `TerraDaGaroa.Visual.*` | Pixels de tamanhos diferentes, estilo que não chega à imagem ou aos materiais |
 | `TerraDaGaroa.Body.*` | Pé que escorrega, corpo que pula de uma pose para outra, mapa sem o boneco, arma que não aponta para a mira, tecla `B` que não troca o corpo |
-| `TerraDaGaroa.Art.*` | Asset fora das regras de [ART_PIPELINE](ART_PIPELINE.md), personagem 100 vezes maior, de lado, cinza ou com a caminhada fora do ponto, zona sem câmera, mapa sem estilo e luz que perderia a sombra por excesso de vizinhas |
+| `TerraDaGaroa.Art.*` | Asset fora das regras de [ART_PIPELINE](ART_PIPELINE.md), personagem 100 vezes maior, de lado, do avesso, cinza ou com a caminhada fora do ponto, zona sem câmera, mapa sem estilo e luz que perderia a sombra por excesso de vizinhas |
 | `TerraDaGaroa.Sound.*` | Som que atravessa parede ou ignora porta, TV que não encobre, passo com alcance ou tamanho errado, giro que apaga o barulho de quem anda, porta com mola que não se fecha ou que se fecha em alguém, jogador ouvindo por uma conta diferente da criatura |
 | `TerraDaGaroa.Enemy.*` | Estado errado para cada ruído, memória que não enfraquece, ataque sem aviso ou através da parede, primeiro encontrão sem folga |
 | `TerraDaGaroa.Weather.*` | Chuva que não encobre ou encobre demais, trovão sem relâmpago antes, chamado da criatura que se perde na chuva |
