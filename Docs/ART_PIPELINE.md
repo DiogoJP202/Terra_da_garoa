@@ -78,6 +78,10 @@ Com 64 px por metro, um pixel da textura equivale a cerca de um pixel da imagem 
 
 **Texto na textura:** a placa da rua, com letras de 10 cm, mal se lê a 360 linhas. O que o jogador precisa ler deve aparecer também na interface.
 
+**Folga nas emendas:** quando várias áreas dividem a mesma textura, como camisa e cabelo, deixe a borda de cada área UV meio pixel para dentro. Na borda exata, a emenda pega a cor da vizinha: o boneco tinha uma linha preta que piscava nas costas ao andar. O `TerraDaGaroa.Art` não percebe isso.
+
+**Grão fraco na roupa:** no escuro, a redução de cores transforma cada ponto mais escuro em uma bolinha preta. A calça do boneco ficou lisa por isso.
+
 ## Materiais
 
 Um só material-base, `M_PSX`, em `Content/TDG/Materials/`. Crie uma instância (`MI_`) por superfície e mexa nos parâmetros. **Material novo do zero não treme nem distorce**, e fica fora do estilo.
@@ -192,6 +196,7 @@ Na Unreal, primeiro o corpo, com `Create Physics Asset` desligado. Depois as ani
 
 - [ ] `TerraDaGaroa.Art` e `TerraDaGaroa.Body` passam
 - [ ] Pés firmes no passo leve, andando e correndo, vistos de lado
+- [ ] Nenhuma linha ou ponto piscando na roupa, visto de costas e de frente, andando no escuro
 - [ ] Dá para achá-lo em cada câmera da rua e em cada cômodo. Roupa escura some: a primeira versão do boneco sumia
 
 ## Checklist de cada objeto
