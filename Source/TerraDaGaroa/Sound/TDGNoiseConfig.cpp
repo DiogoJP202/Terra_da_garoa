@@ -21,6 +21,9 @@ UTDGNoiseConfig::UTDGNoiseConfig()
 		{ ETDGNoiseKind::EnemyWarning, 40.f },
 		{ ETDGNoiseKind::Rain, 9.f },
 		{ ETDGNoiseKind::Thunder, 30.f },
+		{ ETDGNoiseKind::PhoneRing, 30.f }, // O prédio inteiro, de portas fechadas. Se ela mal ouvisse, pararia para escutar e não sairia do lugar.
+		{ ETDGNoiseKind::PhoneHook, 3.f },
+		{ ETDGNoiseKind::HandsetDrop, 10.f },
 	};
 	for (const TPair<ETDGNoiseKind, float>& Entry : Reaches)
 	{

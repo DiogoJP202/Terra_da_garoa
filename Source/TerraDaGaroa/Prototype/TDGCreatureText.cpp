@@ -61,6 +61,12 @@ FString TDGCreatureText::Describe(ETDGNoiseKind Kind)
 		return TEXT("chuva");
 	case ETDGNoiseKind::Thunder:
 		return TEXT("trovão");
+	case ETDGNoiseKind::PhoneRing:
+		return TEXT("telefone tocando");
+	case ETDGNoiseKind::PhoneHook:
+		return TEXT("gancho do telefone");
+	case ETDGNoiseKind::HandsetDrop:
+		return TEXT("fone caindo");
 	}
 	return TEXT("?");
 }

@@ -41,7 +41,7 @@ namespace TDGEvidenceRules
 	/** Ela só se acostuma com objetos. Alguém andando é sempre novidade. */
 	inline bool CanGetUsedTo(ETDGNoiseKind Kind)
 	{
-		return Kind == ETDGNoiseKind::TV || Kind == ETDGNoiseKind::DoorSoft || Kind == ETDGNoiseKind::Door || Kind == ETDGNoiseKind::DoorSlam || Kind == ETDGNoiseKind::DoorSpring;
+		return Kind == ETDGNoiseKind::TV || Kind == ETDGNoiseKind::PhoneRing || Kind == ETDGNoiseKind::DoorSoft || Kind == ETDGNoiseKind::Door || Kind == ETDGNoiseKind::DoorSlam || Kind == ETDGNoiseKind::DoorSpring;
 	}
 
 	/** Vale a pena ir? De 0 a 1: força, até HuntAbove, vezes proximidade. A 10 m, vale a metade. */

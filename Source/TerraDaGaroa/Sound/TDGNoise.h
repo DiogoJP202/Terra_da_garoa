@@ -31,7 +31,14 @@ enum class ETDGNoiseKind : uint8
 	EnemyAlert,
 	EnemyWarning,
 	Rain,
-	Thunder
+	Thunder,
+	PhoneRing,
+
+	/** O fone voltando ao gancho, ou saindo dele com cuidado. */
+	PhoneHook,
+
+	/** O fone caindo do gancho. */
+	HandsetDrop
 };
 
 /**
