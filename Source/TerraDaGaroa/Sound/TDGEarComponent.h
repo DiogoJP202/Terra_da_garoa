@@ -4,6 +4,7 @@
 
 #include "Components/ActorComponent.h"
 #include "Sound/TDGNoise.h"
+#include "Sound/TDGPortalComponent.h"
 #include "TDGEarComponent.generated.h"
 
 class UAudioComponent;
