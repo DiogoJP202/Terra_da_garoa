@@ -4,7 +4,7 @@ Formato inspirado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/)
 
 ## Não lançado
 
-Protótipo da criatura (Fase 2c), no seco e na chuva, que aguarda o teste com cinco pessoas de fora, e telefone para atraí-la (Fase 2d), que aguarda a primeira partida.
+Protótipo da criatura (Fase 2c), no seco e na chuva, que aguarda o teste com cinco pessoas de fora, e telefone para atraí-la (Fase 2d), que fica no jogo.
 
 ### Adicionado
 

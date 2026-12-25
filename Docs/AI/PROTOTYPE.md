@@ -139,7 +139,8 @@ A proposta original punha o único telefone na recepção. Antes de programar, p
 - **Já saber o número poupa a ida ao balcão, mas não aumenta as vitórias.** A previsão dizia o contrário.
 - **Quem liga e entra logo pode cruzar com ela.** No seco, em 50 de 80 ligações feitas no começo da partida ela estava fora do serviço, e em 37 passou pela recepção para atender. Entrando logo, 18 partidas acabaram antes do documento. Esperando no fone até ela atender, foram 4.
 - **Ela derruba o fone ao chegar.** Na previsão, se o aparelho tocasse até o fim, o robô venceria 98%.
-- **Depois de atender, ela fica cerca de 15 s na sala.** Os passos na calçada, perto do orelhão, chegam a ela pelo fone e a seguram um pouco mais.
+- **Depois de atender, ela fica cerca de 14 s na sala,** na mediana de 135 ligações no seco. Em 1 de cada 6, sai em até 8 s. Os passos na calçada, perto do orelhão, chegam a ela pelo fone e a seguram um pouco mais.
+- **Na primeira partida de uma pessoa,** a do desenvolvedor, em 25/12/2026 e no seco, ela saiu 7 s depois de atender. O jogador usava esse tempo para pôr o fone da recepção no gancho, ao lado da porta por onde ela voltou, e foi pego sem o documento.
 
 O robô nunca se esconde. Os números servem para comparar um caso com outro, e não para dizer o quanto o jogo é difícil para uma pessoa.
 

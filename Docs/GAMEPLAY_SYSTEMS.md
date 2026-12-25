@@ -1,6 +1,6 @@
 # Sistemas de gameplay
 
-Atualize a coluna de estado no mesmo commit que mudar o sistema. Os sistemas das fases 1, 2b, 2c e 2d são protótipo: passam nos testes, mas ainda não foram avaliados por jogadores. O estilo visual não é gameplay e está em [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md#estilo-visual).
+Atualize a coluna de estado no mesmo commit que mudar o sistema. Os sistemas das fases 1, 2b, 2c e 2d são protótipo: passam nos testes, mas ainda não foram avaliados por jogadores de fora. O estilo visual não é gameplay e está em [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md#estilo-visual).
 
 Estados: `Implementado e validado`, `Implementado e não validado`, `Planejado`, `Bloqueado`, `Aguardando decisão`, `Descartado`.
 
@@ -15,7 +15,7 @@ Estados: `Implementado e validado`, `Implementado e não validado`, `Planejado`,
 | Som por salas e portas | Implementado, aguardando playtest | 2c | Movimentação |
 | Criatura que caça pelo som | Implementado, aguardando playtest | 2c | Som |
 | Chuva e trovão cobrindo ruídos | Implementado, aguardando playtest | 2c | Som |
-| Telefone de disco e ramais | Implementado, aguardando playtest | 2d | Som, criatura |
+| Telefone de disco e ramais | Implementado e aceito pelo desenvolvedor, aguardando playtest | 2d | Som, criatura |
 | Inventário e recursos | Aguardando decisão | 4 | Mecânica central, regras de cura e recarga |
 | Persistência (save) | Planejado | 4 | IDs estáveis nos objetos |
 | Combate | Aguardando decisão | 5 | Esquema de controle, A ou B |

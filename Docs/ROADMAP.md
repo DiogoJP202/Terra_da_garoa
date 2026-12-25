@@ -102,14 +102,14 @@ Detalhes, ordem de corte e riscos em [AI/MILESTONES](AI/MILESTONES.md).
 
 ## Fase 2d: Telefone
 
-> **Implementada em 25/12/2026.** Aguarda uma partida do desenvolvedor, com fone. É a primeira parte do M2 e não espera o teste com cinco pessoas ([D-025](DECISIONS.md#d-025-o-telefone-antes-do-teste-do-m1)). As perguntas estão em [TESTING](TESTING.md#partida-com-o-telefone).
+> **Implementada e aceita em 25/12/2026:** depois da partida do desenvolvedor, o telefone fica no jogo. É a primeira parte do M2 e não esperou o teste com cinco pessoas ([D-025](DECISIONS.md#d-025-o-telefone-antes-do-teste-do-m1)). As perguntas para quem jogar estão em [TESTING](TESTING.md#partida-com-o-telefone).
 
 - **Objetivo:** descobrir se mandar a criatura para outro lugar, à distância, é divertido.
 - **Depende de:** Fase 2c.
 - **Entregáveis:** mapa `L_Prototype_Phone`, orelhão com telefone de disco e a mão do personagem, aparelhos na recepção e no serviço, bilhete com os ramais e pacote.
 - **Aceite:** T19 e T35, em [AI/TESTS](AI/TESTS.md), e uma partida do desenvolvedor.
 - **Riscos:** ficar fácil demais para quem já sabe o ramal; discar cansar.
-- **Decisões:** se o telefone fica no jogo, e em que época a história se passa.
+- **Decisões:** em que época a história se passa.
 - **Não implementar:** chuva que acaba, trem, poça, pisos e memória de portas.
 
 ## Fase 3: Visual PSX (paralela às fases 1 e 2)

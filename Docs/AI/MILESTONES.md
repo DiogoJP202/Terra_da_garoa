@@ -1,6 +1,6 @@
 # Etapas da IA
 
-> **Só o M1 e o telefone do M2 estão aprovados.** O código do M1 está pronto e espera o teste com cinco jogadores, que decide o resto do M2. O telefone não esperou por ele e também está pronto, à espera de uma partida ([D-025](../DECISIONS.md#d-025-o-telefone-antes-do-teste-do-m1)). As outras etapas são propostas. A ordem do jogo inteiro fica em [ROADMAP](../ROADMAP.md).
+> **Só o M1 e o telefone do M2 estão aprovados.** O código do M1 está pronto e espera o teste com cinco jogadores, que decide o resto do M2. O telefone não esperou por ele: está pronto e fica no jogo ([D-025](../DECISIONS.md#d-025-o-telefone-antes-do-teste-do-m1)). As outras etapas são propostas. A ordem do jogo inteiro fica em [ROADMAP](../ROADMAP.md).
 
 ## Prazo e premissas
 
