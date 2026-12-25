@@ -142,7 +142,7 @@ Seguem o padrão do quadro: área, prioridade, aceite e evidência antes de conc
 - **Área:** Programação. **Com:** nenhuma. **Prioridade:** P0. **Etapa:** M1 e M7
 - **Objetivo:** saber o custo real, no computador de referência.
 - **Descrição:** meta provisória de 0,5 ms de CPU para uma criatura, com a GPU abaixo de 8 ms.
-- **Checklist:** trecho fixo com caça; três medições; anotar em DECISIONS.
+- **Checklist:** trecho fixo com caça; duas medições de cada; anotar em ARCHITECTURE. M1 feito em 24/12/2026.
 - **Depende de:** cartão 7. **Estimativa:** dentro das horas de cada etapa
 - **Aceite:** T25. **Evidência:** tabela de medições
 

@@ -58,6 +58,7 @@ Escrita em 24/12/2026, antes do código. Os itens que o M1 mudou já estão corr
 | O que acontece ao ser pego? | Volta ao último ponto seguro | Luiz |
 | O barulho da cidade é a mecânica central (D-011)? | Decidir depois do teste | Equipe |
 | Controle A ou B no teste? | B, para não medir duas coisas ao mesmo tempo | Diogo |
+| A porta da rua se fecha sozinha? | Sim, antes do teste: abrir a janela na chuva passa a ser uma escolha que faz diferença. Os números estão em [PROTOTYPE](PROTOTYPE.md#jogador-robô-no-mapa-de-verdade) | Diogo |
 | Legendas de som são requisito? | Sim: sem elas, quem não ouve bem não joga | Equipe |
 | O corte das fases 4, 5, 7 e 8? | Aceitar, para caber no prazo | Equipe |
 

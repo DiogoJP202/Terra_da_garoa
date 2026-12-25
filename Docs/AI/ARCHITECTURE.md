@@ -361,9 +361,19 @@ Conferidas no código instalado, não só na documentação on-line, que já des
 
 ## Desempenho
 
-**Meta provisória:** 0,5 ms de CPU para toda a IA, com uma criatura. Ninguém mediu nada ainda. O M1 mede no pacote, com `-TDGBench` e Unreal Insights.
+**Meta provisória:** 0,5 ms de CPU para toda a IA, com uma criatura. **Cumprida.** Medição de 24/12/2026, no pacote e na máquina de referência, com ela caçando o tempo todo. Cada rodada tem 60 s, em seis câmeras:
 
-A tabela é aritmética, não medição. Supõe 4 ruídos por segundo do jogador, volume recalculado 5 vezes por segundo e até uma rota por segundo por criatura.
+| Situação | CPU por quadro, média | 95% dos quadros ficam abaixo de | GPU em 360 linhas, mediana de cada câmera |
+|---|---|---|---|
+| Seco, duas rodadas | 0,27 e 0,27 ms | 0,35 e 0,36 ms | 4,0 a 4,5 ms |
+| Chuva forte, duas rodadas | 0,27 e 0,27 ms | 0,36 e 0,37 ms | 4,3 a 4,6 ms |
+| Chuva forte, sem ela | 0,11 ms | 0,16 ms | 4,3 a 4,6 ms |
+
+- **Ela custa uns 0,16 ms, e quase tudo é para andar.** Ouvir, lembrar, decidir e achar o caminho, somados, dão cerca de 0,01 ms. O resto da conta é o movimento do jogador.
+- **A chuva custa uns 0,2 ms de GPU,** e o clarão não aparece na medição. A meta de 8 ms tem folga.
+- **A cada 5 s, um quadro sozinho leva de 13 a 17 ms de GPU,** com ou sem ela, no seco e na chuva. A causa não foi procurada.
+
+**Com mais criaturas,** a tabela é aritmética, não medição. Supõe 4 ruídos por segundo do jogador, volume recalculado 5 vezes por segundo e até uma rota por segundo por criatura.
 
 | Criaturas | Margens por segundo | Caminhos de áudio por segundo | Rotas por segundo | Situação |
 |---|---|---|---|---|
@@ -374,7 +384,7 @@ A tabela é aritmética, não medição. Supõe 4 ruídos por segundo do jogador
 | 20 | 80 | 100 | 20 | Exige outro desenho |
 | 50 | 200 | 250 | 50 | Fora do gênero |
 
-- **O que costuma pesar** é mover e animar personagens, não decidir. Isso também será medido.
+- **O que pesa é mover, não decidir.** Com modelo e animação, o custo sobe e precisa ser medido de novo.
 - **Memória não preocupa:** 8 indícios por criatura ocupam menos de 1 KB.
 - **Sem níveis de detalhe até 3 criaturas.** Reduzir a IA pela distância da câmera mudaria o comportamento fora do quadro, o que quebra T21 e T24.
 - **Fora do quadro continuam iguais:** audição, memória, navegação, passos e chamado. Com câmera fixa, ela pode estar a 2 m do jogador e fora da imagem. Só a animação pode perder qualidade.

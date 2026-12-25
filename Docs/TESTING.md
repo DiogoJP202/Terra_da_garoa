@@ -26,7 +26,7 @@ O tempo do jogo avança em passos fixos de 1/60 s. O resultado não depende da v
 | `TerraDaGaroa.Enemy.*` | Estado errado para cada ruído, memória que não enfraquece, ataque sem aviso ou através da parede, primeiro encontrão sem folga |
 | `TerraDaGaroa.Weather.*` | Chuva que não encobre ou encobre demais, trovão sem relâmpago antes, chamado da criatura que se perde na chuva |
 | `TerraDaGaroa.Creature.*` | Criatura que sabe onde o jogador está, trava em porta, desiste sem motivo, sai do prédio, pega quem já está na rua, procura para sempre, muda de ideia a cada ruído ou ataca sem que dê para ouvir |
-| `TerraDaGaroa.Creature.Match.*` | Partida que não dá para ganhar ou perder, que não recomeça, que acaba sem o documento, que muda com a câmera, que não se repete com a mesma semente ou que é registrada errado |
+| `TerraDaGaroa.Creature.Match.*` | Partida que não dá para ganhar ou perder, que não recomeça, que acaba sem o documento ou antes de o jogador sair do prédio, que muda com a câmera, que não se repete com a mesma semente ou que é registrada errado |
 | `TerraDaGaroa.Architecture.FoldersStayApart` | Pasta que inclui o que não deve: o som conhecendo o jogo, a criatura conhecendo o jogador, código definitivo usando o protótipo |
 | `TerraDaGaroa.Prototype.MapSetup` | Alvo faltando e porta na fronteira entre zonas |
 | `TerraDaGaroa.Prototype.WalkTheStreet` | Rua intransitável, câmera que não aparece, teclas `V` e `M` que não respondem |
@@ -56,7 +56,7 @@ O placar fica no log, uma linha `PARTIDA` por partida e uma `RESULTADO` no fim:
 Select-String -Path .\Saved\Automation\*\editor.log -Pattern 'RESULTADO jeito' | Select-Object -Last 1
 ```
 
-**Ela nunca fica presa?** Este, sim, aprova ou reprova. São partidas de 6 minutos de jogo, com alguém fazendo barulho ao acaso. Use depois de mexer no mapa, nas portas ou na navegação:
+**Ela nunca fica presa?** Este, sim, aprova ou reprova. São partidas de 6 minutos de jogo, com alguém fazendo barulho ao acaso. Use depois de mexer no mapa, nas portas ou na navegação. Cada partida leva quase um minuto neste computador:
 
 ```powershell
 .\Scripts\Invoke-Tests.ps1 -Filter TDGLong.Creature.NeverStuck -ExtraArguments '-TDGFrom=1 -TDGCount=5'
@@ -174,7 +174,7 @@ A tela mostra só as teclas de quem joga. As suas são:
 
 ### Dados da criatura
 
-Ficam em `Saved/Playtests/`, dentro da pasta do jogo, sem nada que identifique a pessoa. `criatura_v1.csv` tem uma linha por partida. `criatura_v1_eventos.csv` conta os acontecimentos de cada partida, em ordem. `sessao` e `partida` ligam os dois.
+Ficam em `Saved/Playtests/`, dentro da pasta do jogo, sem nada que identifique a pessoa. `criatura_v1.csv` tem uma linha por partida. `criatura_v1_eventos.csv` conta os acontecimentos de cada partida, em ordem. `sessao` e `partida` ligam os dois. A `sessao` é a data e a hora em que a primeira partida daquela abertura acabou.
 
 | Coluna | O que revela |
 |---|---|
@@ -197,13 +197,15 @@ Ficam em `Saved/Playtests/`, dentro da pasta do jogo, sem nada que identifique a
 
 ## Medição de desempenho
 
-Cada mapa do protótipo tem um modo que percorre três câmeras fixas em 360 e em 270 linhas, com o estilo do mapa, grava um CSV e uma imagem por passo e fecha o jogo em cerca de um minuto. No pacote Development:
+Cada mapa do protótipo tem um modo que percorre de três a seis câmeras fixas em 360 e em 270 linhas, com o estilo do mapa, grava um CSV e uma imagem por passo e fecha o jogo em um a dois minutos. No pacote Development:
 
 ```powershell
 .\TerraDaGaroa.exe -TDGBench=nome -ResX=1920 -ResY=1080 -fullscreen
 ```
 
-Para medir a rua, ponha o mapa logo depois do nome do jogo: `L_Prototype_Street`. Para medir outro estilo, acrescente `-TDGStyle=DA_Style_Soft`.
+Para medir outro mapa, ponha o nome dele logo depois do nome do jogo: `L_Prototype_Street` ou `L_Prototype_Creature`. Para medir outro estilo, acrescente `-TDGStyle=DA_Style_Soft`.
+
+**No mapa da criatura,** ela passa a medição inteira caçando, atraída por passos. Para chover, acrescente `-dpcvars="TDG.Weather=1"`. O custo dela está nas colunas `Exclusive/GameThread/` do CSV: `TDGSound`, `TDGCreature`, `Pathfinding` e `CharacterMovement`.
 
 Os arquivos vão para `Saved/Benchmarks/nome/`. Meça na tomada, sem outros programas pesados, e repita: duas medições que divergem mais de 10% não valem. Se divergirem, compare `GameThreadTime`: quando ele dobra junto com a GPU em uma cena parada, a causa é outro programa, não o jogo. Um vídeo no navegador também multiplica o tempo de GPU, e aí `GameThreadTime` quase não muda: meça o `L_Prototype_Camera` junto e compare com a tabela da [D-017](DECISIONS.md).
 

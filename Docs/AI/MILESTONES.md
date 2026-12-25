@@ -98,7 +98,7 @@ flowchart TD
 | 8 | Build para jogar e ajustar | P | Pronta |
 | 9 | Chuva forte, relâmpago e trovão, com os sons deles | P | Pronta: T04, T05, T22, T28 e T37 com o clima |
 | 10 | Registro em CSV e partidas longas | M | Pronta: T21, T24, T38, T39 e T27 completo |
-| 11 | Medição e build do teste com jogadores | P | Falta medir e aplicar o teste |
+| 11 | Medição e build do teste com jogadores | P | Pronta: T25. Falta o teste com pessoas |
 
 **Riscos**
 

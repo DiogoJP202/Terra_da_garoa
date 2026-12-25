@@ -107,7 +107,7 @@ Cada tema parte de algo que já existe no projeto.
 | Eventos | [TDGCombatComponent.h](../../Source/TerraDaGaroa/Combat/TDGCombatComponent.h#L98) e [TDGWeatherActor.h](../../Source/TerraDaGaroa/Weather/TDGWeatherActor.h) | Telefone | Quem ouve `OnNoise`? E por que a criatura não pode? |
 | C++ na Unreal e memória | [TDGSoundSubsystem.h](../../Source/TerraDaGaroa/Sound/TDGSoundSubsystem.h), lista de ouvintes | – | Por que ela guarda uma referência fraca de cada ouvinte? |
 | Dados fora do código | [TDGLocomotionConfig.h](../../Source/TerraDaGaroa/Character/TDGLocomotionConfig.h) | Horário do trem | Abra `DA_Creature` e `DA_Noise`. Que valores o Luiz pode mudar sem você? |
-| Medir | `-TDGBench` | Custo da IA | Quanto varia entre três rodadas iguais? |
+| Medir | `-TDGBench`, com o custo dela por quadro | Cenário definitivo e animação | Quanto varia entre três rodadas iguais? |
 | Depurar comportamento | Painel (`P`) e registro em CSV | – | Depois de ser pego, explique o motivo só pelo painel |
 
 **Resposta do exercício de grafos.** Com tudo fechado, há dois caminhos:

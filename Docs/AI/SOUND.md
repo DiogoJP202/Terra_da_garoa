@@ -176,7 +176,7 @@ fundo da sala = nível da chuva − perdas até a rua − 2 m por sala atravessa
 
 O M1 só tem dois climas: seco, ou chuva forte com trovões. Os outros são propostas. **A porta da rua também conta:** aberta, com a janela fechada, ela deixa entrar 7 na recepção e 5 no corredor.
 
-- **O fundo é calculado a cada ruído,** pelo mesmo caminho das portas. Guardar o resultado só vale a pena se a medição mostrar que pesa.
+- **O fundo é calculado a cada ruído,** pelo mesmo caminho das portas. Não precisa guardar o resultado: na [medição](ARCHITECTURE.md#desempenho), todo o som custou 0,005 ms por quadro.
 - **Com mais de um barulho de fundo, vale o mais alto.** Eles não se somam.
 - **Chuva e trovão nunca viram indício.** Ela não vai até a janela porque está chovendo.
 - **Fontes de fundo locais** usam a mesma peça: TV, rádio, calha, telhado de zinco, vazamento. Perto delas, a criatura ouve menos.
