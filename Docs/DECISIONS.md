@@ -30,6 +30,7 @@ Estados: `Aceita`, `Provisória`, `Aberta`, `Substituída`.
 | [D-022](#d-022-navegação-e-portas-da-criatura) | Navegação e portas da criatura | Provisória |
 | [D-023](#d-023-correr-não-escapa-da-criatura) | Correr não escapa da criatura | Provisória |
 | [D-024](#d-024-a-porta-da-rua-se-fecha-sozinha) | A porta da rua se fecha sozinha | Provisória |
+| [D-025](#d-025-o-telefone-antes-do-teste-do-m1) | O telefone antes do teste do M1 | Provisória |
 
 ---
 
@@ -309,3 +310,13 @@ O limite da [D-006](#d-006-renderer-forward-sem-lumen) é 8 ms. O quadro inteiro
 - **Justificativa:** no robô que anda ou escuta, em 120 partidas por condição, a chuva sozinha levava de 38% para 63% de vitórias, e a janela não mudava isso (60%). Com a mola, a chuva sozinha não ajuda (38%), e abrir a janela leva a 52%.
 - **Consequências:** fugir para a rua ficou mais difícil, porque é preciso abrir a porta com ela atrás. O robô que corre no seco caiu de 18% para 3%. Se os jogadores acharem injusto, o número a mexer é `Spring Seconds`, na `Porta_Rua` do mapa: zero desliga a mola. Todas as medições estão em [AI/PROTOTYPE](AI/PROTOTYPE.md#jogador-robô-no-mapa-de-verdade).
 - **Estado:** provisória. Quem decide é o teste com pessoas.
+
+## D-025: O telefone antes do teste do M1
+
+- **Data:** 25/12/2026
+- **Problema:** o M2 só começaria depois do teste com cinco pessoas, que ainda não aconteceu. E a proposta punha o telefone na recepção, a única entrada do prédio.
+- **Alternativas:** esperar o teste; fazer o M2 inteiro, com o risco de jogar fora a chuva que acaba e o sapato molhado; um número que o personagem lembra sozinho, mais simples, em que nada é digitado.
+- **Decisão:** só o telefone avança. Há um aparelho na sala de serviço, que ajuda, e outro na recepção, que atrapalha. O jogador lê os dois ramais em um bilhete e disca os números no orelhão, em um telefone de disco, com a mão do personagem na tela.
+- **Justificativa:** a criatura segue o toque com ou sem chuva, então o telefone vale qualquer que seja o resultado do teste. Digitar faz da investigação um conhecimento de quem joga: quem perde e recomeça já sabe o ramal. As partidas que levaram à sala de serviço estão em [AI/PROTOTYPE](AI/PROTOTYPE.md#onde-pôr-o-telefone).
+- **Consequências:** o mapa do M1 não muda, e o telefone ganha um mapa próprio. O disco sugere uma época, que a história ainda não definiu: é pergunta para o Luiz.
+- **Estado:** provisória. Falta jogar.

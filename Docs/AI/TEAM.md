@@ -97,7 +97,7 @@ Seguem o padrão do quadro: área, prioridade, aceite e evidência antes de conc
 **5. Puzzle do telefone**
 - **Área:** Game design. **Com:** Diogo. **Prioridade:** P1. **Etapa:** M2
 - **Objetivo:** uma investigação que rende uma ferramenta.
-- **Descrição:** o jogador descobre um número e usa o orelhão para tirar a criatura do caminho.
+- **Descrição:** o jogador descobre um número e usa o orelhão para tirar a criatura do caminho. O telefone que ajuda fica longe da entrada e do objetivo: na recepção, a ligação atrapalha. Ver `Docs/AI/PROTOTYPE.md`.
 - **Checklist:** onde está o número; pistas; solução; o que acontece no erro; caminho alternativo sem o telefone.
 - **Depende de:** nada para escrever; M1 para testar. **Estimativa:** Luiz define
 - **Aceite:** uma pessoa de fora resolve sem ajuda. **Evidência:** ficha e registro da partida
@@ -126,8 +126,8 @@ Seguem o padrão do quadro: área, prioridade, aceite e evidência antes de conc
 - **Área:** Programação. **Com:** Luiz. **Prioridade:** P1. **Etapa:** M2
 - **Objetivo:** transformar investigação em ferramenta.
 - **Descrição:** ver `Docs/AI/MILESTONES.md`.
-- **Checklist:** telefone; chuva que acaba; sapato molhado; pisos; trem; memória de portas.
-- **Depende de:** cartões 3 e 5. **Estimativa:** 1,5 a 3 h de implementação comigo
+- **Checklist:** telefone, em andamento; chuva que acaba; sapato molhado; pisos; trem; memória de portas.
+- **Depende de:** cartões 3 e 5, menos o telefone provisório. **Estimativa:** 1,5 a 3 h de implementação comigo
 - **Aceite:** T13, T14, T16, T19, T35. **Evidência:** pacote
 
 **9. Legendas de som**

@@ -1,6 +1,6 @@
 # Etapas da IA
 
-> **Só o M1 está aprovado.** O código está pronto e espera o teste com cinco jogadores, que decide o M2. As outras etapas são propostas. A ordem do jogo inteiro fica em [ROADMAP](../ROADMAP.md).
+> **Só o M1 e o telefone do M2 estão aprovados.** O código do M1 está pronto e espera o teste com cinco jogadores, que decide o resto do M2. O telefone não espera por ele ([D-025](../DECISIONS.md#d-025-o-telefone-antes-do-teste-do-m1)). As outras etapas são propostas. A ordem do jogo inteiro fica em [ROADMAP](../ROADMAP.md).
 
 ## Prazo e premissas
 
@@ -18,7 +18,9 @@ flowchart TD
     M1["M1: Ouvinte em caixas cinza"] --> P{"Portão: 5 jogadores"}
     P -- falhou --> AJ["Ajustar, até 2 vezes"]
     AJ --> P
-    P -- passou --> M2["M2: telefone e horários"]
+    M1 --> M2a["M2, primeira parte: telefone"]
+    P -- passou --> M2["M2, segunda parte: horários e rastros"]
+    M2a --> M2
   end
   subgraph T2["Segundo terço"]
     M3["M3: Ouvinte definitivo"] --> X["Um extra, se couber: M4, M5 ou M6"]
@@ -34,7 +36,8 @@ flowchart TD
 | Etapa | Prioridade | Horas comigo | Confiança |
 |---|---|---|---|
 | M1 Ouvinte em caixas cinza | P0 | 2 a 4 | Média |
-| M2 Telefone e horários | P1 | 1,5 a 3 | Média |
+| M2, primeira parte: telefone de disco | P1 | 1,5 a 3 | Média |
+| M2, segunda parte: horários e rastros | P1 | 1 a 2 | Média |
 | M3 Ouvinte definitivo | P0 | 2 a 3 | Baixa: depende de arte e som que ainda não existem |
 | M4 Reconstituição (extra) | P1 | 1 a 3 | Baixa: depende do desenho do escritório mental |
 | M5 Vizinha de Cima (extra) | P2 | cerca de 1 | Média |
@@ -119,13 +122,13 @@ Sem código. Roteiro em [PROTOTYPE](PROTOTYPE.md#teste-com-jogadores). A equipe 
 | | |
 |---|---|
 | **Objetivo** | Dar ao jogador ferramentas que vêm da investigação |
-| **Resultado jogável** | Descobrir um número, ligar do orelhão e passar enquanto ela atende |
-| **Pré-requisitos** | M1 aprovado no portão; puzzle do Luiz |
-| **Depende de** | Fase 2 reduzida: porta, documento e telefone definitivos |
-| **Arquivos** | `Sound/` (pisos, abertura com duas pontas), `Weather/` (transições), `Enemy/` (memória de portas), objetos da Fase 2 |
-| **Tarefas** | Telefone que toca, atende e fica fora do gancho; trem com horário; chuva que diminui; poça e sapato molhado; carpete e vidro; memória de portas |
+| **Resultado jogável** | Primeira parte: descobrir um ramal, ligar do orelhão e passar enquanto ela atende. Segunda: escolher a hora e o caminho |
+| **Pré-requisitos** | Primeira parte: nenhum. Começou em 25/12/2026, antes do portão ([D-025](../DECISIONS.md#d-025-o-telefone-antes-do-teste-do-m1)). Segunda: M1 aprovado no portão |
+| **Depende de** | Nada para o protótipo. As versões definitivas de porta, documento e telefone vêm com a Fase 2 reduzida e o puzzle do Luiz |
+| **Arquivos** | `Sound/` (abertura com duas pontas, pisos), `Camera/` (corte para o disco), `Prototype/` (aparelhos, orelhão e bilhete), `Weather/` (transições), `Enemy/` (memória de portas) |
+| **Tarefas** | Primeira parte: telefone de disco que toca, é atendido e fica fora do gancho; bilhete com os ramais. Segunda: trem com horário; chuva que diminui; poça e sapato molhado; carpete e vidro; memória de portas |
 | **Complexidade** | Média: quase tudo usa peças do M1 |
-| **Aceite** | T13, T14, T16, T19 e T35; uma pessoa de fora resolve o puzzle sem ajuda |
+| **Aceite** | Primeira parte: T19 e T35. Segunda: T13, T14 e T16. No fim, uma pessoa de fora resolve o puzzle sem ajuda |
 | **Riscos** | Muita regra nova de uma vez. Entram uma por vez, com teste |
 | **Alternativa mais simples** | Só o telefone e a chuva que acaba |
 | **O que dá para cortar** | Trem, vidro, carpete, memória de portas, nessa ordem |

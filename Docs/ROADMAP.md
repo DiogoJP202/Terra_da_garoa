@@ -12,6 +12,8 @@ flowchart LR
   F2b --> G1{G1 Controle A ou B}
   F2 --> G2{G2 Mecânica central}
   F2c --> G2
+  F2c --> F2d[2d Telefone]
+  F2d --> G2
   F2c --> F6
   G2 --> F4[4 Inventário e save]
   F2 --> F4
@@ -97,6 +99,18 @@ Detalhes, ordem de corte e riscos em [AI/MILESTONES](AI/MILESTONES.md).
 - **Riscos:** o jogador não perceber a regra; primeira vez com navegação, IA e áudio neste projeto.
 - **Decisões:** se o barulho da cidade é a mecânica central (D-011).
 - **Não implementar:** visão, combate, animação, telefone, inventário e arte final.
+
+## Fase 2d: Telefone
+
+> **Em andamento desde 25/12/2026.** É a primeira parte do M2 e não espera o teste com cinco pessoas ([D-025](DECISIONS.md#d-025-o-telefone-antes-do-teste-do-m1)).
+
+- **Objetivo:** descobrir se mandar a criatura para outro lugar, à distância, é divertido.
+- **Depende de:** Fase 2c.
+- **Entregáveis:** mapa `L_Prototype_Phone`, orelhão com telefone de disco e a mão do personagem, aparelhos na recepção e no serviço, bilhete com os ramais e pacote.
+- **Aceite:** T19 e T35, em [AI/TESTS](AI/TESTS.md), e uma partida do desenvolvedor.
+- **Riscos:** ficar fácil demais para quem já sabe o ramal; discar cansar.
+- **Decisões:** se o telefone fica no jogo, e em que época a história se passa.
+- **Não implementar:** chuva que acaba, trem, poça, pisos e memória de portas.
 
 ## Fase 3: Visual PSX (paralela às fases 1 e 2)
 

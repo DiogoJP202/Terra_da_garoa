@@ -109,17 +109,36 @@ Cinco pessoas mostram problemas grandes de compreensão. Não provam preferênci
 
 ## Versão expandida (M2)
 
-Entra só depois de o M1 passar. É a versão que dá nome ao protótipo.
+É a versão que dá nome ao protótipo. O telefone começou em 25/12/2026, antes do teste com jogadores, porque a criatura segue o toque com ou sem chuva ([D-025](../DECISIONS.md#d-025-o-telefone-antes-do-teste-do-m1)). O resto entra só depois de o M1 passar.
 
 | Novidade | Para que serve |
 |---|---|
-| Orelhão na rua e telefone na recepção | Isca à distância. Fora do gancho, une as duas salas pelo som |
+| Orelhão na rua, telefones na sala de serviço e na recepção | Isca à distância. Fora do gancho, une as duas salas pelo som |
 | Trem que passa em horário fixo | Janela previsível para agir |
 | Chuva que diminui e para | Acaba com a vantagem de esperar |
 | Poça na rua e sapato molhado | Chegar da chuva tem um custo dentro |
 | Piso de carpete e caco de vidro | Escolha de caminho |
 | Criatura que lembra das portas | A gaveta aberta do documento original, na versão barata |
 | Um puzzle do Luiz ligado ao telefone | Investigar rende uma ferramenta |
+
+### Onde pôr o telefone
+
+A proposta original punha o único telefone na recepção. Antes de programar, medi com um telefone falso, em uma cópia descartável, com o robô e as mesmas sementes em todos os casos. A margem é o intervalo de 95%.
+
+| O que o robô faz | Partidas | Vitórias | Margem |
+|---|---|---|---|
+| Não liga | 160 | 42% | 35 a 50 |
+| Liga para a recepção, só no seco | 80 | 38% | 28 a 48 |
+| Busca o bilhete na recepção, volta e liga para o serviço | 160 | 62% | 55 a 70 |
+| Já sabe o ramal e liga para o serviço | 160 | 82% | 75 a 87 |
+
+- **Na recepção, ligar não ajuda.** É a única entrada, e o toque traz a criatura para onde o jogador precisa passar. Esse ramal vira a resposta errada do puzzle.
+- **Ela derruba o fone ao chegar.** Se o aparelho tocasse até o fim, o robô venceria 98%.
+- **O perigo fica na volta.** No seco, ligando para o serviço, 14 das 16 derrotas foram depois de pegar o documento.
+
+O robô nunca se esconde, e o tempo do disco não entrou nessa conta.
+
+### O que fica para depois
 
 O Zelador, previsto no documento original, fica para depois do TCC. Ele pede visão, animação e objetos com estado. Em [CREATURES](CREATURES.md), a Vizinha de Cima cumpre o papel de segunda ameaça por uma fração do custo.
 

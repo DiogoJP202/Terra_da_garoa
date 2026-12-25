@@ -55,7 +55,7 @@ As posições usam a planta do [protótipo](PROTOTYPE.md#versão-mínima-m1). Sa
 | T14 Não nota o que não conhecia | Porta que ela nunca tocou | Abrir a porta; ela passa | Nada | Nenhum indício novo | M |
 | T16 Rastro expira | Jogador sai da poça | Andar por 30 s | Passo com 7 m de alcance por 20 s, depois 5 m | Volta ao normal entre 20 e 21 s. Pegada visível só existirá com uma criatura que enxerga | W |
 | T19 Puzzle continua possível | 20 sementes, 6 min, ela solta | Tentar o puzzle no fim | Resolve | Itens essenciais no lugar e com caminho livre | M |
-| T35 Telefone une duas salas | Aparelho fora do gancho na recepção e na rua | Fazer ruído em uma ponta | Ouvido na outra | Sem sinal com os dois no gancho | W |
+| T35 Telefone une duas salas | Aparelho fora do gancho no serviço e na rua | Fazer ruído em uma ponta | Ouvido na outra | Sem sinal com os dois no gancho | W |
 
 ## Etapas seguintes
 

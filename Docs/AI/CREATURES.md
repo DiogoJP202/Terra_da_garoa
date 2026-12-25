@@ -221,6 +221,6 @@ Se a equipe retomar a ideia, quatro camadas ficam separadas:
 
 | Ideia | Regra usada | Por que não trava o jogo |
 |---|---|---|
-| O número do telefone está em um documento. Ligar do orelhão a tira do corredor | Toque alcança 20 m | Dá para passar sem ligar, com mais risco |
+| Um bilhete traz os ramais do prédio. Ligar do orelhão para a sala certa tira a criatura do caminho | Toque alcança 20 m | Dá para passar sem ligar, com mais risco |
 | A porta só abre por dentro, e quem abre é ela | Ela abre portas para investigar | Existe outro caminho, mais longo |
 | A fechadura emperrada só pode ser forçada quando o trem passa | O trem é ruído de fundo | O trem sempre volta |
