@@ -95,6 +95,9 @@ namespace TDGPhoneTest
 		ATDGPrototypeVisitor* Body = nullptr;
 		UTDGEarComponent* Ear = nullptr;
 
+		/** Por onde a ligação passou, na ordem. */
+		TArray<ETDGCallState> Calls;
+
 		FCallBuilding()
 		{
 			Phone->SetExtension(TEXT("2131"));
@@ -103,6 +106,7 @@ namespace TDGPhoneTest
 			const FTransform Place(FRotator(0, -90, 0), FVector(720, -60, 0));
 			Payphone = GetTestWorld()->SpawnActorDeferred<ATDGPrototypePayphone>(ATDGPrototypePayphone::StaticClass(), Place);
 			Payphone->GetCall().SetPhones({ Phone, Reception });
+			Payphone->GetCall().OnChanged.AddLambda([this](ETDGCallState State) { Calls.Add(State); });
 			Payphone->FinishSpawning(Place);
 			Body = SpawnPlayer<ATDGPlayerController, ATDGPrototypeVisitor>(FVector(720, -160, 90), 90.f);
 			Ear = Body->FindComponentByClass<UTDGEarComponent>();
@@ -198,11 +202,14 @@ bool FTDGPhoneCallTest::RunTest(const FString& Parameters)
 
 	Someone->Destroy();
 	World.Phone->Interact(nullptr);
+	TestTrue(TEXT("Mexer em um telefone que ninguém chamou não muda nada no orelhão"), World.GetCall() == ETDGCallState::HungUp);
 	Payphone.Interact(World.Body);
 	World.Dial(TEXT("2131"));
 	TestTrue(TEXT("Com o fone de volta no gancho, o ramal atende outra ligação"), World.GetCall() == ETDGCallState::Ringing);
+	World.Calls.Reset();
 	Payphone.Press(2);
 	TestTrue(TEXT("Digitar enquanto toca desiste daquela ligação"), World.GetCall() == ETDGCallState::Dialing && World.Phone->GetState() == ETDGRoomPhoneState::OnHook);
+	TestTrue(TEXT("sem passar pelo ocupado"), World.Calls == TArray<ETDGCallState>({ ETDGCallState::Dialing }));
 	World.Dial(TEXT("114"));
 	TestTrue(TEXT("e chama o outro ramal"), World.Reception->GetState() == ETDGRoomPhoneState::Ringing && World.Phone->GetState() == ETDGRoomPhoneState::OnHook);
 	World.Advance(26.f);

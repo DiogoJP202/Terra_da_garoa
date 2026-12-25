@@ -302,6 +302,12 @@ bool FTDGPhoneLineTest::RunTest(const FString& Parameters)
 	TestNearlyEqual(TEXT("Com o fone no ouvido, os passos dela chegam com 9 - 1 - 1 - 2 m"), FromService.Sum.GetMargin(), 5.f, 0.01f);
 	TestTrue(TEXT("e saem abafados, como em um telefone"), FromService.Volume > 0.1f && FromService.Cutoff < 3400.f && FromService.Place.Equals(Outside.GetComponentLocation()));
 	TestEqual(TEXT("mas o que acontece na rua continua encoberto"), FromStreet.Volume, 0.f);
+	Building.Sound->MakeNoise(ETDGNoiseKind::DialClick, Outside.GetComponentLocation(), nullptr);
+	TestTrue(TEXT("Os estalos do próprio disco também vencem a chuva"), FromStreet.Volume > 0.1f);
+
+	UTDGPortalComponent& Another = *Building.SpawnHandset(14, 8);
+	Another.Connect(Outside);
+	TestTrue(TEXT("Uma linha tem duas pontas: ligar para outro lugar solta a antiga"), Outside.GetFarEnd() == &Another && !Inside.GetFarEnd());
 	return true;
 }
 
