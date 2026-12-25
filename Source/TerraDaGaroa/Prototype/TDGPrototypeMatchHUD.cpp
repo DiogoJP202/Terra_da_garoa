@@ -121,7 +121,7 @@ void ATDGPrototypeMatchHUD::DrawPanel(const ATDGPrototypeMatch& Match)
 		float Indent = 0.f;
 	};
 	TArray<FLine> Lines;
-	Lines.Add({ TEXT("R recomeça   C muda o clima   V visual   M mapa   P fecha"), White });
+	Lines.Add({ TEXT("R recomeça   C clima   V visual   B corpo   M mapa   P fecha"), White });
 	Lines.Add({ FString::Printf(TEXT("Semente %d   %s   partida há %d s"), Match.GetSeed(), Match.IsRaining() ? TEXT("chuva") : TEXT("seco"), FMath::RoundToInt32(Match.GetSeconds())), Gray });
 
 	const ATDGEnemyController* Mind = Match.GetMind();

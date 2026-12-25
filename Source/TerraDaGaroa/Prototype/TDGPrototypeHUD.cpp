@@ -7,6 +7,7 @@
 #include "Combat/TDGCombatComponent.h"
 #include "Engine/Canvas.h"
 #include "Prototype/TDGPlaytestRecorder.h"
+#include "Prototype/TDGPrototypeCharacter.h"
 #include "Prototype/TDGPrototypeController.h"
 #include "Visual/TDGVisualStyle.h"
 
@@ -49,7 +50,9 @@ void ATDGPrototypeHUD::DrawHUD()
 	DrawTextLine(Player->IsLockOn() ? TEXT("Mira: trava automática   T volta à mira pelo corpo") : TEXT("Mira: pelo corpo   T troca pela trava automática"), 32.f, 146.f, 1.f, FLinearColor(0.7f, 0.7f, 0.7f));
 	if (const UTDGVisualStyle* Style = Player->GetVisualStyle())
 	{
-		DrawTextLine(FString::Printf(TEXT("Visual: %s   V troca   M troca de mapa"), *Style->DisplayName.ToString()), 32.f, 174.f, 1.f, FLinearColor(0.7f, 0.7f, 0.7f));
+		const ATDGPrototypeCharacter* Dummy = Player->GetPawn<ATDGPrototypeCharacter>();
+		DrawTextLine(FString::Printf(TEXT("Visual: %s   V troca   Corpo: %s   B troca   M troca de mapa"), *Style->DisplayName.ToString(), Dummy ? *Dummy->GetBodyName().ToString() : TEXT("")),
+			32.f, 174.f, 1.f, FLinearColor(0.7f, 0.7f, 0.7f));
 	}
 	DrawTextLine(DescribeRun(*Player->GetRecorder()), 32.f, 202.f, 1.f, FLinearColor(1.f, 0.85f, 0.5f));
 
