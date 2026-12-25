@@ -16,7 +16,7 @@ Estados: `Implementado e validado`, `Implementado e não validado`, `Planejado`,
 | Criatura que caça pelo som | Implementado, aguardando playtest | 2c | Som |
 | Chuva e trovão cobrindo ruídos | Implementado, aguardando playtest | 2c | Som |
 | Telefone de disco e ramais | Implementado e aceito pelo desenvolvedor, aguardando playtest | 2d | Som, criatura |
-| Corpo animado do jogador | Implementado, aguardando a partida do desenvolvedor | Antes do [M3](AI/MILESTONES.md#m3-ouvinte-definitivo) | Movimentação, som, mira |
+| Corpo animado do jogador | Implementado e aceito pelo desenvolvedor, aguardando playtest | Antes do [M3](AI/MILESTONES.md#m3-ouvinte-definitivo) | Movimentação, som, mira |
 | Inventário e recursos | Aguardando decisão | 4 | Mecânica central, regras de cura e recarga |
 | Persistência (save) | Planejado | 4 | IDs estáveis nos objetos |
 | Combate | Aguardando decisão | 5 | Esquema de controle, A ou B |
@@ -215,6 +215,8 @@ Estados: `Implementado e validado`, `Implementado e não validado`, `Planejado`,
 - Velocidade, giro, mira, colisão e alcance dos ruídos são os de antes.
 
 **Limites conhecidos:** os pés giram junto com o corpo e escorregam um pouco ao frear ou raspar na parede. Facada, ferimento e morte não têm animação.
+
+**Estado:** aceito como está em 25/12/2026, depois de o desenvolvedor jogar nos quatro mapas. A lista abaixo não foi respondida item por item. A escolha do corpo é da equipe, e até lá fica o que dobra.
 
 **Critérios de aceite**
 

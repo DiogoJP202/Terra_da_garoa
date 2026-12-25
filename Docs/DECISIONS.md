@@ -32,7 +32,7 @@ Estados: `Aceita`, `Provisória`, `Aberta`, `Substituída`.
 | [D-024](#d-024-a-porta-da-rua-se-fecha-sozinha) | A porta da rua se fecha sozinha | Provisória |
 | [D-025](#d-025-o-telefone-antes-do-teste-do-m1) | O telefone antes do teste do M1 | Aceita |
 | [D-026](#d-026-repositório-público-no-github) | Repositório público no GitHub | Aceita |
-| [D-027](#d-027-o-passo-manda-na-animação-e-no-ruído) | O passo manda na animação e no ruído | Provisória |
+| [D-027](#d-027-o-passo-manda-na-animação-e-no-ruído) | O passo manda na animação e no ruído | Aceita |
 
 ---
 
@@ -352,3 +352,4 @@ O limite da [D-006](#d-006-renderer-forward-sem-lumen) é 8 ms. O quadro inteiro
 O limite da [D-006](#d-006-renderer-forward-sem-lumen) é 8 ms. Com e sem o boneco na tela, a diferença fica perto de 0,1 ms, menor do que a que existe entre duas rodadas iguais. A animação leva de 0,1 a 0,2 ms de CPU por quadro. As rodadas em que outro programa atrapalhou foram repetidas.
 
 - **Consequências:** toda animação de andar começa com o pé esquerdo encostando, tem o direito na metade e não sai do lugar. Um teste confere. O tamanho do passo passa a variar com a velocidade, e de costas ele encurta de 75 para 58 cm.
+- **Estado:** aceita em 25/12/2026, junto com o boneco, depois da partida do desenvolvedor.

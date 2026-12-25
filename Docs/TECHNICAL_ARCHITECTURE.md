@@ -2,7 +2,7 @@
 
 ## Estado atual
 
-**Implementado na Fase 1:** movimento, câmera por zonas e interação de teste, no mapa `L_Prototype_Camera`. **Na Fase 2b:** mira, disparo e faca de teste. As duas aguardam playtest. **Na Fase 3:** estilo visual, material-base e a rua `L_Prototype_Street`, aguardando aprovação da equipe. **Na Fase 2c:** som por salas, chuva e uma criatura que caça pelo ouvido, no mapa `L_Prototype_Creature`, aguardando o teste com jogadores. **Na Fase 2d:** um telefone de disco que atrai a criatura, no mapa `L_Prototype_Phone`, aceito pelo desenvolvedor. **Antes do M3:** um boneco animado no lugar da cápsula do jogador, aguardando a partida do desenvolvedor. A câmera fixa está confirmada. Falta escolher entre os controles A e B ([D-010](DECISIONS.md)).
+**Implementado na Fase 1:** movimento, câmera por zonas e interação de teste, no mapa `L_Prototype_Camera`. **Na Fase 2b:** mira, disparo e faca de teste. As duas aguardam playtest. **Na Fase 3:** estilo visual, material-base e a rua `L_Prototype_Street`, aguardando aprovação da equipe. **Na Fase 2c:** som por salas, chuva e uma criatura que caça pelo ouvido, no mapa `L_Prototype_Creature`, aguardando o teste com jogadores. **Na Fase 2d:** um telefone de disco que atrai a criatura, no mapa `L_Prototype_Phone`, aceito pelo desenvolvedor. **Antes do M3:** um boneco animado no lugar da cápsula do jogador, aceito pelo desenvolvedor. A câmera fixa está confirmada. Falta escolher entre os controles A e B ([D-010](DECISIONS.md)).
 
 Para entender o código, comece pelo [guia de leitura](CODE_GUIDE.md).
 

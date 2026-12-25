@@ -167,7 +167,7 @@ Seguem o padrão do quadro: área, prioridade, aceite e evidência antes de conc
 ### Arte 3D
 
 **13. Personagem de teste animado**
-- **Estado:** feito com um boneco provisório em 25/12/2026, aguardando a partida do Diogo. As regras estão em [ART_PIPELINE](../ART_PIPELINE.md#personagens). Falta escolher entre corpo rígido e com deformação, decidir quem anima o definitivo e passar pelo caminho um corpo do Thiago.
+- **Estado:** feito com um boneco provisório, jogado e aceito pelo Diogo em 25/12/2026. As regras estão em [ART_PIPELINE](../ART_PIPELINE.md#personagens). Falta escolher entre corpo rígido e com deformação, decidir quem anima o definitivo e passar pelo caminho um corpo do Thiago.
 - **Área:** Arte 3D. **Com:** Diogo. **Prioridade:** P0. **Etapa:** antes do M3
 - **Objetivo:** provar o caminho do Blender à Unreal com um personagem.
 - **Descrição:** um boneco simples. O pedido era parado e andar; o jogo já tinha corrida, passo leve, giro e mira, então o boneco tem todas.

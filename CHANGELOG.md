@@ -4,7 +4,7 @@ Formato inspirado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/)
 
 ## Não lançado
 
-Primeiro personagem animado do projeto, provisório, que aguarda a partida do desenvolvedor.
+Primeiro personagem animado do projeto, provisório, aceito pelo desenvolvedor.
 
 ### Adicionado
 
