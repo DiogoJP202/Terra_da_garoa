@@ -19,6 +19,8 @@ class UTDGVisualStyle;
  *
  * A segunda tag da câmera (por exemplo "Z1") dá nome aos arquivos.
  *
+ * O personagem aparece parado em cada imagem, como em uma partida.
+ *
  * No mapa da criatura, ela passa a medição inteira perseguindo passos de corrida que soam
  * diante da câmera, porque é caçando que ela mais custa.
  */
@@ -43,6 +45,9 @@ private:
 	void EndCapture();
 	void FinishStep();
 	void Finish();
+
+	/** Põe o personagem no meio da imagem, de frente para a câmera. */
+	void PlaceCharacter(const ACameraActor& Camera) const;
 
 	/** Um passo de corrida no ponto do chão que está no meio da imagem. */
 	void LureCreature();

@@ -3,9 +3,12 @@
 #include "Prototype/TDGBenchmarkRunner.h"
 
 #include "Camera/CameraActor.h"
+#include "Components/CapsuleComponent.h"
 #include "Enemy/TDGEnemy.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/HUD.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/KismetSystemLibrary.h"
@@ -92,16 +95,19 @@ void ATDGBenchmarkRunner::Start(const FString& InName)
 
 	if (APlayerController* Player = GetWorld()->GetFirstPlayerController())
 	{
-		// O personagem e a interface não fazem parte do que está sendo medido.
+		// A interface não faz parte do que está sendo medido.
 		Player->bAutoManageActiveCameraTarget = false;
 		Player->DisableInput(Player);
-		if (Player->GetPawn())
-		{
-			Player->GetPawn()->SetActorHiddenInGame(true);
-		}
 		if (Player->GetHUD())
 		{
 			Player->GetHUD()->bShowHUD = false;
+		}
+
+		// O personagem só posa. Sem colisão, a criatura não o encontra, e a medição não acaba em derrota.
+		if (ACharacter* Body = Player->GetPawn<ACharacter>())
+		{
+			Body->GetCharacterMovement()->DisableMovement();
+			Body->SetActorEnableCollision(false);
 		}
 	}
 
@@ -124,6 +130,7 @@ void ATDGBenchmarkRunner::BeginStep()
 
 	const FStep& Step = Steps[StepIndex];
 	Player->SetViewTarget(Step.Camera.Get());
+	PlaceCharacter(*Step.Camera);
 
 	Style->TargetLines = Step.Lines;
 	StyleActor->SetStyle(Style);
@@ -161,6 +168,37 @@ void ATDGBenchmarkRunner::Finish()
 {
 	UE_LOG(LogTDG, Display, TEXT("Medição concluída: %d de %d passos em %s"), StepIndex, Steps.Num(), *OutputFolder);
 	UKismetSystemLibrary::QuitGame(this, nullptr, EQuitPreference::Quit, false);
+}
+
+void ATDGBenchmarkRunner::PlaceCharacter(const ACameraActor& Camera) const
+{
+	constexpr double WallGap = 40.0;
+	constexpr double CloseUpDistance = 150.0;
+
+	ACharacter* Body = GetWorld()->GetFirstPlayerController()->GetPawn<ACharacter>();
+	if (!Body)
+	{
+		return;
+	}
+
+	// O meio do corpo no meio da imagem. Se a câmera vir uma parede ali, à frente dela.
+	const double HalfHeight = Body->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+	const FVector Eye = Camera.GetActorLocation();
+	const FVector Forward = Camera.GetActorForwardVector();
+	FVector Place = Eye + Forward * ((Eye.Z - HalfHeight) / FMath::Max(-Forward.Z, 0.1));
+	FHitResult Hit;
+	if (GetWorld()->LineTraceSingleByChannel(Hit, Eye, Place, ECC_Visibility))
+	{
+		Place = Hit.ImpactPoint + Hit.ImpactNormal * WallGap;
+	}
+	if (GetWorld()->LineTraceSingleByChannel(Hit, Place, Place - FVector(0.0, 0.0, 1000.0), ECC_Visibility))
+	{
+		Place.Z = Hit.ImpactPoint.Z + HalfHeight;
+	}
+	Body->SetActorLocationAndRotation(Place, FRotator(0.0, Camera.GetActorRotation().Yaw + 180.0, 0.0));
+
+	// De tão perto, como no orelhão, ele taparia a imagem. Na partida o jogo também o esconde.
+	Body->SetActorHiddenInGame(FVector::Dist(Eye, Place) < CloseUpDistance);
 }
 
 void ATDGBenchmarkRunner::LureCreature()

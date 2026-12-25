@@ -259,7 +259,7 @@ Cada mapa do protótipo tem um modo que percorre de três a sete câmeras fixas 
 
 Para medir outro mapa, ponha o nome dele logo depois do nome do jogo: `L_Prototype_Street`, `L_Prototype_Creature` ou `L_Prototype_Phone`. Para medir outro estilo, acrescente `-TDGStyle=DA_Style_Soft`.
 
-O personagem aparece parado no meio de cada imagem. Nas medições até a `v0.4.0` ele ficava escondido, então não compare as duas sem lembrar disso.
+O personagem aparece parado no meio de cada imagem, menos na de perto do orelhão, em que o jogo também o esconde. Nas medições até a `v0.4.0` ele ficava escondido, então não compare as duas sem lembrar disso.
 
 **Nos mapas da criatura e do telefone,** ela passa a medição inteira caçando, atraída por passos. No do telefone, a sétima câmera é a de perto do orelhão. Para chover, acrescente `-dpcvars="TDG.Weather=1"`. O custo dela está nas colunas `Exclusive/GameThread/` do CSV: `TDGSound`, `TDGCreature`, `Pathfinding` e `CharacterMovement`.
 
