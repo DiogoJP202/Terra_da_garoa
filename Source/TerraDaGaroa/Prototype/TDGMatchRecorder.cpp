@@ -21,7 +21,7 @@
 namespace
 {
 	/** Abaixo disto o jogador está parado, em cm/s. */
-	constexpr double StillSpeed = 10.0;
+	constexpr double StandingSpeed = 10.0;
 
 	int32 Milliseconds(float Seconds)
 	{
@@ -117,7 +117,7 @@ void UTDGMatchRecorder::TickComponent(float DeltaTime, ELevelTick TickType, FAct
 	{
 		return;
 	}
-	if (Player->GetVelocity().Size2D() < StillSpeed)
+	if (Player->GetVelocity().Size2D() < StandingSpeed)
 	{
 		Counters.Still += DeltaTime;
 		return;
