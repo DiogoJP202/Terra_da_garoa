@@ -1,6 +1,6 @@
 # Som e clima
 
-> **No código desde 24/12/2026:** a regra, as salas, as portas, a TV, a chuva forte, os trovões e o que o jogador ouve. [Superfícies](#superfícies-m2) vem no M2. Os números são pontos de partida, para ajustar jogando.
+> **No código desde 24/12/2026:** a regra, as salas, as portas, a TV, a chuva forte, os trovões e o que o jogador ouve. O telefone entrou em 25/12/2026. [Superfícies](#superfícies-m2) vem na segunda parte do M2. Os números são pontos de partida, para ajustar jogando.
 
 Para quem programa, faz áudio ou desenha cenário. As outras peças estão em [ARCHITECTURE](ARCHITECTURE.md).
 
@@ -28,11 +28,13 @@ Tudo é medido em metros, para caber na cabeça: "porta fechada custa 6 metros",
 | TV ligada | 10 | M1 |
 | Correr | 12 | M1 |
 | Porta batida | 18 | M1 |
-| Telefone tocando | 20 | M2 |
 | Chamado da criatura | 28 | M1 |
+| Telefone tocando | 30 | M2 |
 | Trovão | 30 por uns 2 s | M1 |
 | Grito de alerta e aviso de ataque | 40 | M1 |
 | Tiro | 60 | M3 |
+
+**Do telefone, no M2:** pegar ou largar o fone, 3; disco girando, 4; tons no fone, 5; estalo do disco, 6; fone caindo, 10. O toque tem 30 m, e não os 20 da proposta: com 20, do escritório ela ouvia só "algum barulho", parava para escutar e não chegava a ir.
 
 O grito e o aviso têm 40 m para vencer o trovão com a janela aberta. Com os 28 m do chamado, o golpe poderia vir sem o jogador ouvir nada antes.
 
@@ -45,6 +47,7 @@ O grito e o aviso têm 40 m para vencer o trovão com a janela aberta. Com os 28
 | Porta | 0 | 2 | 6 |
 | Janela | 0 | – | 8 |
 | Escada | 3 | – | – |
+| Linha de telefone | 2 | – | não passa |
 
 No M1 a porta só fica aberta ou fechada. A encostada e a escada ficam para depois.
 
@@ -109,6 +112,7 @@ flowchart TD
 - **O lugar imaginado fica a pelo menos 45 cm das paredes.** Mais perto que isso, o chão livre mais próximo podia ser o do outro lado, sem caminho até lá, e ela desistia de um ruído que tinha ouvido.
 - **Em outra sala,** ela só sabe de qual porta veio o som. Vai até a porta, escuta de novo e só então entra.
 - **Na própria porta,** o ruído parece vir do outro lado. Quem abre a porta da sala em que ela está a chama até a porta.
+- **Pela linha de telefone,** o som entra por um fone e sai no outro. Para ela, um passo na calçada parece vir do aparelho da sala, e não da rua. Ela volta a conferir o aparelho.
 - **O tipo do ruído** só é reconhecido com margem de 3 m ou mais. Abaixo disso é "algum barulho".
 - **Quem fez o ruído nunca é informado.** O sistema de som usa um número interno para a criatura não ouvir a si mesma, e esse número não sai dele.
 

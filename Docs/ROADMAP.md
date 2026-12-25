@@ -102,7 +102,7 @@ Detalhes, ordem de corte e riscos em [AI/MILESTONES](AI/MILESTONES.md).
 
 ## Fase 2d: Telefone
 
-> **Em andamento desde 25/12/2026.** É a primeira parte do M2 e não espera o teste com cinco pessoas ([D-025](DECISIONS.md#d-025-o-telefone-antes-do-teste-do-m1)).
+> **Implementada em 25/12/2026.** Aguarda uma partida do desenvolvedor, com fone. É a primeira parte do M2 e não espera o teste com cinco pessoas ([D-025](DECISIONS.md#d-025-o-telefone-antes-do-teste-do-m1)). As perguntas estão em [TESTING](TESTING.md#partida-com-o-telefone).
 
 - **Objetivo:** descobrir se mandar a criatura para outro lugar, à distância, é divertido.
 - **Depende de:** Fase 2c.

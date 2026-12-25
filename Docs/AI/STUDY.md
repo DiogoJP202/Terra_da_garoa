@@ -104,7 +104,7 @@ Cada tema parte de algo que já existe no projeto.
 | Probabilidade e semente | [TDGEnemyController.cpp](../../Source/TerraDaGaroa/Enemy/TDGEnemyController.cpp), `PickPoint`, e T27 completo, com 20 sementes | Teste com cinco pessoas | Por que 5 pessoas mostram um problema, mas não provam uma preferência? |
 | Máquina de estados | [TDGEnemyRules.h](../../Source/TerraDaGaroa/Enemy/TDGEnemyRules.h) | Segunda criatura | Desenhe os cinco estados no papel, só lendo a função. Compare com o diagrama de [ARCHITECTURE](ARCHITECTURE.md#decisão) |
 | Nota (utility) | `TDGTargetRules::Score` e [TDGEvidence.h](../../Source/TerraDaGaroa/Enemy/TDGEvidence.h), `Note` | Ritmo, se entrar | Um ruído de força 6 a 10 m e outro de força 4 a 2 m: qual ela segue? Resposta abaixo |
-| Eventos | [TDGCombatComponent.h](../../Source/TerraDaGaroa/Combat/TDGCombatComponent.h#L98) e [TDGWeatherActor.h](../../Source/TerraDaGaroa/Weather/TDGWeatherActor.h) | Telefone | Quem ouve `OnNoise`? E por que a criatura não pode? |
+| Eventos | [TDGCombatComponent.h](../../Source/TerraDaGaroa/Combat/TDGCombatComponent.h#L98) e [TDGPhoneCallComponent.h](../../Source/TerraDaGaroa/Prototype/TDGPhoneCallComponent.h) | – | Quem ouve `OnNoise`? E por que a criatura não pode? |
 | C++ na Unreal e memória | [TDGSoundSubsystem.h](../../Source/TerraDaGaroa/Sound/TDGSoundSubsystem.h), lista de ouvintes | – | Por que ela guarda uma referência fraca de cada ouvinte? |
 | Dados fora do código | [TDGLocomotionConfig.h](../../Source/TerraDaGaroa/Character/TDGLocomotionConfig.h) | Horário do trem | Abra `DA_Creature` e `DA_Noise`. Que valores o Luiz pode mudar sem você? |
 | Medir | `-TDGBench`, com o custo dela por quadro | Cenário definitivo e animação | Quanto varia entre três rodadas iguais? |

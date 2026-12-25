@@ -126,7 +126,7 @@ Seguem o padrão do quadro: área, prioridade, aceite e evidência antes de conc
 - **Área:** Programação. **Com:** Luiz. **Prioridade:** P1. **Etapa:** M2
 - **Objetivo:** transformar investigação em ferramenta.
 - **Descrição:** ver `Docs/AI/MILESTONES.md`.
-- **Checklist:** telefone, em andamento; chuva que acaba; sapato molhado; pisos; trem; memória de portas.
+- **Checklist:** telefone, pronto à espera de partida; chuva que acaba; sapato molhado; pisos; trem; memória de portas.
 - **Depende de:** cartões 3 e 5, menos o telefone provisório. **Estimativa:** 1,5 a 3 h de implementação comigo
 - **Aceite:** T13, T14, T16, T19, T35. **Evidência:** pacote
 

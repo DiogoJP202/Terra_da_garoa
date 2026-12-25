@@ -4,7 +4,7 @@ Formato inspirado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/)
 
 ## Não lançado
 
-Protótipo da criatura (Fase 2c), no seco e na chuva. Aguarda o teste com cinco pessoas de fora.
+Protótipo da criatura (Fase 2c), no seco e na chuva, que aguarda o teste com cinco pessoas de fora, e telefone para atraí-la (Fase 2d), que aguarda a primeira partida.
 
 ### Adicionado
 
@@ -19,6 +19,11 @@ Protótipo da criatura (Fase 2c), no seco e na chuva. Aguarda o teste com cinco 
 - Registro de cada partida em `criatura_v1.csv` e `criatura_v1_eventos.csv`, para conferir o que a pessoa contou.
 - A medição de desempenho inclui a criatura caçando.
 - `New-Package.ps1 -StartMap`, para a build abrir em um mapa escolhido.
+- Mapa `L_Prototype_Phone`: o mesmo prédio, com um orelhão na rua, dois telefones e um bilhete com os ramais. Ligar para o ramal certo tira a criatura do caminho.
+- Telefone de disco com câmera de perto: o jogador digita o número, e a mão do personagem disca.
+- Linha aberta: quando a criatura derruba o fone, a rua e aquele cômodo passam a se ouvir.
+- Oito sons provisórios do telefone, feitos por script em `Art/Phone/`.
+- As ligações entram no registro de acontecimentos.
 - Teste que impede a criatura de conhecer o jogador e o som de conhecer o resto do jogo.
 
 ### Alterado

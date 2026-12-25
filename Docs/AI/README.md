@@ -1,6 +1,6 @@
 # IA dos inimigos
 
-> **A primeira criatura já caça no protótipo,** no seco e na chuva forte. Falta o teste com cinco pessoas, que decide se a ideia continua. O resto é planejamento. O que funciona está em [GAMEPLAY_SYSTEMS](../GAMEPLAY_SYSTEMS.md).
+> **A primeira criatura já caça no protótipo,** no seco e na chuva forte, e um telefone já a atrai para longe. Falta o teste com cinco pessoas, que decide se a ideia continua. O resto é planejamento. O que funciona está em [GAMEPLAY_SYSTEMS](../GAMEPLAY_SYSTEMS.md).
 
 **A ideia em uma frase:** você não se esconde atrás de móveis, você se esconde dentro do barulho da cidade.
 
@@ -27,7 +27,7 @@
 | [TEAM](TEAM.md) | Pedidos por pessoa e cartões para o Trello |
 | [STUDY](STUDY.md) | Decisões explicadas e trilha de estudos |
 
-A ordem do jogo inteiro fica em [ROADMAP](../ROADMAP.md), e as decisões em [DECISIONS](../DECISIONS.md), de D-018 a D-024. Para ler o código da criatura em ordem, use o [CODE_GUIDE](../CODE_GUIDE.md#9-som).
+A ordem do jogo inteiro fica em [ROADMAP](../ROADMAP.md), e as decisões em [DECISIONS](../DECISIONS.md), de D-018 a D-025. Para ler o código da criatura em ordem, use o [CODE_GUIDE](../CODE_GUIDE.md#9-som).
 
 ## Síntese
 

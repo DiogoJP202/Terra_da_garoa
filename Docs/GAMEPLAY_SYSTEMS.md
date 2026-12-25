@@ -1,6 +1,6 @@
 # Sistemas de gameplay
 
-Atualize a coluna de estado no mesmo commit que mudar o sistema. Os sistemas das fases 1, 2b e 2c são protótipo: passam nos testes, mas ainda não foram avaliados por jogadores. O estilo visual não é gameplay e está em [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md#estilo-visual).
+Atualize a coluna de estado no mesmo commit que mudar o sistema. Os sistemas das fases 1, 2b, 2c e 2d são protótipo: passam nos testes, mas ainda não foram avaliados por jogadores. O estilo visual não é gameplay e está em [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md#estilo-visual).
 
 Estados: `Implementado e validado`, `Implementado e não validado`, `Planejado`, `Bloqueado`, `Aguardando decisão`, `Descartado`.
 
@@ -15,6 +15,7 @@ Estados: `Implementado e validado`, `Implementado e não validado`, `Planejado`,
 | Som por salas e portas | Implementado, aguardando playtest | 2c | Movimentação |
 | Criatura que caça pelo som | Implementado, aguardando playtest | 2c | Som |
 | Chuva e trovão cobrindo ruídos | Implementado, aguardando playtest | 2c | Som |
+| Telefone de disco e ramais | Implementado, aguardando playtest | 2d | Som, criatura |
 | Inventário e recursos | Aguardando decisão | 4 | Mecânica central, regras de cura e recarga |
 | Persistência (save) | Planejado | 4 | IDs estáveis nos objetos |
 | Combate | Aguardando decisão | 5 | Esquema de controle, A ou B |
@@ -150,6 +151,44 @@ Estados: `Implementado e validado`, `Implementado e não validado`, `Planejado`,
 - [ ] Quem é pego consegue dizer por quê.
 - [ ] O jogador percebe sozinho que a chuva muda o jogo.
 - [ ] O [teste com cinco pessoas](AI/PROTOTYPE.md#teste-com-jogadores) atinge os mínimos.
+
+## Fase 2d: o telefone
+
+**Mapa:** `Content/TDG/Prototypes/Phone/L_Prototype_Phone`. É o prédio da Fase 2c com um orelhão na rua, um telefone na recepção, outro na área de serviço e um bilhete no balcão da recepção.
+
+**Objetivo:** o mesmo da Fase 2c. Dá para vencer sem ligar.
+
+**Regras do orelhão**
+
+- `E` pega o fone, e a câmera corta para perto do disco.
+- `0` a `9`, em cima ou no teclado numérico, discam. Dá para digitar rápido: os números esperam a vez.
+- A mão leva o dedo ao furo, gira o disco até o batente e solta. O disco volta a 10 estalos por segundo, e o zero vale dez estalos. Um ramal leva de 2 a 8 s.
+- O quarto número completa a ligação. Ramal que não existe ou fora do gancho dá ocupado.
+- `E` ou `WASD` largam o fone. No meio de uma ligação ele fica pendurado, e a ligação continua. `E` volta a ela. Discar de novo desliga e começa outra.
+- Só quem está com o fone ouve a linha, e a chuva da rua não a encobre.
+
+**Regras dos telefones do prédio**
+
+- Tocam até 5 vezes, uma a cada 5 s. Se ninguém vem, a ligação cai.
+- Quando a criatura chega a 1,30 m, derruba o fone. O toque para e a linha abre: a rua e aquele cômodo passam a se ouvir, com perda de 2 m.
+- Com o fone caído, o ramal dá ocupado. `E` no aparelho o põe de volta no gancho.
+- Ela se acostuma com o toque, como com a TV. Não sabe o que é um telefone: só vai conferir um barulho.
+
+| Ruído | Alcance |
+|---|---|
+| Telefone tocando | 30 m |
+| Fone caindo | 10 m |
+| Estalo do disco | 6 m |
+| Tom de linha, de chamada ou de ocupado | 5 m |
+| Disco girando | 4 m |
+| Pegar ou largar o fone | 3 m |
+
+**Critérios de aceite**
+
+- [ ] Discar continua bom na terceira ligação.
+- [ ] Dá para saber, só pelo fone, que ela atendeu.
+- [ ] Fica claro qual ramal ajuda.
+- [ ] Depois de ligar, entrar ainda dá medo.
 
 ## Fases seguintes
 

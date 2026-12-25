@@ -1,6 +1,6 @@
 # Etapas da IA
 
-> **Só o M1 e o telefone do M2 estão aprovados.** O código do M1 está pronto e espera o teste com cinco jogadores, que decide o resto do M2. O telefone não espera por ele ([D-025](../DECISIONS.md#d-025-o-telefone-antes-do-teste-do-m1)). As outras etapas são propostas. A ordem do jogo inteiro fica em [ROADMAP](../ROADMAP.md).
+> **Só o M1 e o telefone do M2 estão aprovados.** O código do M1 está pronto e espera o teste com cinco jogadores, que decide o resto do M2. O telefone não esperou por ele e também está pronto, à espera de uma partida ([D-025](../DECISIONS.md#d-025-o-telefone-antes-do-teste-do-m1)). As outras etapas são propostas. A ordem do jogo inteiro fica em [ROADMAP](../ROADMAP.md).
 
 ## Prazo e premissas
 
@@ -123,12 +123,12 @@ Sem código. Roteiro em [PROTOTYPE](PROTOTYPE.md#teste-com-jogadores). A equipe 
 |---|---|
 | **Objetivo** | Dar ao jogador ferramentas que vêm da investigação |
 | **Resultado jogável** | Primeira parte: descobrir um ramal, ligar do orelhão e passar enquanto ela atende. Segunda: escolher a hora e o caminho |
-| **Pré-requisitos** | Primeira parte: nenhum. Começou em 25/12/2026, antes do portão ([D-025](../DECISIONS.md#d-025-o-telefone-antes-do-teste-do-m1)). Segunda: M1 aprovado no portão |
+| **Pré-requisitos** | Primeira parte: nenhum. Foi feita em 25/12/2026, antes do portão ([D-025](../DECISIONS.md#d-025-o-telefone-antes-do-teste-do-m1)). Segunda: M1 aprovado no portão |
 | **Depende de** | Nada para o protótipo. As versões definitivas de porta, documento e telefone vêm com a Fase 2 reduzida e o puzzle do Luiz |
 | **Arquivos** | `Sound/` (abertura com duas pontas, pisos), `Camera/` (corte para o disco), `Prototype/` (aparelhos, orelhão e bilhete), `Weather/` (transições), `Enemy/` (memória de portas) |
 | **Tarefas** | Primeira parte: telefone de disco que toca, é atendido e fica fora do gancho; bilhete com os ramais. Segunda: trem com horário; chuva que diminui; poça e sapato molhado; carpete e vidro; memória de portas |
 | **Complexidade** | Média: quase tudo usa peças do M1 |
-| **Aceite** | Primeira parte: T19 e T35. Segunda: T13, T14 e T16. No fim, uma pessoa de fora resolve o puzzle sem ajuda |
+| **Aceite** | Primeira parte: T19 e T35, que passam. Segunda: T13, T14 e T16. No fim, uma pessoa de fora resolve o puzzle sem ajuda |
 | **Riscos** | Muita regra nova de uma vez. Entram uma por vez, com teste |
 | **Alternativa mais simples** | Só o telefone e a chuva que acaba |
 | **O que dá para cortar** | Trem, vidro, carpete, memória de portas, nessa ordem |

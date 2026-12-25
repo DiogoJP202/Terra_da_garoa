@@ -2,7 +2,7 @@
 
 ## Estado atual
 
-**Implementado na Fase 1:** movimento, câmera por zonas e interação de teste, no mapa `L_Prototype_Camera`. **Na Fase 2b:** mira, disparo e faca de teste. As duas aguardam playtest. **Na Fase 3:** estilo visual, material-base e a rua `L_Prototype_Street`, aguardando aprovação da equipe. **Na Fase 2c:** som por salas, chuva e uma criatura que caça pelo ouvido, no mapa `L_Prototype_Creature`, aguardando o teste com jogadores. A câmera fixa está confirmada. Falta escolher entre os controles A e B ([D-010](DECISIONS.md)).
+**Implementado na Fase 1:** movimento, câmera por zonas e interação de teste, no mapa `L_Prototype_Camera`. **Na Fase 2b:** mira, disparo e faca de teste. As duas aguardam playtest. **Na Fase 3:** estilo visual, material-base e a rua `L_Prototype_Street`, aguardando aprovação da equipe. **Na Fase 2c:** som por salas, chuva e uma criatura que caça pelo ouvido, no mapa `L_Prototype_Creature`, aguardando o teste com jogadores. **Na Fase 2d:** um telefone de disco que atrai a criatura, no mapa `L_Prototype_Phone`, aguardando a primeira partida. A câmera fixa está confirmada. Falta escolher entre os controles A e B ([D-010](DECISIONS.md)).
 
 Para entender o código, comece pelo [guia de leitura](CODE_GUIDE.md).
 
@@ -45,7 +45,7 @@ flowchart LR
 |---|---|---|---|
 | `ATDGPlayerController` | n/a | Traduz input em intenção; repassa o corte ao personagem; converte o cursor da mira em um ponto do mundo | Mover o personagem ou decidir até onde a mira vai |
 | `UTDGLocomotionComponent` | Personagem | Intenção + ângulo da visão → movimento e rotação | Conhecer câmeras concretas |
-| `UTDGCameraDirectorComponent` | Controller | Escolhe a câmera ativa; emite `OnCameraCut` | Ler input |
+| `UTDGCameraDirectorComponent` | Controller | Escolhe a câmera ativa, entre as zonas ou em um close; emite `OnCameraCut` | Ler input |
 | `ATDGCameraZone` | Mapa | Volume com câmera associada e prioridade | Decidir a troca sozinho |
 | `UTDGCombatComponent` | Personagem | Estados da arma, limite da mira, escolha de alvo na trava, golpe e dano; avisa por `OnAttack` | Saber qual câmera está ativa |
 | `UTDGWeaponConfig` | Data Asset | Números de um ataque: dano, alcance, raio, tempos, carga e empurrão | Ter lógica |
@@ -61,10 +61,13 @@ flowchart LR
 | `ATDGEnemyController` | Criatura | Lembra, escolhe o que seguir e manda o corpo andar | Saber onde o jogador está |
 | `ATDGEnemy` | Mapa | Corpo: anda, esbarra em portas, grita e sente quem está ao alcance | Decidir |
 | `ATDGWeatherActor` | Mapa, um por mapa | Liga a chuva e os trovões no sistema de som e faz o clarão | Conhecer a criatura ou o jogador |
+| `ATDGPrototypePayphone` | Mapa do telefone | Junta disco, mão, close e teclas enquanto alguém usa o orelhão | Saber em que pé está a ligação |
+| `UTDGPhoneCallComponent` | Orelhão | Em que pé está a ligação e que tom se ouve no fone | Conhecer disco, mão ou teclas |
+| `ATDGPrototypeRoomPhone` | Mapa do telefone | Toca, percebe que alguém chegou e cai do gancho | Saber quem ligou ou quem chegou |
 
 O GameMode apenas define classes padrão. Regras de porta, dano ou pista nunca ficam nele.
 
-**Regras sem mundo.** `TDGMovementRules.h`, `TDGZoneSelector.h`, `TDGTargetRules.h`, `TDGAttackState.h`, `TDGAimRules.h`, `TDGFrame.h`, `TDGPixelSize.h`, `TDGSoundRules.h`, `TDGSoundPath.h`, `TDGEvidence.h` e `TDGEnemyRules.h` recebem valores e devolvem valores. Os componentes só fazem a ligação com a Unreal. Isso permite testar a regra sem abrir mapa.
+**Regras sem mundo.** `TDGMovementRules.h`, `TDGZoneSelector.h`, `TDGTargetRules.h`, `TDGAttackState.h`, `TDGAimRules.h`, `TDGFrame.h`, `TDGPixelSize.h`, `TDGSoundRules.h`, `TDGSoundPath.h`, `TDGEvidence.h`, `TDGEnemyRules.h` e `TDGDialMotion.h` recebem valores e devolvem valores. Os componentes só fazem a ligação com a Unreal. Isso permite testar a regra sem abrir mapa.
 
 **Dependência proibida.** Nada fora de `Prototype/` inclui arquivos de `Prototype/`. Essa pasta será apagada. Do mesmo modo, `Combat/` não inclui nada de `Camera/` nem de `Player/` ([D-009](DECISIONS.md)). `Sound/` não inclui nenhuma outra pasta do jogo, e `Enemy/` e `Weather/` só incluem `Sound/` ([D-020](DECISIONS.md#d-020-indício-sem-autor)). O teste `Architecture.FoldersStayApart` confere as pastas do protótipo, do som, da criatura e do clima.
 
@@ -93,6 +96,24 @@ A ordem em cada quadro é controller, combate, locomotion e CharacterMovement. A
 ### Por que a criatura não conhece o jogador
 
 No código, a posição do jogador está sempre a uma chamada de distância, e um atalho no fim do prazo estragaria o jogo sem ninguém notar. Por isso o som apaga o autor antes de entregar o indício, e um teste reprova se `Enemy/` incluir as pastas do jogador ou da câmera, ou usar o que dá o lugar exato de um ruído. Ela só acha alguém encostando nele. As peças e o caminho de um ruído estão em [AI/ARCHITECTURE](AI/ARCHITECTURE.md).
+
+### Por que a linha telefônica é uma abertura
+
+A conta do som já sabe passar por portas. Uma linha aberta é mais uma passagem entre dois cômodos, só que com as pontas longe uma da outra: o som entra por um fone e sai no outro, com perda de 2 m.
+
+Com isso, nada precisou ser escrito para a criatura. Quem está no orelhão ouve a sala dela, ela ouve os passos na calçada, e a chuva da rua entra na sala pelo fone. E quem decide o que passa é a mesma conta de sempre.
+
+```mermaid
+flowchart LR
+  Keys[Teclas do telefone] --> Pay[ATDGPrototypePayphone]
+  Pay <-- números, ângulo e estalos --> Motion[FTDGDialMotion]
+  Pay -- quatro números --> Call[UTDGPhoneCallComponent]
+  Call -- tocar ou parar --> Room[ATDGPrototypeRoomPhone]
+  Room -- toque --> Sound[UTDGSoundSubsystem]
+  Sound -- indício --> Enemy[Criatura]
+  Room -. alguém derrubou o fone .-> Call
+  Call -- une os dois fones --> Sound
+```
 
 ## Fluxo de uma troca de câmera
 
@@ -138,7 +159,7 @@ Source/TerraDaGaroa/
 ├── Enemy/                     # memória, estados e corpo da criatura
 ├── Weather/                   # chuva, relâmpago e trovão
 ├── Visual/                    # estilo visual e tamanho do pixel
-├── Prototype/                 # descartável: portas, TV, alvos, partida, HUD, playtest, medição
+├── Prototype/                 # descartável: portas, TV, telefone, alvos, partida, HUD, playtest, medição
 └── Tests/                     # testes de automação
 ```
 

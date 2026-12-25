@@ -42,6 +42,7 @@ São funções e structs que recebem valores e devolvem valores. Dá para entend
 | `Sound/TDGSoundPath.h` | Por quais portas o som chega mais inteiro? |
 | `Enemy/TDGEvidence.h` | Quanto esta lembrança ainda vale? |
 | `Enemy/TDGEnemyRules.h` | O que a criatura faz agora? |
+| `Prototype/TDGDialMotion.h` | Onde estão o disco e o dedo agora? Quantos estalos já passaram? |
 
 Leia cada uma junto com o teste correspondente em `Tests/`. Os testes descrevem o comportamento em frases.
 
@@ -134,6 +135,20 @@ Leia `Enemy/TDGEnemyController.cpp` nesta ordem:
 
 O protótipo junta tudo em `Prototype/TDGPrototypeMatch.cpp`: ganhar, ser pego, recomeçar e escolher o clima. `Prototype/TDGMatchRecorder.cpp` só assiste e anota, com os avisos que as outras peças já dão. Nenhuma regra depende dele.
 
+## 11. Telefone
+
+Siga uma ligação, da tecla ao ouvido da criatura:
+
+1. `Prototype/TDGDialMotion.h`: a regra do disco. `Press` põe um número na fila, e `Advance` diz o ângulo, o lugar do dedo e quantos estalos aconteceram. Não há animação: a mão e o som leem esta conta.
+2. `Prototype/TDGPrototypePayphone.cpp`: `Interact` e `Leave` chamam `SetInUse`, que liga e desliga tudo o que só vale com o fone na mão. `Tick` pergunta à regra e move as peças.
+3. `Prototype/TDGPhoneCallComponent.cpp`: em que pé está a ligação. Recebe o número pronto.
+4. `Prototype/TDGPrototypeRoomPhone.cpp`: toca, percebe que alguém chegou e derruba o fone.
+5. `Sound/TDGPortalComponent.cpp`, `Connect`: une os dois fones. **Para o som, uma linha aberta é uma porta com um lado na rua e o outro na sala.** É por isso que a criatura ouve quem está no orelhão sem nenhuma regra nova.
+
+**O detalhe que costuma confundir:** as teclas. Com o fone na mão, `IMC_Phone` entra por cima de `IMC_Prototype`, e `WASD` larga o fone em vez de andar. Os contextos pertencem ao jogador local, que sobrevive à troca de mapa. Por isso `EndPlay` os devolve: sem isso, recomeçar com o fone na mão deixaria o personagem sem andar.
+
+**Experimente:** em `BP_Payphone`, abra `Pace` e mude `Return Speed` de 300 para 600 e disque. O disco volta na metade do tempo, e os estalos acompanham sem mudar mais nada.
+
 ## Onde mexer para
 
 | Quero | Vou em |
@@ -156,6 +171,10 @@ O protótipo junta tudo em `Prototype/TDGPrototypeMatch.cpp`: ganhar, ser pego, 
 | Mudar velocidades, audição, folga, aviso ou memória da criatura | Asset `DA_Creature`, sem recompilar |
 | Mudar o quanto a chuva e o trovão encobrem | `Rain` e `Thunder` em `DA_Noise`, sem recompilar |
 | Mudar o intervalo dos trovões, o tempo do aviso ou o clarão | Ator `Clima`, no mapa da criatura |
+| Mudar a velocidade do disco e da mão | `Pace` em `BP_Payphone` |
+| Mudar quantas vezes um telefone toca, ou a que distância ela derruba o fone | `Rings` e `Notice Radius` em `BP_RoomPhone` |
+| Mudar um ramal ou o texto do bilhete | `Telefone_Recepcao`, `Telefone_Servico` e `Bilhete_Ramais`, no mapa do telefone. Um teste confere se combinam |
+| Mudar a frase do objetivo | `Objective` e `Return Objective` no ator da partida, no mapa |
 | Criar uma sala | Arraste `TDGRoomVolume` para o mapa e ajuste a caixa. Ela deve encostar nas vizinhas |
 | Ligar duas salas | `BP_Opening_Door`, `BP_Opening_Window` ou, em um vão sem porta, `TDGPassage` |
 | Saber por que a criatura fez algo | Painel (`P`) ou as linhas `Criatura;` do log |
@@ -173,3 +192,4 @@ O protótipo junta tudo em `Prototype/TDGPrototypeMatch.cpp`: ganhar, ser pego, 
 | 7 | Espaço de recorte (clip space) e a divisão por W, interpolação com e sem perspectiva, pontilhado ordenado (matriz de Bayer), ordem do pós-processamento |
 | 9 | Grafos e Dijkstra, subsistemas da Unreal, escala de volume e filtro passa-baixa |
 | 10 | Máquina de estados, malha de navegação, timers, sorteio com semente |
+| 11 | Contextos de input com prioridade, movimento por regra em vez de animação, tempo de vida do jogador local e do mapa |
