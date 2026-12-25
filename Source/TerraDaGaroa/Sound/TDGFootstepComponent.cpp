@@ -2,8 +2,10 @@
 
 #include "Sound/TDGFootstepComponent.h"
 
+#include "Components/SkeletalMeshComponent.h"
 #include "Engine/World.h"
-#include "GameFramework/Actor.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "Sound/TDGSoundSubsystem.h"
 
 namespace
@@ -13,6 +15,9 @@ namespace
 
 	/** Abaixo disto o corpo está parado. */
 	constexpr float StillSpeed = 10.f;
+
+	/** Girando mais rápido que isto, em graus por segundo, os pés precisam se mexer. */
+	constexpr float TurningSpeed = 20.f;
 }
 
 UTDGFootstepComponent::UTDGFootstepComponent()
@@ -21,9 +26,9 @@ UTDGFootstepComponent::UTDGFootstepComponent()
 	PrimaryComponentTick.bCanEverTick = true;
 
 	Strides = {
-		{ 100.f, 50.f, ETDGNoiseKind::SoftStep },
-		{ 250.f, 75.f, ETDGNoiseKind::Step },
-		{ 1000.f, 110.f, ETDGNoiseKind::RunStep },
+		{ 80.f, 50.f, 100.f, ETDGNoiseKind::SoftStep },
+		{ 170.f, 75.f, 250.f, ETDGNoiseKind::Step },
+		{ 360.f, 110.f, 1000.f, ETDGNoiseKind::RunStep },
 	};
 }
 
@@ -33,26 +38,67 @@ void UTDGFootstepComponent::Setup(const TArray<FTDGStride>& InStrides, float InB
 	BreathSeconds = InBreathSeconds;
 }
 
+void UTDGFootstepComponent::BeginPlay()
+{
+	Super::BeginPlay();
+	LastYaw = static_cast<float>(GetOwner()->GetActorRotation().Yaw);
+
+	// Movimento, depois passo, depois animação. Em outra ordem, o pé mostraria a distância do quadro anterior.
+	if (const ACharacter* Body = Cast<ACharacter>(GetOwner()))
+	{
+		AddTickPrerequisiteComponent(Body->GetCharacterMovement());
+		Body->GetMesh()->AddTickPrerequisiteComponent(this);
+	}
+}
+
+float UTDGFootstepComponent::FindLength(float Speed) const
+{
+	FVector2f Slower = FVector2f::ZeroVector;
+	for (const FTDGStride& Stride : Strides)
+	{
+		const FVector2f Faster(Stride.Speed, Stride.Length);
+		if (Speed <= Faster.X)
+		{
+			return FMath::GetMappedRangeValueClamped(FVector2f(Slower.X, Faster.X), FVector2f(Slower.Y, Faster.Y), Speed);
+		}
+		Slower = Faster;
+	}
+	return Slower.Y;
+}
+
+ETDGNoiseKind UTDGFootstepComponent::FindKind(float Speed) const
+{
+	const FTDGStride* Stride = Strides.FindByPredicate([Speed](const FTDGStride& Candidate) { return Speed <= Candidate.MaxSpeed; });
+	return Stride ? Stride->Kind : Strides.Last().Kind;
+}
+
 void UTDGFootstepComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 
-	const float Speed = static_cast<float>(GetOwner()->GetVelocity().Size2D());
-	Walked += Speed * DeltaTime;
+	const FVector Velocity = GetOwner()->GetVelocity();
+	const float Speed = static_cast<float>(Velocity.Size2D());
+	const float Yaw = static_cast<float>(GetOwner()->GetActorRotation().Yaw);
+	const float Turned = FMath::FindDeltaAngleDegrees(LastYaw, Yaw);
+	LastYaw = Yaw;
 	SinceNoise += DeltaTime;
 
-	const FTDGStride* Stride = Strides.FindByPredicate([Speed](const FTDGStride& Candidate) { return Speed <= Candidate.MaxSpeed; });
-	if (!Stride && !Strides.IsEmpty())
+	const bool bWalking = Speed >= StillSpeed && !Strides.IsEmpty();
+	bStepping = bWalking || FMath::Abs(Turned) > TurningSpeed * DeltaTime;
+	StepLength = bWalking ? FindLength(Speed) : 0.f;
+
+	if (bWalking)
 	{
-		Stride = &Strides.Last();
+		const bool bBackwards = FVector::DotProduct(Velocity, GetOwner()->GetActorForwardVector()) < 0.0;
+		if (Cycle.Walk((bBackwards ? -Speed : Speed) * DeltaTime, StepLength))
+		{
+			MakeNoise(FindKind(Speed));
+		}
+		return;
 	}
 
-	if (Stride && Walked >= Stride->Length)
-	{
-		Walked = 0.f;
-		MakeNoise(Stride->Kind);
-	}
-	else if (Speed < StillSpeed && BreathSeconds > 0.f && SinceNoise >= BreathSeconds)
+	Cycle.Turn(Turned);
+	if (BreathSeconds > 0.f && SinceNoise >= BreathSeconds)
 	{
 		MakeNoise(ETDGNoiseKind::Breath);
 	}

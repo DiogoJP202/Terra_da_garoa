@@ -7,6 +7,7 @@
 #include "Prototype/TDGPrototypeOpening.h"
 #include "Prototype/TDGPrototypeTV.h"
 #include "Prototype/TDGPrototypeVisitor.h"
+#include "Sound/TDGFootstepComponent.h"
 #include "Sound/TDGPortalComponent.h"
 #include "Sound/TDGSoundSubsystem.h"
 #include "Tests/TDGTestWorld.h"
@@ -109,18 +110,52 @@ bool FTDGGaitNoiseTest::RunTest(const FString& Parameters)
 	World.bKeepBreath = false;
 
 	// A distância se soma entre as paradas. Sem isso, toques curtos na tecla seriam um jeito de passar em silêncio.
-	const FVector Start = World.Body->GetActorLocation();
-	constexpr int32 Pieces = 10;
-	int32 Steps = 0;
-	for (int32 Piece = 0; Piece < Pieces; ++Piece)
+	for (const double Turn : { 0.0, 60.0 })
 	{
-		World.Walk(ETDGGait::Walk, 0.25f);
-		World.Advance(0.5f);
-		Steps += World.Noises.Num();
+		constexpr int32 Pieces = 10;
+		int32 Steps = 0;
+		double Meters = 0.0;
+		for (int32 Piece = 0; Piece < Pieces; ++Piece)
+		{
+			Meters += World.Walk(ETDGGait::Walk, 0.25f);
+			World.Advance(0.5f);
+			Steps += World.Noises.Num();
+			World.Body->AddActorWorldRotation(FRotator(0.0, Turn, 0.0));
+			World.Advance(0.05f);
+		}
+		TestTrue(FString::Printf(TEXT("Cada pedacinho é menor que um passo (%.2f m)"), Meters / Pieces), Meters / Pieces < 0.75);
+		TestTrue(FString::Printf(TEXT("Andar aos pedacinhos também faz barulho, girando %.0f graus entre eles (%d passos em %.1f m)"), Turn, Steps, Meters),
+			Steps >= FMath::FloorToInt32(Meters / (0.75 * 1.25)));
 	}
-	const double Meters = FVector::Dist2D(Start, World.Body->GetActorLocation()) / 100.0;
-	TestTrue(FString::Printf(TEXT("Cada pedacinho é menor que um passo (%.2f m)"), Meters / Pieces), Meters / Pieces < 0.75);
-	TestTrue(FString::Printf(TEXT("Andar aos pedacinhos também faz barulho (%d passos em %.1f m)"), Steps, Meters), Steps >= FMath::FloorToInt32(Meters / 0.75));
+	World.Body->SetActorRotation(FRotator::ZeroRotator);
+	World.Advance(0.1f);
+
+	// A animação lê estes números. O comprimento do passo é o da tabela em cada velocidade.
+	const UTDGFootstepComponent* Feet = World.Body->FindComponentByClass<UTDGFootstepComponent>();
+	TestTrue(TEXT("Parado, os pés não se mexem"), !Feet->IsStepping() && Feet->GetStride() == 0.f);
+	for (const TPair<ETDGGait, float>& Case : { TPair<ETDGGait, float>(ETDGGait::Soft, 50.f), { ETDGGait::Walk, 75.f }, { ETDGGait::Run, 110.f } })
+	{
+		World.SetGait(Case.Key);
+		World.Body->GetLocomotion()->SetMoveInput(FVector2D(0, 1), 0.f);
+		World.Advance(1.f);
+		TestTrue(TEXT("Andando, os pés se mexem"), Feet->IsStepping());
+		TestNearlyEqual(TEXT("Comprimento do passo"), Feet->GetStride(), Case.Value, 0.5f);
+	}
+	World.Body->GetLocomotion()->SetMoveInput(FVector2D::ZeroVector, 0.f);
+	World.Advance(1.f);
+
+	World.Noises.Reset();
+	const float PhaseBefore = Feet->GetPhase();
+	for (int32 Frame = 0; Frame < 30; ++Frame)
+	{
+		World.Body->AddActorWorldRotation(FRotator(0.0, 3.0, 0.0));
+		World.Advance(FTDGTestWorld::FrameTime);
+		TestTrue(TEXT("Girando no lugar, os pés se mexem"), Feet->IsStepping());
+	}
+	TestNearlyEqual(TEXT("Um quarto de volta é um passo e meio"), FMath::Frac(Feet->GetPhase() - PhaseBefore), 0.75f, 0.01f);
+	TestTrue(TEXT("e não faz barulho"), World.Noises.IsEmpty());
+	World.Body->SetActorRotation(FRotator::ZeroRotator);
+	World.Advance(0.1f);
 
 	World.SpawnBlock(World.Body->GetActorLocation() + FVector(60, 0, 0), FVector(20, 200, 150));
 	World.Walk(ETDGGait::Run, 1.f);
