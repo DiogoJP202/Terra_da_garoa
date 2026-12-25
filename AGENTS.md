@@ -81,13 +81,13 @@ Antes de dizer que algo funciona, compile os dois targets e rode os testes. Rela
 
 - Ver uma versão antiga de um arquivo: `git restore --source=<commit> -- <arquivo>`, com o editor fechado.
 - Desfazer um commit já compartilhado: `git revert <commit>`.
-- Backup: ainda não há remoto. Copie a pasta do projeto, incluindo `.git`, para outro disco.
+- Backup: o remoto é o `origin`, em <https://github.com/DiogoJP202/Terra_da_garoa> ([D-026](Docs/DECISIONS.md#d-026-repositório-público-no-github)). Ele só tem o que foi enviado: `git status -sb` mostra se falta algo.
 
 ## Restrições técnicas
 
 - Windows com limite de 260 caracteres por caminho: mantenha nomes curtos.
 - Não altere configurações de renderização sem medir. Mudanças em `r.Substrate`, `r.AllowStaticLighting` e `r.ForwardShading` recompilam shaders.
-- Nunca versione tokens ou credenciais. O template da Unreal gera um token em `DefaultEngine.ini` quando o plugin AndroidFileServer está ativo; ele está desligado neste projeto.
+- **O repositório é público.** Nunca versione tokens, credenciais ou contatos de pessoas. O template da Unreal gera um token em `DefaultEngine.ini` quando o plugin AndroidFileServer está ativo; ele está desligado neste projeto.
 
 ## Erros conhecidos
 

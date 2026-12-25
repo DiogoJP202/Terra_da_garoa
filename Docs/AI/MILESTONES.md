@@ -254,4 +254,4 @@ O documento original propunha dez marcos. Eles foram fundidos porque cada etapa 
 | Som que o jogador ouve diferente do que ela ouve | Média | Alto | A mesma conta alimenta os dois |
 | Planta real quebra as regras do som | Média | Médio | T31 roda no mapa novo |
 | Resto do jogo não cabe em 3 meses | Alta | Alto | Corte proposto em [ROADMAP](../ROADMAP.md) |
-| Uma cópia só do projeto | Alta | Alto | Criar o repositório remoto. Pendente desde a Fase 0 |
+| Perder trabalho que ainda não foi enviado | Média | Alto | Enviar a `main` ao GitHub depois de cada merge ([D-026](../DECISIONS.md#d-026-repositório-público-no-github)) |

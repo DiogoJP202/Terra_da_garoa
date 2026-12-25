@@ -12,7 +12,7 @@ Estados: `Aceita`, `Provisória`, `Aberta`, `Substituída`.
 | [D-004](#d-004-referência-de-desempenho-é-gpu-integrada) | Referência de desempenho é GPU integrada | Aceita |
 | [D-005](#d-005-ray-tracing-desligado) | Ray Tracing desligado | Aceita |
 | [D-006](#d-006-renderer-forward-sem-lumen) | Renderer: Forward, sem Lumen | Provisória |
-| [D-007](#d-007-git-com-lfs-e-github-privado) | Git com LFS e GitHub privado | Aceita |
+| [D-007](#d-007-git-com-lfs-e-github-privado) | Git com LFS e GitHub privado | Aceita, em parte substituída |
 | [D-008](#d-008-visualstudiotools-é-opcional-e-não-versionado) | VisualStudioTools opcional | Aceita |
 | [D-009](#d-009-combate-único-entre-perspectivas) | Combate único entre perspectivas | Aceita |
 | [D-010](#d-010-perspectiva-e-esquema-de-controle) | Câmera fixa; controles em aberto | Parcial |
@@ -30,7 +30,8 @@ Estados: `Aceita`, `Provisória`, `Aberta`, `Substituída`.
 | [D-022](#d-022-navegação-e-portas-da-criatura) | Navegação e portas da criatura | Provisória |
 | [D-023](#d-023-correr-não-escapa-da-criatura) | Correr não escapa da criatura | Provisória |
 | [D-024](#d-024-a-porta-da-rua-se-fecha-sozinha) | A porta da rua se fecha sozinha | Provisória |
-| [D-025](#d-025-o-telefone-antes-do-teste-do-m1) | O telefone antes do teste do M1 | Provisória |
+| [D-025](#d-025-o-telefone-antes-do-teste-do-m1) | O telefone antes do teste do M1 | Aceita |
+| [D-026](#d-026-repositório-público-no-github) | Repositório público no GitHub | Aceita |
 
 ---
 
@@ -121,9 +122,9 @@ O quadro inteiro, com CPU, ficou entre 5,4 e 6,4 ms a 640x360 no pacote. Medir p
 - **Data:** 23/12/2026
 - **Problema:** versionar binários com 2 ou 3 pessoas editando na Unreal.
 - **Alternativas:** outro serviço Git; decidir depois.
-- **Decisão:** Git com LFS. O remoto será um repositório privado no GitHub, ainda não criado.
+- **Decisão:** Git com LFS, com o remoto no GitHub. Ele seria privado, o que a [D-026](#d-026-repositório-público-no-github) substituiu.
 - **Justificativa:** o GitHub oferece bloqueio de arquivos do LFS, necessário para binários em equipe, e tem plano gratuito suficiente para começar.
-- **Consequências:** o plano gratuito inclui 10 GiB de armazenamento e 10 GiB de banda por mês ([documentação](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-storage-and-bandwidth-usage)). O atributo `lockable` só entra com o remoto. **Até lá existe uma única cópia do projeto.**
+- **Consequências:** o plano gratuito inclui 10 GiB de armazenamento e 10 GiB de banda por mês ([documentação](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-storage-and-bandwidth-usage)). O atributo `lockable` só entra com o remoto.
 
 ## D-008: VisualStudioTools é opcional e não versionado
 
@@ -320,3 +321,12 @@ O limite da [D-006](#d-006-renderer-forward-sem-lumen) é 8 ms. O quadro inteiro
 - **Justificativa:** a criatura segue o toque com ou sem chuva, então o telefone vale qualquer que seja o resultado do teste. Digitar faz da investigação um conhecimento de quem joga: quem perde e recomeça já sabe o ramal. As partidas que levaram à sala de serviço, e as que conferiram a previsão com o telefone pronto, estão em [AI/PROTOTYPE](AI/PROTOTYPE.md#onde-pôr-o-telefone).
 - **Consequências:** o mapa do M1 não muda, e o telefone ganha um mapa próprio. O disco sugere uma época, que a história ainda não definiu: é pergunta para o Luiz.
 - **Estado:** aceita em 25/12/2026, depois da partida do desenvolvedor: o telefone fica no jogo. A época da história continua em aberto.
+
+## D-026: Repositório público no GitHub
+
+- **Data:** 25/12/2026
+- **Problema:** o projeto existia em um único computador. A [D-007](#d-007-git-com-lfs-e-github-privado) previa um repositório privado.
+- **Alternativas:** repositório privado, aberto só no fim do TCC.
+- **Decisão:** repositório público, em <https://github.com/DiogoJP202/Terra_da_garoa>, com a `main` e as tags.
+- **Justificativa:** escolha do desenvolvedor, depois de ver o que ficaria à vista.
+- **Consequências:** qualquer pessoa lê o código, os documentos e o histórico, e fechar depois não apaga as cópias já feitas. Senha, token e contato de pessoas não entram em commit. Não há arquivo de licença: os direitos continuam com a equipe. O remoto só tem o que foi enviado, e cada envio continua dependendo de autorização.

@@ -52,7 +52,7 @@ Detalhes, ordem de corte e riscos em [AI/MILESTONES](AI/MILESTONES.md).
 - **Objetivo:** projeto versionado, documentado, compilável e testável por script.
 - **Entregáveis:** repositório local, scripts, documentação, mapa inicial e testes de fumaça.
 - **Aceite:** compila, testa e abre por script, inclusive a partir de um clone limpo.
-- **Riscos:** existir uma única cópia do projeto até o remoto ser criado.
+- **Riscos:** existir uma única cópia do projeto. Resolvido em 25/12/2026, com o remoto da [D-026](DECISIONS.md#d-026-repositório-público-no-github).
 - **Não implementar:** gameplay.
 
 ## Fase 1: Câmera e movimentação

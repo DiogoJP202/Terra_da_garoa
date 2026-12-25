@@ -31,7 +31,17 @@ Para instalar os componentes do Visual Studio: Visual Studio Installer > **Mais*
 
 ## Primeira configuração
 
-Execute na raiz do projeto, em um terminal PowerShell. Depois de clonar, `git lfs install` só é necessário uma vez por computador.
+Em um terminal PowerShell, clone o projeto em uma pasta de caminho curto. `git lfs install` só é necessário uma vez por computador.
+
+```powershell
+git lfs install
+```
+
+```powershell
+git clone https://github.com/DiogoJP202/Terra_da_garoa.git
+```
+
+Depois, na raiz do projeto:
 
 ```powershell
 .\Scripts\Test-Environment.ps1
@@ -110,7 +120,7 @@ Abra o projeto e aperte Play, ou execute um pacote gerado. No mapa que abre com 
 Config/                 Configurações da Unreal
 Content/TDG/            Conteúdo do jogo
 Source/TerraDaGaroa/    Código C++ e testes
-Art/                    Fontes da arte: .blend e .png
+Art/                    Fontes da arte e dos sons provisórios
 Scripts/                Automação em PowerShell
 Docs/                   Documentação
 ```
