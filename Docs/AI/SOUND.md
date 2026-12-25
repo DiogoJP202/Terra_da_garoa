@@ -21,6 +21,7 @@ Tudo é medido em metros, para caber na cabeça: "porta fechada custa 6 metros",
 | Respirar, parado | 1 | M1 |
 | Passo leve | 2 | M1 |
 | Abrir porta no passo leve | 4 | M1 |
+| Porta da rua, fechando sozinha | 4 | M1 |
 | Andar | 5 | M1 |
 | Abrir porta | 6 | M1 |
 | Passo da criatura | 9 | M1 |
@@ -174,7 +175,7 @@ fundo da sala = nível da chuva − perdas até a rua − 2 m por sala atravessa
 | Tempestade | 13 | 3 | 11 |
 | Trovão | 30 | 20 | 28 |
 
-O M1 só tem dois climas: seco, ou chuva forte com trovões. Os outros são propostas. **A porta da rua também conta:** aberta, com a janela fechada, ela deixa entrar 7 na recepção e 5 no corredor.
+O M1 só tem dois climas: seco, ou chuva forte com trovões. Os outros são propostas. **A porta da rua também conta,** mas por pouco tempo: aberta, com a janela fechada, ela deixa entrar 7 na recepção e 5 no corredor. Como ela se fecha sozinha ([D-024](../DECISIONS.md#d-024-a-porta-da-rua-se-fecha-sozinha)), quem quer a chuva dentro do prédio precisa abrir a janela.
 
 - **O fundo é calculado a cada ruído,** pelo mesmo caminho das portas. Não precisa guardar o resultado: na [medição](ARCHITECTURE.md#desempenho), todo o som custou 0,005 ms por quadro.
 - **Com mais de um barulho de fundo, vale o mais alto.** Eles não se somam.

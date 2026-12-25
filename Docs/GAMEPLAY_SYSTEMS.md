@@ -113,18 +113,20 @@ Estados: `Implementado e validado`, `Implementado e não validado`, `Planejado`,
 | Porta ou janela, no passo leve | 4 m |
 | Porta ou janela, andando | 6 m |
 | Porta ou janela, correndo: bate | 18 m |
+| Porta da rua, fechando sozinha | 4 m |
 | TV | 10 m |
 
 **Regras do som**
 
 - O som anda pelas portas, janelas e vãos, nunca pela parede. Porta fechada tira 6 m, e janela fechada, 8 m.
+- A porta da rua tem mola: fica aberta 3 s e se fecha sozinha, devagar ([D-024](DECISIONS.md#d-024-a-porta-da-rua-se-fecha-sozinha)). Com alguém no vão, ela espera. As outras portas e a janela ficam como foram deixadas.
 - A TV ligada encobre os ruídos perto dela e atrai a criatura uma vez a cada vez que é ligada.
 - O jogador ouve a criatura pela mesma conta. Conta completa em [AI/SOUND](AI/SOUND.md).
 
 **Regras do clima**
 
 - A partida é toda no seco ou toda na chuva forte. `C` troca e recomeça.
-- A chuva encobre 9 m de qualquer ruído na rua. Dentro, com tudo fechado, não encobre quase nada; com a janela do corredor ou a porta da rua abertas, até 7 m.
+- A chuva encobre 9 m de qualquer ruído na rua. Dentro, com tudo fechado, não encobre quase nada; com a janela do corredor aberta, até 7 m. A porta da rua também deixa a chuva entrar, mas só nos segundos em que está aberta.
 - O trovão dura 2 s e encobre muito mais, até com tudo fechado. Um relâmpago avisa 2 s antes, em qualquer cômodo.
 - A chuva esconde a criatura do jogador na mesma medida. O chamado dela vence a chuva, e o grito e o aviso do golpe vencem até o trovão.
 - Ela não vai conferir a chuva nem o trovão.

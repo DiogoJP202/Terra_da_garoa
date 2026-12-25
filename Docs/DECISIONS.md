@@ -29,6 +29,7 @@ Estados: `Aceita`, `Provisória`, `Aberta`, `Substituída`.
 | [D-021](#d-021-protótipo-da-criatura-antes-de-inventário-e-combate) | Protótipo da criatura antes de inventário e combate | Provisória |
 | [D-022](#d-022-navegação-e-portas-da-criatura) | Navegação e portas da criatura | Provisória |
 | [D-023](#d-023-correr-não-escapa-da-criatura) | Correr não escapa da criatura | Provisória |
+| [D-024](#d-024-a-porta-da-rua-se-fecha-sozinha) | A porta da rua se fecha sozinha | Provisória |
 
 ---
 
@@ -294,6 +295,17 @@ O limite da [D-006](#d-006-renderer-forward-sem-lumen) é 8 ms. O quadro inteiro
 - **Problema:** a proposta dava 3,2 m/s à criatura e 3,6 m/s ao jogador correndo. No mapa de verdade, sair correndo até o documento e voltar ganhava mais que andar com cuidado, o contrário do que o jogo quer ensinar. E ela parava para avisar o golpe, então bastava continuar correndo: 7 de 8 golpes erraram na primeira partida interna.
 - **Alternativas:** aumentar só o barulho da corrida; cansaço; golpe sem aviso, que seria injusto; aumentar o alcance do braço, que pareceria trapaça.
 - **Decisão:** caçando, ela corre a 4,4 m/s, e o aviso de 0,6 s é dado correndo. O primeiro encontrão da partida continua dando 1,2 s de folga.
-- **Justificativa:** o que deve salvar é o silêncio, uma porta entre os dois ou a rua. No robô que nunca se esconde, em 60 partidas de cada, correr ganha 18%, andar, 30%, e andar escutando, 47%.
+- **Justificativa:** o que deve salvar é o silêncio, uma porta entre os dois ou a rua. No robô que nunca se esconde, em 60 partidas de cada, correr ganhava 18%, andar, 30%, e andar escutando, 47%. Depois da [D-024](#d-024-a-porta-da-rua-se-fecha-sozinha), correr caiu para 3%, e os outros quase não mudaram.
 - **Consequências:** fugir em linha reta falha, e o jogador precisa perceber isso já no primeiro encontrão. Se os jogadores acharem injusto, o número a mexer é `HuntSpeed`, em `DA_Creature`. Os resultados estão em [AI/PROTOTYPE](AI/PROTOTYPE.md#jogador-robô-no-mapa-de-verdade).
+- **Estado:** provisória. Quem decide é o teste com pessoas.
+
+## D-024: A porta da rua se fecha sozinha
+
+- **Data:** 25/12/2026
+- **Problema:** na chuva, quem entrava no prédio e largava a porta da rua aberta já ganhava a cobertura da chuva, sem ter decidido nada. Abrir a janela do corredor, que devia ser a escolha esperta, não acrescentava.
+- **Alternativas:** deixar como estava e confiar só no que cada pessoa contar no teste; fazer a chuva que entra pela porta valer menos que a da janela, o que criaria uma exceção na regra do som.
+- **Decisão:** só a porta da rua tem mola. Ela fica 3 s aberta e se fecha em 1 s. Com alguém no vão, espera. As portas de dentro e a janela continuam como foram deixadas.
+- **O ruído da mola tem nome próprio,** "porta se fechando sozinha", e alcance de 4 m. Sem isso, o registro diria que a pessoa fechou a porta com cuidado.
+- **Justificativa:** no robô que anda ou escuta, em 120 partidas por condição, a chuva sozinha levava de 38% para 63% de vitórias, e a janela não mudava isso (60%). Com a mola, a chuva sozinha não ajuda (38%), e abrir a janela leva a 52%.
+- **Consequências:** fugir para a rua ficou mais difícil, porque é preciso abrir a porta com ela atrás. O robô que corre no seco caiu de 18% para 3%. Se os jogadores acharem injusto, o número a mexer é `Spring Seconds`, na `Porta_Rua` do mapa: zero desliga a mola. Todas as medições estão em [AI/PROTOTYPE](AI/PROTOTYPE.md#jogador-robô-no-mapa-de-verdade).
 - **Estado:** provisória. Quem decide é o teste com pessoas.

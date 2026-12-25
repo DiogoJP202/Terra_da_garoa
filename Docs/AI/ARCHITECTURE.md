@@ -2,7 +2,7 @@
 
 > **O M1 está no código** e espera o teste com jogadores. Visão e memória do ambiente continuam propostas. O que funciona hoje está em [GAMEPLAY_SYSTEMS](../GAMEPLAY_SYSTEMS.md).
 
-A regra do som está em [SOUND](SOUND.md). As decisões estão registradas em [DECISIONS](../DECISIONS.md), de D-018 a D-023. As explicações passo a passo estão em [STUDY](STUDY.md), e a ordem para ler o código, em [CODE_GUIDE](../CODE_GUIDE.md#9-som).
+A regra do som está em [SOUND](SOUND.md). As decisões estão registradas em [DECISIONS](../DECISIONS.md), de D-018 a D-024. As explicações passo a passo estão em [STUDY](STUDY.md), e a ordem para ler o código, em [CODE_GUIDE](../CODE_GUIDE.md#9-som).
 
 ## Visão geral
 
@@ -297,7 +297,7 @@ sequenceDiagram
 - **Onde ela não entra, ela escuta.** Se o ruído veio da rua ou por uma janela, ela vai até a abertura e fica ali enquanto houver barulho do outro lado.
 - **A porta só fica aberta ou fechada no M1,** e ela deixa abertas as que atravessa. A porta encostada quase não mudou a [simulação](PROTOTYPE.md#portas-que-ficam-como-foram-deixadas).
 - **Se não sair do lugar em 3 s,** ela refaz a rota. Na segunda vez, desiste e volta à ronda. Isso fica no registro, com o nome da abertura mais próxima.
-- **O M1 tem uma porta própria,** `ATDGPrototypeOpening`, que fica como foi deixada. A do mapa de câmera fecha sozinha, e aqui isso apagaria a consequência de esquecê-la aberta. A definitiva vem com a Fase 2.
+- **O M1 tem uma porta própria,** `ATDGPrototypeOpening`, que fica como foi deixada. A do mapa de câmera fecha sozinha, e nas portas de dentro isso apagaria a consequência de esquecê-las abertas. A da rua é a exceção: `SpringSeconds` a fecha depois de 3 s ([D-024](../DECISIONS.md#d-024-a-porta-da-rua-se-fecha-sozinha)). A definitiva vem com a Fase 2.
 
 **Proteção dos puzzles.** Todo objeto que uma criatura pode mexer tem uma categoria:
 

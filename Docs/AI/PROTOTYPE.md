@@ -33,7 +33,7 @@ P porta   ○ vão aberto   J janela   █ parede cheia
 
 | Item | Posição | Observação |
 |---|---|---|
-| Porta da rua | (3, 0) | Fechada no início |
+| Porta da rua | (3, 0) | Fechada no início. Fica aberta 3 s e se fecha sozinha ([D-024](../DECISIONS.md#d-024-a-porta-da-rua-se-fecha-sozinha)) |
 | Vão da recepção | (6, 2) | Sem porta |
 | Porta do escritório | (11, 3) | Fechada no início |
 | Porta de serviço, escritório | (9, 8) | Fechada no início |
@@ -48,7 +48,7 @@ As salas de dentro formam uma volta, e nenhuma fica sem saída. A criatura não 
 
 - Objetivo: pegar o documento e voltar à rua. Ser pego recomeça a partida.
 - Sem arma. O jogador anda, corre, anda leve e interage.
-- As portas só ficam abertas ou fechadas, e nenhuma fecha sozinha. O jeito de andar define a força: 4 m de ruído no passo leve, 6 m andando e 18 m correndo.
+- As portas só ficam abertas ou fechadas. A da rua se fecha sozinha; as outras ficam como foram deixadas. O jeito de andar define a força: 4 m de ruído no passo leve, 6 m andando e 18 m correndo.
 - A criatura deixa abertas as portas que atravessa.
 - Controle B, relativo à câmera. Trocar o controle no meio mediria duas coisas.
 - Duas condições: seco, ou chuva forte com trovões. O relâmpago vem 2 s antes de cada trovão. O clima não muda no meio da partida.
@@ -198,25 +198,35 @@ As tabelas acima usam portas sempre fechadas, que abrem na hora e com o mesmo ru
 
 Com o jogo pronto, um robô passou a jogar no mapa, pelas mesmas teclas que você. Ele faz o caminho mais curto e nunca se esconde nem usa a TV. São 60 partidas por célula, com os mesmos sorteios em cada coluna.
 
-| Robô | Seco | Chuva, tudo fechado | Chuva, porta da rua aberta | Chuva, só a janela aberta | Chuva, as duas abertas |
-|---|---|---|---|---|---|
-| Só corre | 18% | 13% | 28% | 33% | 22% |
-| Só anda | 30% | 38% | 60% | 52% | 60% |
-| De ouvido | 47% | 43% | 65% | 58% | 60% |
-| **Média** | **32%** | **32%** | **51%** | **48%** | **47%** |
+| Robô | Seco | Chuva, janela fechada | Chuva, janela aberta |
+|---|---|---|---|
+| Só corre | 3% | 42% | 15% |
+| Só anda | 28% | 33% | 47% |
+| De ouvido | 47% | 43% | 57% |
+| **Média** | **26%** | **39%** | **39%** |
 
-O de ouvido para quando os passos dela param, pisa leve quando ela está perto e corre quando ela grita. O robô deixa abertas as portas por onde passa, menos a da rua nas colunas "tudo fechado" e "só a janela aberta": essa ele fecha ao entrar.
+O de ouvido para quando os passos dela param, pisa leve quando ela está perto e corre quando ela grita. O robô deixa abertas as portas de dentro, e a da rua se fecha sozinha.
 
 - **No seco, a ordem é a que queríamos:** escutar vale mais que andar, e andar vale mais que correr.
-- **A chuva só ajuda quando entra no prédio.** Com tudo fechado, é igual ao seco. Com uma abertura, a chance média sobe de 32% para uns 50%.
-- **A porta da rua já basta, e isso pode atrapalhar o teste.** Quem entra e a deixa aberta ganha a ajuda da chuva sem ter decidido nada, e abrir a janela não acrescenta. Por isso, no teste, conte como uso de propósito só o que a pessoa explicar.
-- **Se a porta da rua se fechasse sozinha, a janela viraria uma escolha:** de 32% para 48% na chuva. No seco, em outras 180 partidas com ela fechada, a média caiu de 32% para 27%, o que ainda pode ser sorte. Quem corre foi o mais afetado, em parte porque o robô bate a porta ao entrar. É uma proposta, ainda sem decisão.
+- **Para quem anda ou escuta, a janela virou uma escolha que conta.** Somando os dois, são 38% no seco, 38% na chuva com a janela fechada e 52% com ela aberta.
+- **Para quem corre, a janela atrapalha:** o desvio custa uns 2 s e mais uma batida de folha. Por isso a média não muda com a janela. Antes da mola, a previsão era que ela subisse de 32% para 48%.
+
+**O que a mola da porta da rua mudou** ([D-024](../DECISIONS.md#d-024-a-porta-da-rua-se-fecha-sozinha)), com o mesmo robô:
+
+| Condição | Anda ou escuta, sem mola | Com mola | Corre, sem mola | Com mola |
+|---|---|---|---|---|
+| Seco | 38% | 38% | 18% | 3% |
+| Chuva, janela fechada | 63% | 38% | 30% | 42% |
+| Chuva, janela aberta | 60% | 52% | 22% | 15% |
+
+- **Sem a mola,** a chuva ajudava quem largava a porta da rua aberta, sem ter decidido nada, e abrir a janela não acrescentava.
+- **O preço é a fuga.** Na volta é preciso abrir a porta com ela atrás: correndo no seco, 11 das 60 partidas acabam ali. Sem a mola, era 1.
 - **Não compare com as tabelas acima.** Lá, o cuidadoso desvia das salas e foge. Aqui, ninguém desvia.
-- **Diferenças pequenas podem ser sorte.** Com 60 partidas, o número de cada célula pode variar uns 13 pontos para cima ou para baixo.
+- **Diferenças pequenas podem ser sorte.** Com 60 partidas, o número de cada célula pode variar uns 13 pontos para cima ou para baixo. Com 120, que é o caso de "anda ou escuta", uns 9.
 
 Para repetir, veja [TESTING](../TESTING.md#partidas-em-série).
 
-**O que mudou por causa do robô, das partidas longas e das partidas de verdade,** em 24/12/2026
+**O que mudou por causa do robô, das partidas longas e das partidas de verdade,** em 24 e 25/12/2026
 
 | Achado | Mudança |
 |---|---|
@@ -228,3 +238,4 @@ Para repetir, veja [TESTING](../TESTING.md#partidas-em-série).
 | Em 2 horas de jogo simulado, ela desistiu 8 vezes de um ruído ouvido junto da parede, porque o lugar que imaginava caía do outro lado | O lugar imaginado fica a pelo menos 45 cm das paredes. Refeitas as 2 horas, nenhuma desistência |
 | Com a janela aberta, um trovão podia encobrir o aviso do golpe | O grito e o aviso passaram de 28 para 40 m de alcance |
 | Quem voltava com o documento rente à parede da rua vencia sem sair do prédio | Na saída, só o corpo do jogador conta, e não o alcance das mãos. As partidas do robô foram refeitas |
+| Na chuva, bastava largar a porta da rua aberta para ganhar cobertura, e a janela não fazia diferença | A porta da rua se fecha sozinha |

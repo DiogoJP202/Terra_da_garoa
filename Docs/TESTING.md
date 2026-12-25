@@ -22,7 +22,7 @@ O tempo do jogo avança em passos fixos de 1/60 s. O resultado não depende da v
 | `TerraDaGaroa.Playtest.*` | Dados de playtest incompletos ou contados em dobro |
 | `TerraDaGaroa.Visual.*` | Pixels de tamanhos diferentes, estilo que não chega à imagem ou aos materiais |
 | `TerraDaGaroa.Art.*` | Asset fora das regras de [ART_PIPELINE](ART_PIPELINE.md), zona sem câmera, mapa sem estilo e luz que perderia a sombra por excesso de vizinhas |
-| `TerraDaGaroa.Sound.*` | Som que atravessa parede ou ignora porta, TV que não encobre, passo com alcance errado, jogador ouvindo por uma conta diferente da criatura |
+| `TerraDaGaroa.Sound.*` | Som que atravessa parede ou ignora porta, TV que não encobre, passo com alcance errado, porta com mola que não se fecha ou que se fecha em alguém, jogador ouvindo por uma conta diferente da criatura |
 | `TerraDaGaroa.Enemy.*` | Estado errado para cada ruído, memória que não enfraquece, ataque sem aviso ou através da parede, primeiro encontrão sem folga |
 | `TerraDaGaroa.Weather.*` | Chuva que não encobre ou encobre demais, trovão sem relâmpago antes, chamado da criatura que se perde na chuva |
 | `TerraDaGaroa.Creature.*` | Criatura que sabe onde o jogador está, trava em porta, desiste sem motivo, sai do prédio, pega quem já está na rua, procura para sempre, muda de ideia a cada ruído ou ataca sem que dê para ouvir |
@@ -48,9 +48,9 @@ Um robô joga o mapa da criatura várias vezes e conta quantas ganha. Não aprov
 .\Scripts\Invoke-Tests.ps1 -Filter TDGLong.Creature.WinRate -ExtraArguments '-TDGGait=1 -TDGFrom=1 -TDGCount=20'
 ```
 
-`TDGGait` é o jeito de andar: 0 passo leve, 1 andando, 2 correndo, 3 escolhendo pelo que ouve. `TDGFrom` é a primeira semente. Para chover, acrescente `-TDGRain`. Para o robô fechar a porta da rua ao entrar, `-TDGShut`; para abrir a janela do corredor no caminho, `-TDGWindow`. Para testar um número sem mexer no asset, `-TDGSet=HuntSpeed:400`.
+`TDGGait` é o jeito de andar: 0 passo leve, 1 andando, 2 correndo, 3 escolhendo pelo que ouve. `TDGFrom` é a primeira semente. Para chover, acrescente `-TDGRain`. Para o robô abrir a janela do corredor no caminho, `-TDGWindow`. Para tirar a mola da porta da rua, `-TDGSpring=0`; outro número muda quantos segundos ela espera aberta. Para testar um número sem mexer no asset, `-TDGSet=HuntSpeed:400`.
 
-O placar fica no log, uma linha `PARTIDA` por partida e uma `RESULTADO` no fim:
+O placar fica no log, uma linha `PARTIDA` por partida e uma `RESULTADO` no fim. Se `sem_fim` não for zero, o robô ficou parado em algum lugar, e essas partidas não contam:
 
 ```powershell
 Select-String -Path .\Saved\Automation\*\editor.log -Pattern 'RESULTADO jeito' | Select-Object -Last 1
@@ -190,6 +190,8 @@ Ficam em `Saved/Playtests/`, dentro da pasta do jogo, sem nada que identifique a
 | `clima`, `fim`, `documento`, `tempo_ms` | Seco ou chuva; `ganhou`, `pego`, `recomeçou` ou `saiu`; se já tinha o documento; e a duração |
 
 **Para saber se ela errou o lugar,** compare as linhas `ruído` e `segue` de mesmo número no arquivo de acontecimentos: a primeira diz onde o som nasceu, e a segunda, onde ela imaginou.
+
+**"Porta se fechando sozinha" é a porta da rua,** que tem mola. Ela aparece assim em `ultimo_indicio` e nos acontecimentos, e não entra em `portas_fechadas`, que só conta as que a pessoa fechou.
 
 **O número não prova intenção.** Alguém pode correr no trovão por acaso. Só conte como "usou de propósito" se a pessoa também disser isso na pergunta 5.
 

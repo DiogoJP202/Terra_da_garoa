@@ -8,10 +8,10 @@ Protótipo da criatura (Fase 2c), no seco e na chuva. Aguarda o teste com cinco 
 
 ### Adicionado
 
-- Mapa `L_Prototype_Creature`: pegue um documento e volte à rua sem ser pego. Rua, quatro ambientes, quatro portas, uma janela e uma TV.
+- Mapa `L_Prototype_Creature`: pegue um documento e volte à rua sem ser pego. Rua, quatro ambientes, quatro portas, uma janela e uma TV. A porta da rua se fecha sozinha.
 - Criatura cega que caça pelo som, com ronda, escuta, investigação, caça e ataque. Ela abre portas, lembra do que ouviu e se acostuma com a TV e as portas.
 - Som que anda por salas e portas, com alcance em metros. A criatura e o jogador ouvem pela mesma conta.
-- Chuva forte, na tecla `C`: encobre os passos do jogador e os da criatura, mais com a janela ou a porta da rua abertas. Um relâmpago avisa 2 s antes de cada trovão, que encobre até uma porta batida.
+- Chuva forte, na tecla `C`: encobre os passos do jogador e os da criatura, mais com a janela aberta. Um relâmpago avisa 2 s antes de cada trovão, que encobre até uma porta batida.
 - Passo leve, no `Ctrl` esquerdo. O jeito de andar também define o barulho das portas.
 - Doze sons provisórios, feitos por script em `Art/Creature/`.
 - Painel, na tecla `P`, que mostra a conta por trás de cada decisão dela.

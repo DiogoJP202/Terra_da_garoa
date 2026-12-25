@@ -152,6 +152,7 @@ O protótipo junta tudo em `Prototype/TDGPrototypeMatch.cpp`: ganhar, ser pego, 
 | Mudar a garoa | `MI_RainNear`, `MI_RainMid` e `MI_RainFar`: `Intensity`, `TilingU/V` e `SpeedV`. Velocidade positiva cai |
 | Mudar alcance ou ângulo da interação | Componente `Interaction` em `BP_PrototypeCharacter` |
 | Mudar o alcance ou o áudio de um ruído | Asset `DA_Noise`, sem recompilar |
+| Fazer uma porta se fechar sozinha, ou mudar o tempo | `Spring Seconds` na porta, no mapa da criatura. Zero é sem mola |
 | Mudar velocidades, audição, folga, aviso ou memória da criatura | Asset `DA_Creature`, sem recompilar |
 | Mudar o quanto a chuva e o trovão encobrem | `Rain` e `Thunder` em `DA_Noise`, sem recompilar |
 | Mudar o intervalo dos trovões, o tempo do aviso ou o clarão | Ator `Clima`, no mapa da criatura |

@@ -27,7 +27,7 @@
 | [TEAM](TEAM.md) | Pedidos por pessoa e cartões para o Trello |
 | [STUDY](STUDY.md) | Decisões explicadas e trilha de estudos |
 
-A ordem do jogo inteiro fica em [ROADMAP](../ROADMAP.md), e as decisões em [DECISIONS](../DECISIONS.md), de D-018 a D-023. Para ler o código da criatura em ordem, use o [CODE_GUIDE](../CODE_GUIDE.md#9-som).
+A ordem do jogo inteiro fica em [ROADMAP](../ROADMAP.md), e as decisões em [DECISIONS](../DECISIONS.md), de D-018 a D-024. Para ler o código da criatura em ordem, use o [CODE_GUIDE](../CODE_GUIDE.md#9-som).
 
 ## Síntese
 
@@ -45,7 +45,7 @@ Escrita em 24/12/2026, antes do código. Os itens que o M1 mudou já estão corr
 10. **Riscos técnicos.** Criatura presa em porta, som diferente entre jogador e criatura, primeiro personagem animado e primeiro áudio chegando juntos no M3.
 11. **Dependências da equipe.** Planta em volta e puzzle do Luiz, sons do Felipe, personagem de teste do Thiago. Nada disso trava o M1.
 12. **Primeiro protótipo.** Cinco ambientes em caixas cinza, uma criatura cega, seco e chuva forte. Pegar um documento e sair.
-13. **Documentos.** Os onze desta pasta, mais seis decisões e a mudança no roadmap.
+13. **Documentos.** Os onze desta pasta, mais sete decisões e a mudança no roadmap.
 14. **Decisões que faltam.** Lista abaixo.
 15. **Primeira etapa de implementação.** As regras puras do som, com testes, antes de qualquer mapa.
 16. **Perguntas necessárias.** Só duas, e nenhuma trava o M1: a data exata da entrega e o que a banca exige.
@@ -58,7 +58,6 @@ Escrita em 24/12/2026, antes do código. Os itens que o M1 mudou já estão corr
 | O que acontece ao ser pego? | Volta ao último ponto seguro | Luiz |
 | O barulho da cidade é a mecânica central (D-011)? | Decidir depois do teste | Equipe |
 | Controle A ou B no teste? | B, para não medir duas coisas ao mesmo tempo | Diogo |
-| A porta da rua se fecha sozinha? | Sim, antes do teste: abrir a janela na chuva passa a ser uma escolha que faz diferença. Os números estão em [PROTOTYPE](PROTOTYPE.md#jogador-robô-no-mapa-de-verdade) | Diogo |
 | Legendas de som são requisito? | Sim: sem elas, quem não ouve bem não joga | Equipe |
 | O corte das fases 4, 5, 7 e 8? | Aceitar, para caber no prazo | Equipe |
 
