@@ -231,7 +231,7 @@ private:
 		}
 
 		AActor* Target = nullptr;
-		if (ATDGPrototypeOpening* Door = Point.Door ? TDGFindOpening(World, Point.Door) : nullptr)
+		if (ATDGOpening* Door = Point.Door ? TDGFindOpening(World, Point.Door) : nullptr)
 		{
 			if (Door->IsActorTickEnabled())
 			{

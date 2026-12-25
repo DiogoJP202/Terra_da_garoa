@@ -4,18 +4,18 @@
 
 #include "GameFramework/Actor.h"
 #include "Interaction/TDGInteractable.h"
-#include "TDGPrototypeInteractable.generated.h"
+#include "TDGInteractableActor.generated.h"
 
 class UStaticMeshComponent;
 
 /** Parte comum dos objetos que o jogador usa nos protótipos: malha, texto e destaque. */
 UCLASS(Abstract)
-class ATDGPrototypeInteractable : public AActor, public ITDGInteractable
+class ATDGInteractableActor : public AActor, public ITDGInteractable
 {
 	GENERATED_BODY()
 
 public:
-	ATDGPrototypeInteractable();
+	ATDGInteractableActor();
 
 	virtual bool CanInteract() const override { return true; }
 	virtual FText GetInteractionText() const override { return InteractionText; }
@@ -23,7 +23,7 @@ public:
 	virtual void SetFocused(bool bFocused) override;
 
 	/** Cada objeto define o seu. A macro existe porque a Unreal precisa instanciar toda UCLASS, até as abstratas. */
-	virtual void Interact(AActor* Interactor) override PURE_VIRTUAL(ATDGPrototypeInteractable::Interact, );
+	virtual void Interact(AActor* Interactor) override PURE_VIRTUAL(ATDGInteractableActor::Interact, );
 
 	UStaticMeshComponent* GetMesh() const { return Mesh; }
 

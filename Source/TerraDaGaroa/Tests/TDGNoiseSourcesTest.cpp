@@ -4,7 +4,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Misc/AutomationTest.h"
-#include "Prototype/TDGPrototypeOpening.h"
+#include "Environment/TDGOpening.h"
 #include "Prototype/TDGPrototypeTV.h"
 #include "Prototype/TDGPrototypeVisitor.h"
 #include "Sound/TDGFootstepComponent.h"
@@ -40,9 +40,9 @@ namespace TDGNoiseSourcesTest
 			Advance(0.2f);
 		}
 
-		ATDGPrototypeOpening* SpawnDoor(const FVector& Place)
+		ATDGOpening* SpawnDoor(const FVector& Place)
 		{
-			ATDGPrototypeOpening* Door = GetTestWorld()->SpawnActor<ATDGPrototypeOpening>(Place, FRotator::ZeroRotator);
+			ATDGOpening* Door = GetTestWorld()->SpawnActor<ATDGOpening>(Place, FRotator::ZeroRotator);
 			Door->GetMesh()->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")));
 			return Door;
 		}
@@ -174,7 +174,7 @@ bool FTDGDoorForceTest::RunTest(const FString& Parameters)
 {
 	TDGNoiseSourcesTest::FNoisyWorld World;
 	const FVector Doorway(150, 0, 0);
-	ATDGPrototypeOpening* Door = World.SpawnDoor(Doorway);
+	ATDGOpening* Door = World.SpawnDoor(Doorway);
 	const UTDGPortalComponent& Portal = *Door->GetPortal();
 	TestTrue(TEXT("A porta começa fechada e tira 6 m do som"), !Portal.IsOpen() && Portal.GetLoss() == 6.f);
 
@@ -247,7 +247,7 @@ bool FTDGSpringDoorTest::RunTest(const FString& Parameters)
 	const FVector Doorway(150, 0, 0);
 	const FVector InDoorway = Doorway + FVector(0, 0, 90);
 	const FVector Beside = Doorway + FVector(-100, 0, 90);
-	ATDGPrototypeOpening* Door = World.SpawnDoor(Doorway);
+	ATDGOpening* Door = World.SpawnDoor(Doorway);
 	const UTDGPortalComponent& Portal = *Door->GetPortal();
 
 	Door->Interact(World.Body);

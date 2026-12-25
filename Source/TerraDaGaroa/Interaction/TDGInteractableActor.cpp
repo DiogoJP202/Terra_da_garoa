@@ -1,11 +1,11 @@
 // Terra da Garoa
 
-#include "Prototype/TDGPrototypeInteractable.h"
+#include "Interaction/TDGInteractableActor.h"
 
 #include "Components/StaticMeshComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 
-ATDGPrototypeInteractable::ATDGPrototypeInteractable()
+ATDGInteractableActor::ATDGInteractableActor()
 {
 	SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root")));
 
@@ -18,12 +18,12 @@ ATDGPrototypeInteractable::ATDGPrototypeInteractable()
 	Mesh->SetGenerateOverlapEvents(true);
 }
 
-FVector ATDGPrototypeInteractable::GetInteractionLocation() const
+FVector ATDGInteractableActor::GetInteractionLocation() const
 {
 	return Mesh->Bounds.Origin;
 }
 
-void ATDGPrototypeInteractable::SetFocused(bool bFocused)
+void ATDGInteractableActor::SetFocused(bool bFocused)
 {
 	if (UMaterialInstanceDynamic* Material = Mesh->CreateDynamicMaterialInstance(0))
 	{

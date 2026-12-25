@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include "Prototype/TDGPrototypeInteractable.h"
+#include "Interaction/TDGInteractableActor.h"
 #include "TDGPrototypeDoor.generated.h"
 
 class UBoxComponent;
@@ -14,7 +14,7 @@ class UBoxComponent;
  * personagem esconderia o jogador.
  */
 UCLASS()
-class ATDGPrototypeDoor : public ATDGPrototypeInteractable
+class ATDGPrototypeDoor : public ATDGInteractableActor
 {
 	GENERATED_BODY()
 

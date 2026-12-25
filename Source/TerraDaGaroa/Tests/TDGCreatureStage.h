@@ -10,7 +10,7 @@
 #include "Enemy/TDGEnemyController.h"
 #include "EngineUtils.h"
 #include "HAL/IConsoleManager.h"
-#include "Prototype/TDGPrototypeOpening.h"
+#include "Environment/TDGOpening.h"
 #include "Sound/TDGPortalComponent.h"
 #include "Sound/TDGRoomVolume.h"
 #include "Sound/TDGSoundSubsystem.h"
@@ -21,9 +21,9 @@ inline const TCHAR* const TDGCreatureMapPackage = TEXT("/Game/TDG/Prototypes/Cre
 inline const TCHAR* const TDGPhoneMapPackage = TEXT("/Game/TDG/Prototypes/Phone/L_Prototype_Phone");
 
 /** Porta ou janela pelo nome no mapa. */
-inline ATDGPrototypeOpening* TDGFindOpening(const UWorld& World, const FString& Label)
+inline ATDGOpening* TDGFindOpening(const UWorld& World, const FString& Label)
 {
-	for (TActorIterator<ATDGPrototypeOpening> It(&World); It; ++It)
+	for (TActorIterator<ATDGOpening> It(&World); It; ++It)
 	{
 		if (It->GetActorNameOrLabel() == Label)
 		{
@@ -85,7 +85,7 @@ struct FTDGCreatureStage
 	/** Fecha tudo na hora. */
 	void CloseDoors()
 	{
-		for (TActorIterator<ATDGPrototypeOpening> It(World); It; ++It)
+		for (TActorIterator<ATDGOpening> It(World); It; ++It)
 		{
 			if (It->GetPortal()->IsOpen() && It->CanInteract())
 			{

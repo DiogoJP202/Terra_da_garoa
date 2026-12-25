@@ -51,12 +51,12 @@ namespace TDGCreatureLongRunTest
 			if (Elapsed > NextDoor)
 			{
 				NextDoor = Elapsed + Random.FRandRange(3.f, 10.f);
-				TArray<ATDGPrototypeOpening*> Openings;
-				for (TActorIterator<ATDGPrototypeOpening> It(Stage.World); It; ++It)
+				TArray<ATDGOpening*> Openings;
+				for (TActorIterator<ATDGOpening> It(Stage.World); It; ++It)
 				{
 					Openings.Add(*It);
 				}
-				ATDGPrototypeOpening* Opening = Openings[Random.RandHelper(Openings.Num())];
+				ATDGOpening* Opening = Openings[Random.RandHelper(Openings.Num())];
 				if (Opening->CanInteract())
 				{
 					Opening->Interact(nullptr);

@@ -2,9 +2,9 @@
 
 #pragma once
 
-#include "Prototype/TDGPrototypeInteractable.h"
+#include "Interaction/TDGInteractableActor.h"
 #include "Sound/TDGNoise.h"
-#include "TDGPrototypeOpening.generated.h"
+#include "TDGOpening.generated.h"
 
 class UTDGPortalComponent;
 
@@ -17,12 +17,12 @@ class UTDGPortalComponent;
  * criatura a abre pelo UTDGPortalComponent, sem conhecer esta classe.
  */
 UCLASS()
-class ATDGPrototypeOpening : public ATDGPrototypeInteractable
+class ATDGOpening : public ATDGInteractableActor
 {
 	GENERATED_BODY()
 
 public:
-	ATDGPrototypeOpening();
+	ATDGOpening();
 
 	/** Falso enquanto a folha gira e enquanto há alguém no vão, para a porta não fechar em cima dele. */
 	virtual bool CanInteract() const override;

@@ -2,14 +2,14 @@
 
 #pragma once
 
-#include "Prototype/TDGPrototypeInteractable.h"
+#include "Interaction/TDGInteractableActor.h"
 #include "TDGPrototypeDocument.generated.h"
 
 DECLARE_MULTICAST_DELEGATE(FTDGOnDocumentTaken);
 
 /** O documento que o jogador entra no prédio para buscar. Some ao ser pego. */
 UCLASS()
-class ATDGPrototypeDocument : public ATDGPrototypeInteractable
+class ATDGPrototypeDocument : public ATDGInteractableActor
 {
 	GENERATED_BODY()
 

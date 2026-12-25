@@ -2,14 +2,14 @@
 
 #pragma once
 
-#include "Prototype/TDGPrototypeInteractable.h"
+#include "Interaction/TDGInteractableActor.h"
 #include "TDGPrototypeTV.generated.h"
 
 class UPointLightComponent;
 
 /** TV do protótipo. Ao ligar, chama a atenção; ligada, encobre o que acontece por perto. */
 UCLASS()
-class ATDGPrototypeTV : public ATDGPrototypeInteractable
+class ATDGPrototypeTV : public ATDGInteractableActor
 {
 	GENERATED_BODY()
 

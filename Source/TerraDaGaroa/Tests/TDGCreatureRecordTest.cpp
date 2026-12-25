@@ -92,7 +92,7 @@ namespace TDGCreatureRecordTest
 			UWorld& World = *Match.GetWorld();
 			UTDGSoundSubsystem& Sound = *World.GetSubsystem<UTDGSoundSubsystem>();
 			APawn* Body = Player.GetPawn();
-			ATDGPrototypeOpening& Window = *TDGFindOpening(World, TEXT("Janela_Corredor"));
+			ATDGOpening& Window = *TDGFindOpening(World, TEXT("Janela_Corredor"));
 			const FTDGMatchCounters& Counters = Match.GetRecorder().GetCounters();
 			const auto Teleport = [Body](double Y) { Body->SetActorLocation(FVector(300, Y, 90), false, nullptr, ETeleportType::TeleportPhysics); };
 			if (Match.GetSeconds() > 40.f)
@@ -331,7 +331,7 @@ namespace TDGCreatureRecordTest
 			{
 				NextDoor = Seconds + Script.FRandRange(2.f, 6.f);
 				const TCHAR* Openings[] = { TEXT("Porta_Rua"), TEXT("Porta_Escritorio"), TEXT("Janela_Corredor") };
-				ATDGPrototypeOpening* Opening = TDGFindOpening(World, Openings[Script.RandHelper(3)]);
+				ATDGOpening* Opening = TDGFindOpening(World, Openings[Script.RandHelper(3)]);
 				if (Opening->CanInteract())
 				{
 					Opening->Interact(Player.GetPawn());

@@ -8,7 +8,7 @@
 #include "Misc/Paths.h"
 #include "NavigationSystem.h"
 #include "Prototype/TDGPrototypeDocument.h"
-#include "Prototype/TDGPrototypeOpening.h"
+#include "Environment/TDGOpening.h"
 #include "Prototype/TDGPrototypeTV.h"
 #include "Sound/TDGPortalComponent.h"
 #include "Sound/TDGRoomVolume.h"
@@ -237,7 +237,7 @@ bool FTDGWalkCreatureMapCommand::Update()
 		Walk.Step = EStep::Use;
 	}
 
-	ATDGPrototypeOpening* Opening = Point.Opening ? TDGFindOpening(*World, Point.Opening) : nullptr;
+	ATDGOpening* Opening = Point.Opening ? TDGFindOpening(*World, Point.Opening) : nullptr;
 	const AActor* Target = Opening;
 	if (Point.bDocument)
 	{
@@ -275,7 +275,7 @@ bool FTDGWalkCreatureMapCommand::Update()
 	Walk.Hands.HoldOnly(*Player, {});
 	Test->TestTrue(TEXT("O documento foi pego"), TActorIterator<ATDGPrototypeDocument>(World)->IsTaken());
 	Test->TestTrue(TEXT("A TV ficou ligada"), TActorIterator<ATDGPrototypeTV>(World)->IsOn());
-	for (TActorIterator<ATDGPrototypeOpening> It(World); It; ++It)
+	for (TActorIterator<ATDGOpening> It(World); It; ++It)
 	{
 		const FString Label = It->GetActorNameOrLabel();
 		const bool bLeftOpen = Label == TEXT("Porta_Servico_Recepcao") || Label == TEXT("Janela_Corredor");

@@ -1,6 +1,6 @@
 // Terra da Garoa
 
-#include "Prototype/TDGPrototypeOpening.h"
+#include "Environment/TDGOpening.h"
 
 #include "Character/TDGLocomotionComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -9,7 +9,7 @@
 #include "Sound/TDGSoundSubsystem.h"
 #include "TimerManager.h"
 
-#define LOCTEXT_NAMESPACE "TDGPrototype"
+#define LOCTEXT_NAMESPACE "TDGEnvironment"
 
 namespace
 {
@@ -19,7 +19,7 @@ namespace
 	constexpr double LeafGap = 1.0;
 }
 
-ATDGPrototypeOpening::ATDGPrototypeOpening()
+ATDGOpening::ATDGOpening()
 {
 	// O Tick só fica ligado enquanto a folha está girando.
 	PrimaryActorTick.bCanEverTick = true;
@@ -40,7 +40,7 @@ ATDGPrototypeOpening::ATDGPrototypeOpening()
 	Mesh->SetCanEverAffectNavigation(false);
 }
 
-void ATDGPrototypeOpening::OnConstruction(const FTransform& Transform)
+void ATDGOpening::OnConstruction(const FTransform& Transform)
 {
 	Super::OnConstruction(Transform);
 
@@ -52,28 +52,28 @@ void ATDGPrototypeOpening::OnConstruction(const FTransform& Transform)
 	Mesh->SetRelativeScale3D(FVector(LeafThickness, Width - LeafGap * 2.0, Height - LeafGap * 2.0) / 100.0);
 }
 
-void ATDGPrototypeOpening::BeginPlay()
+void ATDGOpening::BeginPlay()
 {
 	Super::BeginPlay();
-	Portal->OnOpenRequested.AddUObject(this, &ATDGPrototypeOpening::HandleOpenRequested);
+	Portal->OnOpenRequested.AddUObject(this, &ATDGOpening::HandleOpenRequested);
 }
 
-bool ATDGPrototypeOpening::CanInteract() const
+bool ATDGOpening::CanInteract() const
 {
 	return !IsActorTickEnabled() && (!Portal->IsOpen() || IsDoorwayClear());
 }
 
-FText ATDGPrototypeOpening::GetInteractionText() const
+FText ATDGOpening::GetInteractionText() const
 {
 	return Portal->IsOpen() ? CloseText : InteractionText;
 }
 
-FVector ATDGPrototypeOpening::GetInteractionLocation() const
+FVector ATDGOpening::GetInteractionLocation() const
 {
 	return Portal->GetComponentLocation();
 }
 
-void ATDGPrototypeOpening::Interact(AActor* Interactor)
+void ATDGOpening::Interact(AActor* Interactor)
 {
 	const UTDGLocomotionComponent* Locomotion = Interactor ? Interactor->FindComponentByClass<UTDGLocomotionComponent>() : nullptr;
 	const bool bOpen = !Portal->IsOpen();
@@ -91,7 +91,7 @@ void ATDGPrototypeOpening::Interact(AActor* Interactor)
 	}
 }
 
-void ATDGPrototypeOpening::HandleOpenRequested(AActor* By, float Seconds)
+void ATDGOpening::HandleOpenRequested(AActor* By, float Seconds)
 {
 	if (!Portal->IsOpen())
 	{
@@ -99,7 +99,7 @@ void ATDGPrototypeOpening::HandleOpenRequested(AActor* By, float Seconds)
 	}
 }
 
-void ATDGPrototypeOpening::Swing(bool bOpen, float Seconds, ETDGNoiseKind Kind, AActor* By)
+void ATDGOpening::Swing(bool bOpen, float Seconds, ETDGNoiseKind Kind, AActor* By)
 {
 	TargetAngle = bOpen ? OpenAngle : 0.f;
 	DegreesPerSecond = OpenAngle / FMath::Max(Seconds, 0.05f);
@@ -118,7 +118,7 @@ void ATDGPrototypeOpening::Swing(bool bOpen, float Seconds, ETDGNoiseKind Kind, 
 	}
 }
 
-void ATDGPrototypeOpening::CloseBySpring()
+void ATDGOpening::CloseBySpring()
 {
 	// Com alguém no vão ela espera, e o relógio tenta de novo.
 	if (IsDoorwayClear())
@@ -127,7 +127,7 @@ void ATDGPrototypeOpening::CloseBySpring()
 	}
 }
 
-void ATDGPrototypeOpening::Tick(float DeltaSeconds)
+void ATDGOpening::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 
@@ -151,17 +151,17 @@ void ATDGPrototypeOpening::Tick(float DeltaSeconds)
 	}
 	else if (SpringSeconds > 0.f)
 	{
-		GetWorldTimerManager().SetTimer(SpringTimer, this, &ATDGPrototypeOpening::CloseBySpring, SpringSeconds, true);
+		GetWorldTimerManager().SetTimer(SpringTimer, this, &ATDGOpening::CloseBySpring, SpringSeconds, true);
 	}
 	SetActorTickEnabled(false);
 }
 
-void ATDGPrototypeOpening::MakeNoise()
+void ATDGOpening::MakeNoise()
 {
 	GetWorld()->GetSubsystem<UTDGSoundSubsystem>()->MakeNoise(NoiseKind, Portal->GetComponentLocation(), MovedBy.Get());
 }
 
-bool ATDGPrototypeOpening::IsDoorwayClear() const
+bool ATDGOpening::IsDoorwayClear() const
 {
 	const FCollisionShape Leaf = FCollisionShape::MakeBox(FVector(LeafThickness, Width, Height) * 0.5);
 	return !GetWorld()->OverlapAnyTestByObjectType(Portal->GetComponentLocation(), GetActorQuat(), FCollisionObjectQueryParams(ECC_Pawn), Leaf);

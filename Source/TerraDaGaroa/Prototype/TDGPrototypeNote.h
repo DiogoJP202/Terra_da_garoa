@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include "Prototype/TDGPrototypeInteractable.h"
+#include "Interaction/TDGInteractableActor.h"
 #include "TDGPrototypeNote.generated.h"
 
 DECLARE_MULTICAST_DELEGATE(FTDGOnNoteRead);
@@ -12,7 +12,7 @@ DECLARE_MULTICAST_DELEGATE(FTDGOnNoteRead);
  * o leria. Quem se afasta ou se vira para de ler.
  */
 UCLASS()
-class ATDGPrototypeNote : public ATDGPrototypeInteractable
+class ATDGPrototypeNote : public ATDGInteractableActor
 {
 	GENERATED_BODY()
 

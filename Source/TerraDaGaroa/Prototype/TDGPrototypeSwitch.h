@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include "Prototype/TDGPrototypeInteractable.h"
+#include "Interaction/TDGInteractableActor.h"
 #include "TDGPrototypeSwitch.generated.h"
 
 class ALight;
@@ -11,7 +11,7 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FTDGOnSwitchToggled, bool /*bIsOn*/);
 
 /** Interruptor do protótipo: liga e desliga luzes do mapa. */
 UCLASS()
-class ATDGPrototypeSwitch : public ATDGPrototypeInteractable
+class ATDGPrototypeSwitch : public ATDGInteractableActor
 {
 	GENERATED_BODY()
 

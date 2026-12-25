@@ -455,7 +455,7 @@ namespace TDGCreatureTest
 				if (Elapsed > 0.5f)
 				{
 					Test.TestTrue(TEXT("Ela estava parada, escutando"), State == ETDGEnemyState::Listen);
-					ATDGPrototypeOpening* Door = TDGFindOpening(*Stage.World, TEXT("Porta_Rua"));
+					ATDGOpening* Door = TDGFindOpening(*Stage.World, TEXT("Porta_Rua"));
 					Door->SetSpring(0.f); // Fechada, ela deixaria de ouvir os passos. Aqui a porta fica aberta a cena inteira.
 					Door->Interact(nullptr);
 					bOpened = true;
@@ -507,7 +507,7 @@ namespace TDGCreatureTest
 
 		virtual void Start(FAutomationTestBase& Test) override
 		{
-			ATDGPrototypeOpening* Door = TDGFindOpening(*Stage.World, TEXT("Porta_Rua"));
+			ATDGOpening* Door = TDGFindOpening(*Stage.World, TEXT("Porta_Rua"));
 			Door->Interact(nullptr);
 			Door->Tick(10.f);
 			Begin(-65.0);
@@ -824,7 +824,7 @@ namespace TDGCreatureTest
 		virtual bool Tick(FAutomationTestBase& Test) override
 		{
 			UTDGSoundSubsystem& Sound = *Stage.Sound;
-			for (TActorIterator<ATDGPrototypeOpening> It(Stage.World); It; ++It)
+			for (TActorIterator<ATDGOpening> It(Stage.World); It; ++It)
 			{
 				It->GetPortal()->SetOpen(true);
 			}

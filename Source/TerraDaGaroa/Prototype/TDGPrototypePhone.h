@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include "Prototype/TDGPrototypeInteractable.h"
+#include "Interaction/TDGInteractableActor.h"
 #include "TDGPrototypePhone.generated.h"
 
 class UTDGPortalComponent;
@@ -22,7 +22,7 @@ enum class ETDGHandsetPlace : uint8
  * por onde o som entra e sai.
  */
 UCLASS(Abstract)
-class ATDGPrototypePhone : public ATDGPrototypeInteractable
+class ATDGPrototypePhone : public ATDGInteractableActor
 {
 	GENERATED_BODY()
 
