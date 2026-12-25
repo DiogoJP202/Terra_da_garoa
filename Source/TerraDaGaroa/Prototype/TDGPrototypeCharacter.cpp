@@ -4,7 +4,10 @@
 
 #include "Combat/TDGCombatComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
+#include "Sound/TDGFootstepComponent.h"
 #include "TimerManager.h"
 
 namespace
@@ -19,18 +22,18 @@ namespace
 
 ATDGPrototypeCharacter::ATDGPrototypeCharacter()
 {
-	GetCapsuleComponent()->InitCapsuleSize(32.f, 88.f);
+	constexpr float HalfHeight = 88.f;
+	GetCapsuleComponent()->InitCapsuleSize(32.f, HalfHeight);
 
-	// Só a cápsula colide. As malhas são apenas visuais.
-	Body = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Body"));
-	Body->SetupAttachment(GetCapsuleComponent());
-	Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	// O corpo tem a origem no chão, entre os pés, e a frente em +Y, como o manequim da Unreal.
+	// Ele é só visual: quem colide é a cápsula.
+	GetMesh()->SetRelativeLocationAndRotation(FVector(0.0, 0.0, -HalfHeight), FRotator(0.0, -90.0, 0.0));
+	GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
-	FrontMarker = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FrontMarker"));
-	FrontMarker->SetupAttachment(GetCapsuleComponent());
-	FrontMarker->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Footsteps = CreateDefaultSubobject<UTDGFootstepComponent>(TEXT("Footsteps"));
 
 	Weapon = CreateEffectMesh(TEXT("Weapon"));
+	Weapon->SetupAttachment(GetMesh(), TEXT("hand_r"));
 	Blade = CreateEffectMesh(TEXT("Blade"));
 	Tracer = CreateEffectMesh(TEXT("Tracer"));
 
@@ -55,6 +58,25 @@ void ATDGPrototypeCharacter::BeginPlay()
 	Super::BeginPlay();
 	GetCombat()->OnAimChanged.AddUObject(this, &ATDGPrototypeCharacter::HandleAimChanged);
 	GetCombat()->OnAttack.AddUObject(this, &ATDGPrototypeCharacter::HandleAttack);
+}
+
+int32 ATDGPrototypeCharacter::FindBody() const
+{
+	return Bodies.IndexOfByPredicate([this](const FTDGPrototypeBody& Candidate) { return Candidate.Mesh == GetMesh()->GetSkeletalMeshAsset(); });
+}
+
+FText ATDGPrototypeCharacter::GetBodyName() const
+{
+	const int32 Current = FindBody();
+	return Bodies.IsValidIndex(Current) ? Bodies[Current].DisplayName : FText::GetEmpty();
+}
+
+void ATDGPrototypeCharacter::NextBody()
+{
+	if (Bodies.Num() > 0)
+	{
+		GetMesh()->SetSkeletalMesh(Bodies[(FindBody() + 1) % Bodies.Num()].Mesh, false);
+	}
 }
 
 void ATDGPrototypeCharacter::HandleAimChanged(bool bAiming)

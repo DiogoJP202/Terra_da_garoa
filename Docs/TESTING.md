@@ -21,8 +21,9 @@ O tempo do jogo avança em passos fixos de 1/60 s. O resultado não depende da v
 | `TerraDaGaroa.Aim.*` | Cursor que passa do limite ou vai para o lado errado, tiro que segue o chão, cabeça que não vale mais, trava no alvo errado, troca para o lado errado, personagem que anda mirando, dano diferente entre opções |
 | `TerraDaGaroa.Playtest.*` | Dados de playtest incompletos ou contados em dobro |
 | `TerraDaGaroa.Visual.*` | Pixels de tamanhos diferentes, estilo que não chega à imagem ou aos materiais |
-| `TerraDaGaroa.Art.*` | Asset fora das regras de [ART_PIPELINE](ART_PIPELINE.md), zona sem câmera, mapa sem estilo e luz que perderia a sombra por excesso de vizinhas |
-| `TerraDaGaroa.Sound.*` | Som que atravessa parede ou ignora porta, TV que não encobre, passo com alcance errado, porta com mola que não se fecha ou que se fecha em alguém, jogador ouvindo por uma conta diferente da criatura |
+| `TerraDaGaroa.Body.*` | Pé que escorrega, corpo que pula de uma pose para outra, mapa sem o boneco, arma que não aponta para a mira, tecla `B` que não troca o corpo |
+| `TerraDaGaroa.Art.*` | Asset fora das regras de [ART_PIPELINE](ART_PIPELINE.md), personagem 100 vezes maior, de lado, do avesso, cinza ou com a caminhada fora do ponto, zona sem câmera, mapa sem estilo e luz que perderia a sombra por excesso de vizinhas |
+| `TerraDaGaroa.Sound.*` | Som que atravessa parede ou ignora porta, TV que não encobre, passo com alcance ou tamanho errado, giro que apaga o barulho de quem anda, porta com mola que não se fecha ou que se fecha em alguém, jogador ouvindo por uma conta diferente da criatura |
 | `TerraDaGaroa.Enemy.*` | Estado errado para cada ruído, memória que não enfraquece, ataque sem aviso ou através da parede, primeiro encontrão sem folga |
 | `TerraDaGaroa.Weather.*` | Chuva que não encobre ou encobre demais, trovão sem relâmpago antes, chamado da criatura que se perde na chuva |
 | `TerraDaGaroa.Creature.*` | Criatura que sabe onde o jogador está, trava em porta, desiste sem motivo, sai do prédio, pega quem já está na rua, procura para sempre, muda de ideia a cada ruído ou ataca sem que dê para ouvir |
@@ -225,6 +226,29 @@ Jogue com fone, no seco e na chuva, e responda:
 
 No arquivo de acontecimentos, as linhas `bilhete` e `orelhão` contam quando a pessoa leu, discou, foi atendida e largou o fone.
 
+### Partida com o boneco
+
+Não faz parte do teste com cinco pessoas, que continua na build dele. Gere a build:
+
+```powershell
+.\Scripts\New-Package.ps1 -Name boneco
+```
+
+| Mapa (`M` troca) | O que fazer |
+|---|---|
+| Protótipo e rua | Andar, correr, girar parado e mirar, nos controles `1` e `2` |
+| Prédio da criatura e prédio com telefone | Andar, correr e usar o passo leve (`Ctrl`) |
+
+Depois responda:
+
+- Os pés parecem firmes?
+- Com `B`: o corpo que dobra ou o em partes?
+- O passo leve, agachado, passa a ideia de silêncio?
+- O controle continua igual ao de antes?
+- Dá para achar o personagem no escuro?
+
+O teste da criatura e a comparação entre A e B foram preparados com a cápsula. Não misture partidas da cápsula com partidas do boneco na mesma comparação.
+
 ## Medição de desempenho
 
 Cada mapa do protótipo tem um modo que percorre de três a sete câmeras fixas em 360 e em 270 linhas, com o estilo do mapa, grava um CSV e uma imagem por passo e fecha o jogo em um a três minutos. No pacote Development:
@@ -235,9 +259,11 @@ Cada mapa do protótipo tem um modo que percorre de três a sete câmeras fixas 
 
 Para medir outro mapa, ponha o nome dele logo depois do nome do jogo: `L_Prototype_Street`, `L_Prototype_Creature` ou `L_Prototype_Phone`. Para medir outro estilo, acrescente `-TDGStyle=DA_Style_Soft`.
 
+O personagem aparece parado no meio de cada imagem, menos na de perto do orelhão, em que o jogo também o esconde. Até a `v0.4.0` ele ficava escondido, e mostrá-lo custou perto de 0,1 ms. Os números dos quatro mapas estão na [D-027](DECISIONS.md#d-027-o-passo-manda-na-animação-e-no-ruído).
+
 **Nos mapas da criatura e do telefone,** ela passa a medição inteira caçando, atraída por passos. No do telefone, a sétima câmera é a de perto do orelhão. Para chover, acrescente `-dpcvars="TDG.Weather=1"`. O custo dela está nas colunas `Exclusive/GameThread/` do CSV: `TDGSound`, `TDGCreature`, `Pathfinding` e `CharacterMovement`.
 
-Os arquivos vão para `Saved/Benchmarks/nome/`. Meça na tomada, sem outros programas pesados, e repita: duas medições que divergem mais de 10% não valem. Se divergirem, compare `GameThreadTime`: quando ele dobra junto com a GPU em uma cena parada, a causa é outro programa, não o jogo. Um vídeo no navegador também multiplica o tempo de GPU, e aí `GameThreadTime` quase não muda: meça o `L_Prototype_Camera` junto e compare com a tabela da [D-017](DECISIONS.md).
+Os arquivos vão para `Saved/Benchmarks/nome/`. Meça na tomada, sem outros programas pesados, e repita: duas medições que divergem mais de 10% não valem. Se divergirem, compare `GameThreadTime`: quando ele dobra junto com a GPU em uma cena parada, a causa é outro programa, não o jogo. Um vídeo no navegador também multiplica o tempo de GPU, e aí `GameThreadTime` quase não muda: meça o `L_Prototype_Camera` junto e compare com a tabela da [D-027](DECISIONS.md#d-027-o-passo-manda-na-animação-e-no-ruído).
 
 ## Imagens de cada câmera
 

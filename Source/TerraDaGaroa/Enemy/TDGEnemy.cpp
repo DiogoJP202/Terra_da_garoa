@@ -31,9 +31,9 @@ ATDGEnemy::ATDGEnemy()
 
 	Footsteps = CreateDefaultSubobject<UTDGFootstepComponent>(TEXT("Footsteps"));
 	Footsteps->Setup({
-		{ 110.f, 60.f, ETDGNoiseKind::EnemyStep },
-		{ 200.f, 70.f, ETDGNoiseKind::EnemyStep },
-		{ 1000.f, 120.f, ETDGNoiseKind::EnemyStep },
+		{ 100.f, 60.f, 110.f, ETDGNoiseKind::EnemyStep },
+		{ 140.f, 70.f, 200.f, ETDGNoiseKind::EnemyStep },
+		{ 440.f, 120.f, 1000.f, ETDGNoiseKind::EnemyStep },
 	}, 0.f);
 }
 

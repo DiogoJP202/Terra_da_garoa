@@ -11,6 +11,7 @@
 #include "GameFramework/PawnMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Prototype/TDGPlaytestRecorder.h"
+#include "Prototype/TDGPrototypeCharacter.h"
 #include "Prototype/TDGPrototypeTarget.h"
 #include "Visual/TDGVisualStyle.h"
 #include "Visual/TDGVisualStyleActor.h"
@@ -39,6 +40,7 @@ void ATDGPrototypeController::SetupInputComponent()
 	Input->BindAction(ToggleLockAction, ETriggerEvent::Started, this, &ATDGPrototypeController::ToggleLockOn);
 	Input->BindAction(RestartAction, ETriggerEvent::Started, this, &ATDGPrototypeController::RestartRun);
 	Input->BindAction(NextStyleAction, ETriggerEvent::Started, this, &ATDGPrototypeController::NextVisualStyle);
+	Input->BindAction(NextBodyAction, ETriggerEvent::Started, this, &ATDGPrototypeController::NextBody);
 	Input->BindAction(NextMapAction, ETriggerEvent::Started, this, &ATDGPrototypeController::NextMap);
 }
 
@@ -102,6 +104,14 @@ void ATDGPrototypeController::NextVisualStyle()
 	{
 		const int32 Current = VisualStyles.IndexOfByKey(StyleActor->GetStyle());
 		StyleActor->SetStyle(VisualStyles[(Current + 1) % VisualStyles.Num()]);
+	}
+}
+
+void ATDGPrototypeController::NextBody()
+{
+	if (ATDGPrototypeCharacter* Body = GetPawn<ATDGPrototypeCharacter>())
+	{
+		Body->NextBody();
 	}
 }
 

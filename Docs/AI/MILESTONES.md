@@ -142,7 +142,7 @@ Valores iniciais do trem: fundo de 20 m na rua por 8 s, a cada 90 s.
 |---|---|
 | **Objetivo** | Trocar o provisório por arte, som e cenário reais |
 | **Resultado jogável** | A primeira fase do jogo, com a criatura pronta |
-| **Pré-requisitos** | Personagem de teste já animado na Unreal, planta aprovada, sons do Felipe |
+| **Pré-requisitos** | Personagem de teste já animado na Unreal (feito, com um boneco provisório), planta aprovada, sons do Felipe |
 | **Depende de** | Thiago, Felipe e Luiz |
 | **Arquivos** | Malha e animações, Blueprint da criatura, sons, legendas, mapa definitivo |
 | **Tarefas** | Trocar o corpo; ligar seis animações; sons finais; legendas de som; tiro que atordoa e faz barulho; marcar salas e aberturas no mapa real |
@@ -250,7 +250,7 @@ O documento original propunha dez marcos. Eles foram fundidos porque cada etapa 
 |---|---|---|---|
 | O jogador não percebe a regra | Média | Alto | Teste antes da arte |
 | Ficar parado sempre vence | Média | Alto | A ronda passa por todas as salas, respirar faz ruído e a chuva acaba |
-| Primeiro personagem animado atrasa | Alta | Alto | Personagem de teste já no primeiro terço |
+| Primeiro personagem de artista atrasa | Média | Alto | O boneco provisório provou o caminho. Falta decidir quem anima e fazer um corpo do Thiago passar por ele ainda no primeiro terço |
 | Som que o jogador ouve diferente do que ela ouve | Média | Alto | A mesma conta alimenta os dois |
 | Planta real quebra as regras do som | Média | Médio | T31 roda no mapa novo |
 | Resto do jogo não cabe em 3 meses | Alta | Alto | Corte proposto em [ROADMAP](../ROADMAP.md) |

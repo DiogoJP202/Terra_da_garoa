@@ -2,6 +2,21 @@
 
 Formato inspirado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões seguem `vX.Y.Z`; antes da `v1.0.0`, cada versão menor marca o fim de uma fase.
 
+## Não lançado
+
+Primeiro personagem animado do projeto, provisório, que aguarda a partida do desenvolvedor.
+
+### Adicionado
+
+- Boneco animado no lugar da cápsula do jogador, nos quatro mapas: respira, anda, corre, troca os pés ao girar, agacha no passo leve e mira com as duas mãos. Fontes em `Art/Dummy/`.
+- Tecla `B`, que troca entre o corpo que dobra e o corpo em partes rígidas.
+- Regras de arte para personagens, e testes que reprovam escala, frente, faces, material e caminhada errados.
+
+### Alterado
+
+- O passo avança com a distância andada, e o ruído sai quando o pé encosta no chão. De costas, os passos ficam mais curtos.
+- A medição de desempenho mostra o personagem.
+
 ## v0.4.0 (25/12/2026)
 
 Protótipo da criatura (Fase 2c), no seco e na chuva, que aguarda o teste com cinco pessoas de fora, e telefone para atraí-la (Fase 2d), que fica no jogo.

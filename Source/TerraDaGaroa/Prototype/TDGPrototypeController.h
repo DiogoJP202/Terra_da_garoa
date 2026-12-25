@@ -19,7 +19,7 @@ enum class ETDGPrototypeSetup : uint8
 	B
 };
 
-/** Controller do protótipo: acrescenta a troca entre opções, miras, estilos visuais e mapas, e o registro de playtest. */
+/** Controller do protótipo: acrescenta a troca entre opções, miras, corpos, estilos visuais e mapas, e o registro de playtest. */
 UCLASS()
 class ATDGPrototypeController : public ATDGPlayerController
 {
@@ -41,6 +41,9 @@ public:
 
 	/** Passa ao próximo estilo visual. Não interrompe a medição: o estilo não muda as regras. */
 	void NextVisualStyle();
+
+	/** Passa ao próximo corpo do boneco de teste. Também não muda as regras. */
+	void NextBody();
 
 	/** Abre o próximo mapa da lista, com tudo no estado inicial. */
 	void NextMap();
@@ -78,6 +81,9 @@ private:
 
 	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input")
 	TObjectPtr<UInputAction> NextStyleAction;
+
+	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input")
+	TObjectPtr<UInputAction> NextBodyAction;
 
 	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input")
 	TObjectPtr<UInputAction> NextMapAction;

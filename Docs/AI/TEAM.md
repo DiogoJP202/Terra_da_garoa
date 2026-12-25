@@ -1,6 +1,6 @@
 # Equipe e cartões
 
-> **Proposta.** Nada foi alterado no Trello. Os cartões são sugestões para copiar, depois que a equipe concordar.
+> **Proposta.** Os cartões são sugestões para copiar, depois que a equipe concordar. No Trello, até agora, só entraram quatro cartões de teste, em 25/12/2026.
 
 ## O que preciso de cada um primeiro
 
@@ -8,7 +8,7 @@
 |---|---|---|
 | **Luiz** | Uma planta em que as salas formam uma volta e a ficha do puzzle | A volta é o que torna a criatura justa. O puzzle libera o M2 |
 | **Felipe** | Doze sons, no lugar dos provisórios | O jogo depende do ouvido, e os sons atuais são feitos por script |
-| **Thiago** | Um personagem de teste com duas animações | É o primeiro personagem animado do projeto. Melhor achar os problemas com um boneco |
+| **Thiago** | Um corpo próprio no esqueleto do boneco, mesmo que simples | O boneco provisório, feito por script, provou o caminho. Falta passar por ele o trabalho de um artista |
 | **Diogo** | Jogar com fone, no seco e na chuva, e aplicar o teste com 5 pessoas de fora | Sem os jogadores, não há como saber se funciona |
 
 Nenhum desses pedidos trava o M1. Ele usa caixas cinza e sons feitos por script.
@@ -167,9 +167,10 @@ Seguem o padrão do quadro: área, prioridade, aceite e evidência antes de conc
 ### Arte 3D
 
 **13. Personagem de teste animado**
+- **Estado:** feito com um boneco provisório em 25/12/2026, aguardando a partida do Diogo. As regras estão em [ART_PIPELINE](../ART_PIPELINE.md#personagens). Falta escolher entre corpo rígido e com deformação, decidir quem anima o definitivo e passar pelo caminho um corpo do Thiago.
 - **Área:** Arte 3D. **Com:** Diogo. **Prioridade:** P0. **Etapa:** antes do M3
 - **Objetivo:** provar o caminho do Blender à Unreal com um personagem.
-- **Descrição:** um boneco simples, com duas animações: parado e andar.
+- **Descrição:** um boneco simples. O pedido era parado e andar; o jogo já tinha corrida, passo leve, giro e mira, então o boneco tem todas.
 - **Checklist:** decidir corpo rígido ou com deformação; altura de cerca de 1,75 m, como em ART_PIPELINE; exportar; importar; tocar no jogo.
 - **Depende de:** nada. **Estimativa:** Thiago define
 - **Aceite:** anda no mapa de teste sem deslizar os pés de forma visível. **Evidência:** gravação e regras novas em ART_PIPELINE

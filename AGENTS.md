@@ -4,7 +4,7 @@ Fonte única das regras do projeto, para pessoas e agentes. O [CLAUDE.md](CLAUDE
 
 ## Contexto
 
-Terra da Garoa é um survival horror autoral com estética PSX, feito como TCC por uma equipe pequena. Está em pré-produção: **só existem protótipos**: câmera, movimento, interação e mira (fases 1 e 2b) e a criatura que caça pelo som (Fase 2c), à espera de playtest; o telefone de disco que a atrai (Fase 2d), que fica no jogo; e o visual PSX da Fase 3, à espera de aprovação da equipe. Consulte o estado em [GAMEPLAY_SYSTEMS](Docs/GAMEPLAY_SYSTEMS.md) e a fase atual em [ROADMAP](Docs/ROADMAP.md).
+Terra da Garoa é um survival horror autoral com estética PSX, feito como TCC por uma equipe pequena. Está em pré-produção: **só existem protótipos**: câmera, movimento, interação e mira (fases 1 e 2b) e a criatura que caça pelo som (Fase 2c), à espera de playtest; o telefone de disco que a atrai (Fase 2d), que fica no jogo; o visual PSX da Fase 3, à espera de aprovação da equipe; e um boneco animado no lugar da cápsula do jogador, à espera da partida do desenvolvedor. Consulte o estado em [GAMEPLAY_SYSTEMS](Docs/GAMEPLAY_SYSTEMS.md) e a fase atual em [ROADMAP](Docs/ROADMAP.md).
 
 O desenvolvedor responsável precisa conseguir manter e explicar todo o código sem depender de IA. Explique decisões e trade-offs, avance em etapas pequenas e não gere grandes volumes de código sem dizer para que servem.
 
@@ -103,6 +103,7 @@ Antes de dizer que algo funciona, compile os dois targets e rode os testes. Rela
 | Criatura não passa por uma porta de 0,90 m | A navegação padrão da Unreal exige mais folga | Já ajustado em `Config/DefaultEngine.ini` ([D-022](Docs/DECISIONS.md#d-022-navegação-e-portas-da-criatura)). Não volte ao padrão |
 | O console não abre em teclado brasileiro | Nenhuma tecla do ABNT2 é a que a Unreal espera | Use a tecla à esquerda do `1`. Ela foi acrescentada em `Config/DefaultInput.ini` |
 | Gatilho dispara antes de o jogador chegar, até através da parede | A esfera de interação do personagem tem 1,80 m de raio e também encosta em caixas de gatilho | Conte só o corpo: compare o componente que encostou com `GetRootComponent()`, como em `ATDGCameraZone` e `ATDGPrototypeMatch` |
+| Osso parado em teste, embora a animação funcione no jogo | Sem imagem, a engine não atualiza os ossos de uma malha que ninguém vê | Ponha `VisibilityBasedAnimTickOption` em `AlwaysTickPoseAndRefreshBones` no teste, como em `TDGDummyTest.cpp` |
 | Jogo mudo | A Unreal zera o volume quando a janela perde o foco | Clique na janela do jogo |
 | Erro de redefinição que só aparece depois do commit ou em um clone | A Unreal junta vários `.cpp` em um só, menos os que têm mudança sem commit. Dois nomes iguais em namespaces anônimos só se encontram depois | Use nomes diferentes e compile de novo depois do commit |
 | Mudança feita à mão em `Saved/Config/Windows/Engine.ini` do pacote some | A engine apaga o arquivo ao fechar | Use `Config/UserEngine.ini` dentro da pasta do jogo, como faz o `New-Package.ps1 -StartMap` |

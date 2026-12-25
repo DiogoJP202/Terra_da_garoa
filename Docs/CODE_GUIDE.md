@@ -40,6 +40,7 @@ São funções e structs que recebem valores e devolvem valores. Dá para entend
 | `Combat/TDGAimRules.h` | Qual alvo está do lado que o jogador pediu? |
 | `Sound/TDGSoundRules.h` | Quanto sobra deste ruído no ouvido de alguém? |
 | `Sound/TDGSoundPath.h` | Por quais portas o som chega mais inteiro? |
+| `Sound/TDGStepCycle.h` | Em que ponto do passo o corpo está? Este pedaço de caminhada faz ruído? |
 | `Enemy/TDGEvidence.h` | Quanto esta lembrança ainda vale? |
 | `Enemy/TDGEnemyRules.h` | O que a criatura faz agora? |
 | `Prototype/TDGDialMotion.h` | Onde estão o disco e o dedo agora? Quantos estalos já passaram? |
@@ -106,7 +107,7 @@ Tudo em `Prototype/` será apagado ou refeito. Nada fora dessa pasta pode inclui
 
 Siga um passo do jogador até o ouvido da criatura:
 
-1. `Sound/TDGFootstepComponent.cpp`, `TickComponent`: soma a distância andada e, a cada passada, faz um ruído.
+1. `Sound/TDGFootstepComponent.cpp`, `TickComponent`: avança o passo com a distância andada e faz um ruído quando o pé encosta.
 2. `Sound/TDGSoundSubsystem.cpp`, `MakeNoise`: avisa o áudio e o registro, que podem saber o lugar exato, e julga o ruído para cada ouvinte.
 3. `Measure`: pede o menor caminho a `TDGSoundPath::Find` e junta as parcelas da conta em `FTDGSoundSum`.
 4. `Judge`: se sobrou margem, monta o `FTDGHeardNoise`. **É aqui que o lugar exato vira um lugar aproximado e o autor some.**
@@ -149,6 +150,28 @@ Siga uma ligação, da tecla ao ouvido da criatura:
 
 **Experimente:** em `BP_Payphone`, abra `Pace` e mude `Return Speed` de 300 para 600 e disque. O disco volta na metade do tempo, e os estalos acompanham sem mudar mais nada.
 
+## 12. Corpo animado
+
+Siga um passo, do chão à imagem:
+
+1. `Sound/TDGStepCycle.h`: a regra inteira cabe em duas funções. `Walk` transforma distância em um número de 0 a 1 e diz se houve ruído. `Turn` faz o mesmo com o giro, em silêncio.
+2. `Sound/TDGFootstepComponent.cpp`: `FindLength` escolhe o tamanho do passo pela velocidade. É o que faz a animação e o chão combinarem.
+3. `Character/TDGBodyAnimInstance.cpp`: copia cinco números para a animação e suaviza os que mudariam de repente. Não sabe quais animações existem.
+4. `ABP_Dummy`, em `Content/TDG/Prototypes/Dummy/`: abra o AnimGraph no editor. São seis caixas, cada uma com um comentário, lidas da esquerda para a direita.
+
+```mermaid
+flowchart LR
+  Idle[Parado] --> Move{Moving}
+  Gait[Mistura dos passos: Stride e StepPhase] --> Move
+  Move --> Layer{Aiming: do tronco para cima}
+  Aim[Pose de mira] --> Layer
+  Layer --> Turn[Giro do tronco: AimTurn] --> Out[Pose final]
+```
+
+**O detalhe que costuma confundir:** a animação de andar não toca. Ninguém aperta "play": o Blueprint pede a pose do ponto 0,37 do passo, e no quadro seguinte a do ponto 0,41. Parado, o número não muda, e o pé também não.
+
+**Experimente:** em `BP_PrototypeCharacter`, no componente `Footsteps`, mude `Length` do segundo passo de 75 para 50 e ande. O boneco passa a andar agachado, com os pés firmes: quem escolhe a animação é o tamanho do passo, e não a velocidade. Desfaça depois: com passos mais curtos, a criatura ouviria mais passos por metro.
+
 ## Onde mexer para
 
 | Quero | Vou em |
@@ -167,6 +190,8 @@ Siga uma ligação, da tecla ao ouvido da criatura:
 | Mudar a garoa | `MI_RainNear`, `MI_RainMid` e `MI_RainFar`: `Intensity`, `TilingU/V` e `SpeedV`. Velocidade positiva cai |
 | Mudar alcance ou ângulo da interação | Componente `Interaction` em `BP_PrototypeCharacter` |
 | Mudar o alcance ou o áudio de um ruído | Asset `DA_Noise`, sem recompilar |
+| Trocar o corpo ou as animações do jogador | Componente `Mesh` em `BP_PrototypeCharacter` e em `BP_CreaturePlayer`. As regras estão em [ART_PIPELINE](ART_PIPELINE.md#personagens) |
+| Mudar como as animações se misturam | `ABP_Dummy` e `BS_Dummy_Gait`, sem recompilar |
 | Fazer uma porta se fechar sozinha, ou mudar o tempo | `Spring Seconds` na porta, no mapa da criatura. Zero é sem mola |
 | Mudar velocidades, audição, folga, aviso ou memória da criatura | Asset `DA_Creature`, sem recompilar |
 | Mudar o quanto a chuva e o trovão encobrem | `Rain` e `Thunder` em `DA_Noise`, sem recompilar |
@@ -193,3 +218,4 @@ Siga uma ligação, da tecla ao ouvido da criatura:
 | 9 | Grafos e Dijkstra, subsistemas da Unreal, escala de volume e filtro passa-baixa |
 | 10 | Máquina de estados, malha de navegação, timers, sorteio com semente |
 | 11 | Contextos de input com prioridade, movimento por regra em vez de animação, o que some e o que fica quando o mapa recomeça |
+| 12 | Esqueleto e pesos, Blend Space, Layered Blend per Bone, animação pela distância (distance matching), interpolação de rotações (slerp) |

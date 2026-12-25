@@ -33,7 +33,7 @@ A ordem do jogo inteiro fica em [ROADMAP](../ROADMAP.md), e as decisões em [DEC
 
 Escrita em 24/12/2026, antes do código. Os itens que o M1 mudou já estão corrigidos.
 
-1. **Diagnóstico.** A base é boa: sistemas pequenos, separados e testados. Faltava o que a IA mais usa: som, animação, navegação e vida do jogador. O M1 trouxe som e navegação.
+1. **Diagnóstico.** A base é boa: sistemas pequenos, separados e testados. Faltava o que a IA mais usa: som, animação, navegação e vida do jogador. O M1 trouxe som e navegação, e um boneco provisório, a animação.
 2. **O que a pesquisa ensinou.** O som deve seguir portas. Notar portas alteradas rende muito por pouco. O que o jogador não percebe não existe. Poucos estados bastam.
 3. **Arquitetura.** Um sistema de som com salas e aberturas entrega indícios anônimos a cada criatura. Ela lembra, escolhe e age com cinco estados. São 15 peças no lugar de 23.
 4. **Tecnologias.** Usar AIController, NavMesh, Data Assets e um subsistema. Adiar StateTree e EQS. Descartar audição nativa, Smart Objects, Behavior Tree, Mass, aprendizado de máquina e LLM.
@@ -42,7 +42,7 @@ Escrita em 24/12/2026, antes do código. Os itens que o M1 mudou já estão corr
 7. **Adiado.** Visão, Zelador, diretor de tensão, perseguidor, esquadrão, sanidade e Imitador. Motivos em [MILESTONES](MILESTONES.md#o-que-não-devemos-implementar-agora).
 8. **Roadmap.** M1, teste com 5 jogadores, M2, M3, no máximo um extra por vez e M7. Nenhum sistema novo no último terço do prazo.
 9. **Estimativas.** De 7,5 a 14 h de implementação comigo para M1, M2, M3 e M7. Não inclui a sua leitura, arte, som, design, partidas de teste nem as fases 2 e 4. É isso que ocupa os 3 meses.
-10. **Riscos técnicos.** Criatura presa em porta, som diferente entre jogador e criatura, primeiro personagem animado e primeiro áudio chegando juntos no M3.
+10. **Riscos técnicos.** Criatura presa em porta, som diferente entre jogador e criatura, primeiro personagem de artista e primeiro áudio definitivo chegando juntos no M3.
 11. **Dependências da equipe.** Planta em volta e puzzle do Luiz, sons do Felipe, personagem de teste do Thiago. Nada disso trava o M1.
 12. **Primeiro protótipo.** Cinco ambientes em caixas cinza, uma criatura cega, seco e chuva forte. Pegar um documento e sair.
 13. **Documentos.** Os onze desta pasta, mais sete decisões e a mudança no roadmap.
@@ -127,7 +127,7 @@ Perguntar "por que ela foi até você?" e comparar a resposta com o registro da 
 
 - **Salas e aberturas servem para interiores.** Na rua, o som anda em linha reta. Uma cidade aberta pediria outra solução.
 - **A simulação usa um jogador robô.** Ela mostra que as regras separam quem joga bem de quem joga mal, não que o jogo diverte.
-- **O M3 é o elo mais fraco.** Junta o primeiro personagem animado, o primeiro áudio e a primeira planta real.
+- **O M3 é o elo mais fraco.** Junta o primeiro personagem feito por artista, o primeiro áudio definitivo e a primeira planta real.
 - **Todos os números são chutes informados.** O teste com pessoas é que decide.
 - **Depender do som exclui jogadores.** As legendas entram no M3 como requisito proposto.
 
