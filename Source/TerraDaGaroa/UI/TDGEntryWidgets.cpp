@@ -30,7 +30,11 @@ void UTDGEntryWidget::SetSelected(bool bSelected)
 void UTDGEntryWidget::NativeOnMouseEnter(const FGeometry& Geometry, const FPointerEvent& Event)
 {
 	Super::NativeOnMouseEnter(Geometry, Event);
-	OnPointed.ExecuteIfBound(Index);
+	// Uma tela que abre debaixo do cursor parado também avisa. Só vale como escolha se o mouse se mexeu.
+	if (!Event.GetCursorDelta().IsNearlyZero())
+	{
+		OnPointed.ExecuteIfBound(Index);
+	}
 }
 
 FReply UTDGEntryWidget::NativeOnMouseButtonDown(const FGeometry&, const FPointerEvent& Event)

@@ -259,7 +259,10 @@ namespace TDGFoundationTest
 			Then([this](FAutomationTestBase&) { StandBefore(Find(TEXT("Porta_Arquivo"))); }, 0.3f);
 			Tap(EKeys::E);
 			Shot(TEXT("door-locked"), 0.5f);
-			Then([this](FAutomationTestBase&) { Find<ATDGWorldItem>(TEXT("Chave_Arquivo")).Interact(&Body()); StandBefore(Find(TEXT("Porta_Arquivo"))); }, 0.3f);
+			Then([this](FAutomationTestBase&) { Find<ATDGWorldItem>(TEXT("Chave_Arquivo")).Interact(&Body()); Interface().OpenItems(); }, 0.3f);
+			UntilObjectIsSeen();
+			Shot(TEXT("items"));
+			Then([this](FAutomationTestBase&) { Interface().Close(); StandBefore(Find(TEXT("Porta_Arquivo"))); }, 0.3f);
 			Tap(EKeys::E);
 			Shot(TEXT("door-unlocked"), 0.8f);
 			Tap(EKeys::E);

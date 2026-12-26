@@ -7,9 +7,13 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Character/TDGCharacter.h"
+#include "Engine/TextureRenderTarget2D.h"
 #include "Framework/Application/SlateApplication.h"
+#include "Inspection/TDGInspectionStage.h"
+#include "Materials/MaterialInterface.h"
 #include "Misc/App.h"
 #include "Tests/TDGKeyboardPlayer.h"
+#include "TextureResource.h"
 #include "UI/TDGEntryWidgets.h"
 #include "UI/TDGInterfaceComponent.h"
 #include "UI/TDGScreen.h"
@@ -144,6 +148,20 @@ struct FTDGScreenSteps : FTDGCreatureScene
 		Point(Widget, false);
 		const FVector2D Place = Widget.GetCachedGeometry().GetAbsolutePositionAtCoordinates(FVector2D(0.5, 0.5));
 		FSlateApplication::Get().ProcessMouseWheelOrGestureEvent(FPointerEvent(0, Place, Place, TSet<FKey>(), EKeys::Invalid, Delta, FModifierKeysState()), nullptr);
+	}
+
+	/** Espera o objeto escolhido aparecer na foto grande. Precisa de imagem: sem ela, o estúdio não desenha nada. */
+	void UntilObjectIsSeen()
+	{
+		Until(TEXT("o objeto aparecer na foto do estúdio"), [this]()
+		{
+			const ATDGInspectionStage* Studio = Interface().GetStage();
+			UTexture* Film = nullptr;
+			TArray<FLinearColor> Pixels;
+			return Studio && Studio->GetPicture() && Studio->GetPicture()->GetTextureParameterValue(TEXT("Picture"), Film)
+				&& CastChecked<UTextureRenderTarget2D>(Film)->GameThread_GetRenderTargetResource()->ReadLinearColorPixels(Pixels)
+				&& Pixels.ContainsByPredicate([](const FLinearColor& Pixel) { return Pixel.GetLuminance() > 0.05f; });
+		}, 2.f);
 	}
 
 	/** Um item da tela aberta, pela classe e pela posição na lista. */

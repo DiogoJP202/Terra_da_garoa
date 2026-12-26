@@ -244,6 +244,17 @@ namespace TDGInterfaceTest
 			Expect(TEXT("Depois do mouse, o teclado ainda vale: Esc volta ao inventário, no mesmo item"), [this]() { return Items().GetSelectedSlot() == 7; });
 			ClickOn(TEXT("A aba Voltar está na tela"), [this]() { return Items().GetWidgetFromName(TEXT("TabBack")); });
 			Then([this](FAutomationTestBase& Test) { Test.TestFalse(TEXT("E volta ao jogo"), Interface().IsOpen() || Stage.World->IsPaused()); });
+
+			// Quem joga pelo teclado deixa o cursor em qualquer lugar.
+			const auto PointAtExamine = [this](FAutomationTestBase&) { Point(*FindCommand(ETDGItemCommand::Examine), false); };
+			Then([this](FAutomationTestBase&) { Interface().OpenItems(); }, 0.2f);
+			Then(PointAtExamine, 0.2f);
+			Expect(TEXT("Passar o mouse por um comando o escolhe"), [this]() { return Items().GetMode() == ETDGInventoryMode::Commands; });
+			Then([this](FAutomationTestBase&) { Interface().Close(); }, 0.2f);
+			Then([this](FAutomationTestBase&) { Interface().OpenItems(); }, 0.2f);
+			Then([this](FAutomationTestBase& Test) { Test.TestTrue(TEXT("Aberta debaixo do mouse parado, a tela começa nos espaços"), Items().GetMode() == ETDGInventoryMode::Slots); }, 0.3f);
+			Then(PointAtExamine, 0.2f);
+			Expect(TEXT("e o mouse volta a escolher quando se mexe"), [this]() { return Items().GetMode() == ETDGInventoryMode::Commands; });
 		}
 	};
 
@@ -265,14 +276,16 @@ namespace TDGInterfaceTest
 		{
 			const auto Add = [this](const TCHAR* Id, int32 Quantity) { Body().GetInventory()->Add(Item(Id), Quantity); };
 			Shot(TEXT("empty"), [this]() { Interface().OpenItems(); });
-			Shot(TEXT("partial"), [this, Add]()
+			Then([this, Add](FAutomationTestBase&)
 			{
 				Interface().Close();
 				Add(TEXT("PhotoLeft"), 1);
 				Add(TEXT("Gauze"), 2);
 				Add(TEXT("Flashlight"), 1);
 				Interface().OpenItems();
-			});
+			}, 0.2f);
+			UntilObjectIsSeen(); // É a primeira malha que o estúdio mostra. No pacote, ela demora alguns quadros.
+			Shot(TEXT("partial"));
 			Shot(TEXT("full"), [this, Add]()
 			{
 				Interface().Close();

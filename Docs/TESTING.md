@@ -310,7 +310,7 @@ Cada mapa do protótipo tem um modo que percorre de três a nove câmeras fixas 
 
 Para medir outro mapa, ponha o nome dele logo depois do nome do jogo: `L_Prototype_Street`, `L_Prototype_Creature`, `L_Prototype_Phone` ou `L_Prototype_Foundation`. Para medir outro estilo, acrescente `-TDGStyle=DA_Style_Soft`.
 
-O personagem aparece parado no meio de cada imagem, menos na de perto do orelhão, em que o jogo também o esconde. Até a `v0.4.0` ele ficava escondido, e mostrá-lo custou perto de 0,1 ms. Os números dos quatro mapas estão na [D-027](DECISIONS.md#d-027-o-passo-manda-na-animação-e-no-ruído).
+O personagem aparece parado no meio de cada imagem, menos na de perto do orelhão, em que o jogo também o esconde. Até a `v0.4.0` ele ficava escondido, e mostrá-lo custou perto de 0,1 ms. Os números dos quatro mapas de protótipo estão na [D-027](DECISIONS.md#d-027-o-passo-manda-na-animação-e-no-ruído), e os da fundação, na [D-036](DECISIONS.md#d-036-cenário-provisório-de-caixas-vestidas).
 
 **Nos mapas da criatura e do telefone,** ela passa a medição inteira caçando, atraída por passos. No do telefone, a sétima câmera é a de perto do orelhão. Para chover, acrescente `-dpcvars="TDG.Weather=1"`. O custo dela está nas colunas `Exclusive/GameThread/` do CSV: `TDGSound`, `TDGCreature`, `Pathfinding` e `CharacterMovement`.
 
@@ -335,6 +335,16 @@ As imagens vão para `Saved/Shots/`.
 Para a rua, troque o nome do teste por `TerraDaGaroa.Prototype.WalkTheStreet` e acrescente `-UseFixedTimeStep -FPS=30`. Ele fotografa dez vezes por segundo enquanto o personagem corre pelas três câmeras e troca de estilo. Compare quadros vizinhos para ver tremor, distorção e sombras.
 
 Para o orelhão, `TDGLong.Phone.CloseUpShots`, com `-UseFixedTimeStep -FPS=30`, fotografa a mão discando, quadro a quadro. `TerraDaGaroa.Phone.WithinReach` fotografa cada objeto do mapa do telefone com o texto que o jogador vê. Use depois de trocar a malha da mão, do disco ou dos aparelhos.
+
+## Imagens das telas e dos cômodos
+
+Use depois de mexer em uma tela, em um item ou no mapa da fundação, e sempre no pacote: há defeitos que não aparecem pelo editor. A foto do primeiro item, por exemplo, saía vazia só nele. Leva menos de um minuto e não abre janela:
+
+```powershell
+.\TerraDaGaroa.exe -RenderOffscreen -windowed -ForceRes -ResX=1920 -ResY=1080 -TDGShots -TDGShotName=1080 -UseFixedTimeStep -FPS=30 -ExecCmds="Automation RunTests TDGLong.Interface.InventoryShots+TDGLong.Foundation.MapShots;Quit"
+```
+
+As imagens vão para `Saved/Shots/`, dentro da pasta do pacote, com nomes `ui1080-*` e `map1080-*`. Os testes conferem pouco: o que vale é olhar uma por uma. `TDGLong.Interface.InventoryByMouse` joga o inventário só com o mouse e também precisa de imagem.
 
 ## Avaliação do visual
 

@@ -13,6 +13,10 @@
 
 ATDGInspectionStage::ATDGInspectionStage()
 {
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bStartWithTickEnabled = false;
+	PrimaryActorTick.bTickEvenWhenPaused = true; // Uma tela aberta para o jogo, e é nela que a foto aparece.
+
 	SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root")));
 
 	Turntable = CreateDefaultSubobject<USceneComponent>(TEXT("Turntable"));
@@ -96,6 +100,7 @@ void ATDGInspectionStage::SetObject(const UTDGObjectDefinition* Object)
 		Turntable->SetRelativeScale3D(FVector(StageRadius / FMath::Max(Bounds.SphereRadius, 0.1)));
 	}
 	GetRootComponent()->SetVisibility(Shape != nullptr, true);
+	SetActorTickEnabled(false);
 }
 
 bool ATDGInspectionStage::IsInUse() const
@@ -125,6 +130,25 @@ void ATDGInspectionStage::Shoot(const FTDGInspectionView& View, const FIntPoint&
 	Turntable->SetRelativeRotation(View.GetRotation());
 	Camera->SetRelativeLocation(FVector(FTDGInspectionView::FindDistance(StageRadius, Aspect), 0.0, 0.0));
 	Camera->FOVAngle = View.FindFov(Aspect);
+	TakePicture();
+
+	// No pacote, a Unreal só desenha uma malha nova depois que a placa de vídeo prepara o material dela,
+	// alguns quadros mais tarde. Até lá a foto sai vazia, e é preciso tirar outra.
+	SetActorTickEnabled(!Mesh->GetSceneProxy());
+}
+
+void ATDGInspectionStage::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	if (Mesh->GetSceneProxy())
+	{
+		TakePicture();
+		SetActorTickEnabled(false);
+	}
+}
+
+void ATDGInspectionStage::TakePicture()
+{
 	Camera->CaptureScene();
 	++Shots;
 }

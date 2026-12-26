@@ -40,6 +40,9 @@ public:
 	bool IsInUse() const;
 	int32 CountShots() const { return Shots; }
 
+	/** Só enquanto espera a malha recém-posta ficar pronta para a foto. */
+	virtual void Tick(float DeltaSeconds) override;
+
 	/** Onde ele fica: abaixo de qualquer mapa. */
 	static FVector GetPlace() { return FVector(0.0, 0.0, -100000.0); }
 
@@ -47,6 +50,8 @@ protected:
 	virtual void BeginPlay() override;
 
 private:
+	void TakePicture();
+
 	/** Todo objeto é ampliado ou reduzido para este raio, em cm. Assim a luz é uma só para a chave e para o rádio. */
 	static constexpr double StageRadius = 50.0;
 
