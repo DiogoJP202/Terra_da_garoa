@@ -5,7 +5,7 @@ Documento de retomada. Quem continuar o trabalho lê o [AGENTS](../AGENTS.md), e
 ## Estado atual
 
 - **Branch:** `feat/p0-fundacao`, a partir da `main`. Só commits locais: sem push, merge ou tag.
-- **Etapa em andamento:** nenhuma. As oito etapas estão implementadas, testadas, medidas e em um pacote, `Builds/TerraDaGaroa-v0.4.0.32-p0-foundation`. Falta alguém jogar.
+- **Etapa em andamento:** nenhuma. As oito etapas estão implementadas, testadas, medidas e em um pacote, `Builds/TerraDaGaroa-v0.4.0.33-p0-foundation`. Falta alguém jogar.
 - **O que muda para quem joga:** o mapa novo, `L_Prototype_Foundation`, tem começo, meio e fim. As regras estão em [GAMEPLAY_SYSTEMS](GAMEPLAY_SYSTEMS.md#fundação), e o roteiro da primeira partida, em [TESTING](TESTING.md#partida-na-fundação). Nos mapas antigos, `Tab` ou `I` abre o inventário, e ser pego continua terminando a partida.
 
 ## Etapas

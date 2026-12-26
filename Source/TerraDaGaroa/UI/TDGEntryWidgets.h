@@ -32,11 +32,17 @@ public:
 protected:
 	virtual void NativeOnInitialized() override;
 	virtual void NativeOnMouseEnter(const FGeometry& Geometry, const FPointerEvent& Event) override;
+	virtual FReply NativeOnMouseMove(const FGeometry& Geometry, const FPointerEvent& Event) override;
+	virtual FReply NativeOnMouseWheel(const FGeometry& Geometry, const FPointerEvent& Event) override;
 	virtual FReply NativeOnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event) override;
 
 	/** Só aparece no item escolhido. */
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UWidget> Selection;
+
+private:
+	/** O cursor só escolhe uma vez por passagem. Senão, um esbarrão no mouse desfaria a escolha do teclado. */
+	bool bPointed = false;
 };
 
 /** Uma linha de texto: aba, comando, documento, resposta. */

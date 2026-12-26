@@ -133,12 +133,12 @@ struct FTDGScreenSteps : FTDGCreatureScene
 		FSlateApplication& Slate = FSlateApplication::Get();
 		const FVector2D Place = Widget.GetCachedGeometry().GetAbsolutePositionAtCoordinates(FVector2D(0.5, 0.5));
 		Slate.SetCursorPos(Place);
-		Slate.ProcessMouseMoveEvent(FPointerEvent(0, Place, Place - FVector2D(4.0, 0.0), TSet<FKey>(), EKeys::Invalid, 0.f, FModifierKeysState()));
+		Slate.ProcessMouseMoveEvent(FPointerEvent(FSlateApplication::CursorPointerIndex, Place, Place - FVector2D(4.0, 0.0), TSet<FKey>(), EKeys::Invalid, 0.f, FModifierKeysState()));
 		if (bClick)
 		{
-			const FPointerEvent Click(0, Place, Place, TSet<FKey>{ EKeys::LeftMouseButton }, EKeys::LeftMouseButton, 0.f, FModifierKeysState());
+			const FPointerEvent Click(FSlateApplication::CursorPointerIndex, Place, Place, TSet<FKey>{ EKeys::LeftMouseButton }, EKeys::LeftMouseButton, 0.f, FModifierKeysState());
 			Slate.ProcessMouseButtonDownEvent(nullptr, Click);
-			Slate.ProcessMouseButtonUpEvent(FPointerEvent(0, Place, Place, TSet<FKey>(), EKeys::LeftMouseButton, 0.f, FModifierKeysState()));
+			Slate.ProcessMouseButtonUpEvent(FPointerEvent(FSlateApplication::CursorPointerIndex, Place, Place, TSet<FKey>(), EKeys::LeftMouseButton, 0.f, FModifierKeysState()));
 		}
 	}
 
@@ -146,8 +146,14 @@ struct FTDGScreenSteps : FTDGCreatureScene
 	static void Roll(const UWidget& Widget, float Delta)
 	{
 		Point(Widget, false);
+		Spin(Widget, Delta);
+	}
+
+	/** Só gira a roda, com o cursor já parado em cima dele. */
+	static void Spin(const UWidget& Widget, float Delta)
+	{
 		const FVector2D Place = Widget.GetCachedGeometry().GetAbsolutePositionAtCoordinates(FVector2D(0.5, 0.5));
-		FSlateApplication::Get().ProcessMouseWheelOrGestureEvent(FPointerEvent(0, Place, Place, TSet<FKey>(), EKeys::Invalid, Delta, FModifierKeysState()), nullptr);
+		FSlateApplication::Get().ProcessMouseWheelOrGestureEvent(FPointerEvent(FSlateApplication::CursorPointerIndex, Place, Place, TSet<FKey>(), EKeys::Invalid, Delta, FModifierKeysState()), nullptr);
 	}
 
 	/** Espera o objeto escolhido aparecer na foto grande. Precisa de imagem: sem ela, o estúdio não desenha nada. */

@@ -30,11 +30,25 @@ void UTDGEntryWidget::SetSelected(bool bSelected)
 void UTDGEntryWidget::NativeOnMouseEnter(const FGeometry& Geometry, const FPointerEvent& Event)
 {
 	Super::NativeOnMouseEnter(Geometry, Event);
-	// Uma tela que abre debaixo do cursor parado também avisa. Só vale como escolha se o mouse se mexeu.
-	if (!Event.GetCursorDelta().IsNearlyZero())
+	bPointed = false;
+}
+
+FReply UTDGEntryWidget::NativeOnMouseMove(const FGeometry& Geometry, const FPointerEvent& Event)
+{
+	// Com o cursor parado, a Unreal repete este evento com deslocamento zero. Sem a conferência, uma tela
+	// que abrisse debaixo dele já nasceria com aquela linha escolhida.
+	if (!bPointed && !Event.GetCursorDelta().IsNearlyZero())
 	{
+		bPointed = true;
 		OnPointed.ExecuteIfBound(Index);
 	}
+	return Super::NativeOnMouseMove(Geometry, Event);
+}
+
+FReply UTDGEntryWidget::NativeOnMouseWheel(const FGeometry& Geometry, const FPointerEvent& Event)
+{
+	OnPointed.ExecuteIfBound(Index);
+	return Super::NativeOnMouseWheel(Geometry, Event); // Quem gira é a tela, e ela gira a linha escolhida.
 }
 
 FReply UTDGEntryWidget::NativeOnMouseButtonDown(const FGeometry&, const FPointerEvent& Event)

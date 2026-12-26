@@ -242,6 +242,17 @@ namespace TDGFoundationTest
 			Shot(TEXT("padlock"), 0.8f);
 			Tap(EKeys::E);
 			Shot(TEXT("puzzle"), 0.5f);
+
+			// O cadeado abre no meio da tela, onde o cursor costuma estar: a roda do mouse vale sem mexer nele.
+			Then([this](FAutomationTestBase&) { Point(*FindEntry<UTDGWheelEntry>(3), false); });
+			Keys({ EKeys::Escape });
+			Tap(EKeys::E);
+			Then([this](FAutomationTestBase&) { Spin(*FindEntry<UTDGWheelEntry>(3), -1.f); }, 0.4f);
+			Then([this](FAutomationTestBase& Test)
+			{
+				Test.TestEqual(TEXT("Com o cursor parado, a roda do mouse gira o número debaixo dele"), Screen<UTDGCodeLockScreen>()->GetCode(), FString(TEXT("0009")));
+				Spin(*FindEntry<UTDGWheelEntry>(3), 1.f);
+			}, 0.1f);
 			Then([this](FAutomationTestBase&) { Point(*FindEntry<UTDGWheelEntry>(2), true); });
 			Then([this](FAutomationTestBase&) { Point(*FindEntry<UTDGWheelEntry>(2), true); }, 0.1f);
 			Then([this](FAutomationTestBase&) { Roll(*FindEntry<UTDGWheelEntry>(0), 1.f); }, 0.1f);
