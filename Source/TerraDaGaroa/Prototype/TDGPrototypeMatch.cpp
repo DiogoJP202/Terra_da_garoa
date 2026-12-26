@@ -11,13 +11,14 @@
 #include "EnhancedInputComponent.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
-#include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
+#include "Player/TDGPlayerController.h"
 #include "Prototype/TDGMatchRecorder.h"
 #include "Prototype/TDGPrototypeDocument.h"
 #include "Sound/TDGSoundSubsystem.h"
 #include "TimerManager.h"
+#include "UI/TDGInterfaceComponent.h"
 #include "Weather/TDGWeatherActor.h"
 
 #define LOCTEXT_NAMESPACE "TDGPrototype"
@@ -178,10 +179,14 @@ void ATDGPrototypeMatch::HandleCaught(APawn& Someone)
 	}
 	Finish(ETDGMatchState::Caught);
 
-	// Preso até o mapa reabrir.
+	// Preso até o mapa reabrir. Um menu pararia o relógio dessa espera.
 	if (const ACharacter* Body = Cast<ACharacter>(&Someone))
 	{
 		Body->GetCharacterMovement()->DisableMovement();
+	}
+	if (const ATDGPlayerController* Player = Someone.GetController<ATDGPlayerController>())
+	{
+		Player->GetInterface()->Block(*this);
 	}
 	GetWorldTimerManager().SetTimer(RestartTimer, this, &ATDGPrototypeMatch::Restart, RestartSeconds, false);
 }

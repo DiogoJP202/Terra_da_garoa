@@ -6,13 +6,18 @@
 #include "TDGInterfaceComponent.generated.h"
 
 class ATDGCharacter;
+class ATDGInspectionStage;
 class ATDGPlayerController;
+class UImage;
 class USoundBase;
 class UTDGDocumentDefinition;
 class UTDGDocumentsScreen;
 class UTDGHudWidget;
+class UTDGInspectionScreen;
 class UTDGInventoryScreen;
+class UTDGObjectDefinition;
 class UTDGScreen;
+struct FTDGInspectionView;
 struct FTDGInteractionResult;
 
 /**
@@ -37,6 +42,9 @@ public:
 	/** Mostra este papel, ou o último visto. */
 	bool OpenDocuments(const UTDGDocumentDefinition* Document = nullptr);
 
+	/** Um objeto de perto. Aberto a partir do inventário, "Voltar" leva de volta a ele. */
+	bool OpenInspection(const UTDGObjectDefinition& Object);
+
 	/** Volta ao jogo. */
 	void Close();
 
@@ -55,6 +63,12 @@ public:
 	void Block(const UObject& Reason);
 	void Unblock(const UObject& Reason);
 	bool IsBlocked() const;
+
+	/** Fotografa o objeto no estúdio e põe a foto nesta imagem, no tamanho do pincel dela. */
+	void ShowObject(UImage& Where, const UTDGObjectDefinition& Object, const FTDGInspectionView& View);
+
+	/** O estúdio deste mapa. Nulo até a primeira foto. */
+	ATDGInspectionStage* GetStage() const { return Stage; }
 
 	void PlayMove() const { Play(MoveSound); }
 	void PlayConfirm() const { Play(ConfirmSound); }
@@ -90,6 +104,12 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category = "TDG")
 	TSubclassOf<UTDGDocumentsScreen> DocumentsClass;
 
+	UPROPERTY(EditDefaultsOnly, Category = "TDG")
+	TSubclassOf<UTDGInspectionScreen> InspectionClass;
+
+	UPROPERTY(EditDefaultsOnly, Category = "TDG")
+	TSubclassOf<ATDGInspectionStage> StageClass;
+
 	UPROPERTY(EditDefaultsOnly, Category = "TDG|Sound")
 	TObjectPtr<USoundBase> OpenSound;
 
@@ -117,6 +137,12 @@ private:
 
 	UPROPERTY(Transient)
 	TMap<TObjectPtr<UClass>, TObjectPtr<UTDGScreen>> Screens;
+
+	UPROPERTY(Transient)
+	TObjectPtr<ATDGInspectionStage> Stage;
+
+	/** O objeto que está no estúdio. */
+	TWeakObjectPtr<const UTDGObjectDefinition> StagedObject;
 
 	TWeakObjectPtr<ATDGCharacter> Body;
 	TSet<TWeakObjectPtr<const UObject>> Blockers;

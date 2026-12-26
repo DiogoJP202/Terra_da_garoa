@@ -6,6 +6,7 @@
 #include "Components/Image.h"
 #include "Components/TextBlock.h"
 #include "Engine/Texture2D.h"
+#include "Inspection/TDGInspectionView.h"
 #include "Interaction/TDGInteractable.h"
 #include "Inventory/TDGInventoryComponent.h"
 #include "Inventory/TDGItemDefinition.h"
@@ -50,6 +51,8 @@ namespace
 			return LOCTEXT("Equip", "Equipar");
 		case ETDGItemCommand::PutAway:
 			return LOCTEXT("PutAway", "Guardar");
+		case ETDGItemCommand::Examine:
+			return LOCTEXT("ExamineItem", "Examinar");
 		case ETDGItemCommand::Combine:
 			return LOCTEXT("Combine", "Combinar");
 		case ETDGItemCommand::Move:
@@ -69,6 +72,7 @@ namespace
 void UTDGInventoryScreen::Open()
 {
 	Super::Open();
+	Shown = nullptr; // O estúdio pode ter servido a outra tela.
 	Say(FText::GetEmpty());
 	SetMode(ETDGInventoryMode::Slots);
 }
@@ -120,6 +124,10 @@ TArray<ETDGItemCommand> UTDGInventoryScreen::FindCommands() const
 	{
 		Found.Add(Inventory.GetSlots()[SelectedSlot].bEquipped ? ETDGItemCommand::PutAway : ETDGItemCommand::Equip);
 	}
+	if (Item->Mesh)
+	{
+		Found.Add(ETDGItemCommand::Examine);
+	}
 	if (Inventory.CanCombine(*Item))
 	{
 		Found.Add(ETDGItemCommand::Combine);
@@ -154,12 +162,7 @@ void UTDGInventoryScreen::Refresh()
 	ItemName->SetText(Item ? Item->DisplayName : FText::GetEmpty());
 	ItemCategory->SetText(Item ? DescribeCategory(Item->Category) : FText::GetEmpty());
 	ItemDescription->SetText(Item ? Item->Description : FText::GetEmpty());
-	const bool bHasView = Item && Item->Icon;
-	if (bHasView)
-	{
-		ItemView->SetBrushResourceObject(Item->Icon);
-	}
-	ItemView->SetVisibility(bHasView ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Hidden);
+	ShowItem(Item);
 
 	const UTDGItemDefinition* InHand = Inventory.GetEquipped();
 	EquippedName->SetText(InHand ? InHand->DisplayName : LOCTEXT("NothingInHand", "nada"));
@@ -199,6 +202,26 @@ void UTDGInventoryScreen::Refresh()
 		break;
 	}
 	RefreshTabs();
+}
+
+void UTDGInventoryScreen::ShowItem(const UTDGItemDefinition* Item)
+{
+	ItemView->SetVisibility(Item && (Item->Mesh || Item->Icon) ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Hidden);
+	if (!Item || Shown == Item)
+	{
+		return;
+	}
+	Shown = Item;
+	if (Item->Mesh)
+	{
+		FTDGInspectionView View;
+		View.Reset(Item->StartRotation);
+		GetInterface().ShowObject(*ItemView, *Item, View);
+	}
+	else
+	{
+		ItemView->SetBrushResourceObject(Item->Icon);
+	}
 }
 
 bool UTDGInventoryScreen::HandleCommand(ETDGMenuCommand Command)
@@ -329,6 +352,9 @@ void UTDGInventoryScreen::Run(ETDGItemCommand Command)
 	case ETDGItemCommand::PutAway:
 		Inventory.SetEquipped(SelectedSlot, Command == ETDGItemCommand::Equip);
 		break;
+	case ETDGItemCommand::Examine:
+		GetInterface().OpenInspection(*GetSelectedItem());
+		return;
 	case ETDGItemCommand::Combine:
 		GetInterface().PlayMove();
 		SetMode(ETDGInventoryMode::Combining);

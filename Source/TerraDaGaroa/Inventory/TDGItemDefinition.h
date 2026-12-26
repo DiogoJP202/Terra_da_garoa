@@ -2,10 +2,9 @@
 
 #pragma once
 
-#include "Data/TDGDefinition.h"
+#include "Inspection/TDGObjectDefinition.h"
 #include "TDGItemDefinition.generated.h"
 
-class UStaticMesh;
 class UTexture2D;
 
 /** A ordem é a de "Organizar". Documentos não estão aqui: eles não ocupam espaço (UTDGDocumentDefinition). */
@@ -22,33 +21,23 @@ enum class ETDGItemCategory : uint8
 };
 
 /**
- * Ficha de um item: o que nunca muda. O que muda, como a quantidade, fica em FTDGItemStack.
+ * Ficha de um objeto que se carrega: o que nunca muda. O que muda, como a quantidade, fica em FTDGItemStack.
  *
  * Só há aqui escolhas de verdade. O que dá para deduzir não é perguntado, para uma ficha não se
  * contradizer: examina-se o que tem malha, combina-se o que tem receita e descarta-se o que não é essencial.
  */
 UCLASS()
-class UTDGItemDefinition : public UTDGDefinition
+class UTDGItemDefinition : public UTDGObjectDefinition
 {
 	GENERATED_BODY()
 
 public:
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "TDG")
-	FText DisplayName;
-
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "TDG", meta = (MultiLine = "true"))
-	FText Description;
-
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "TDG")
 	ETDGItemCategory Category = ETDGItemCategory::Tool;
 
 	/** Vazio, a tela mostra o nome no lugar. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "TDG")
 	TObjectPtr<UTexture2D> Icon;
-
-	/** O objeto no mundo e na inspeção. Vazio, o item não pode ser examinado. */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "TDG")
-	TObjectPtr<UStaticMesh> Mesh;
 
 	/** Quantos cabem em um espaço. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "TDG", meta = (ClampMin = "1"))

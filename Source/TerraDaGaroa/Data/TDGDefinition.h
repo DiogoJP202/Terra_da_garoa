@@ -18,7 +18,4 @@ public:
 	 */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "TDG")
 	FName Id;
-
-	/** O tipo é o nome da classe, como está em DefaultGame.ini. */
-	virtual FPrimaryAssetId GetPrimaryAssetId() const override { return FPrimaryAssetId(GetClass()->GetFName(), Id.IsNone() ? GetFName() : Id); }
 };

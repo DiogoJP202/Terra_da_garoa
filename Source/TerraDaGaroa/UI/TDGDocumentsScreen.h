@@ -27,6 +27,7 @@ public:
 	int32 GetPage() const { return Page; }
 
 protected:
+	virtual void NativeOnInitialized() override;
 	virtual ETDGCaseTab GetTab() const override { return ETDGCaseTab::Documents; }
 
 private:
@@ -57,6 +58,13 @@ private:
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> PageCount;
+
+	/** Só aparecem quando há para onde virar. */
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UTDGTextEntry> PreviousPage;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UTDGTextEntry> NextPage;
 
 	/** O papel inteiro. Some quando não há nenhum. */
 	UPROPERTY(meta = (BindWidget))

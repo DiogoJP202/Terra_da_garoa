@@ -27,9 +27,10 @@ public:
 	FTDGOnEntry OnPointed;
 	FTDGOnEntry OnClicked;
 
-	void SetSelected(bool bSelected);
+	virtual void SetSelected(bool bSelected);
 
 protected:
+	virtual void NativeOnInitialized() override;
 	virtual void NativeOnMouseEnter(const FGeometry& Geometry, const FPointerEvent& Event) override;
 	virtual FReply NativeOnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event) override;
 
@@ -49,7 +50,15 @@ public:
 	void SetText(const FText& Text, const FText& MarkText = FText::GetEmpty());
 	FText GetText() const;
 
+	virtual void SetSelected(bool bSelected) override;
+
 private:
+	UPROPERTY(EditDefaultsOnly, Category = "TDG")
+	FLinearColor TextColor = FLinearColor::White;
+
+	UPROPERTY(EditDefaultsOnly, Category = "TDG")
+	FLinearColor SelectedTextColor = FLinearColor::White;
+
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> Label;
 

@@ -1,0 +1,137 @@
+// Terra da Garoa
+
+#pragma once
+
+#include "Tests/TDGCreatureStage.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+#include "Character/TDGCharacter.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Misc/App.h"
+#include "Tests/TDGKeyboardPlayer.h"
+#include "UI/TDGEntryWidgets.h"
+#include "UI/TDGInterfaceComponent.h"
+#include "UI/TDGScreen.h"
+#include "UObject/UObjectIterator.h"
+
+/**
+ * Uma sequência de passos no mapa aberto, para jogar com as telas. O relógio é o do programa,
+ * porque o do mundo para com uma tela aberta.
+ */
+struct FTDGScreenSteps : FTDGCreatureScene
+{
+	using FRun = TFunction<void(FAutomationTestBase&)>;
+
+	/** Roda isto uma vez, este tempo depois do passo anterior. */
+	void Then(FRun Run, float After = 0.05f)
+	{
+		Steps.Add({ MoveTemp(Run), After });
+	}
+
+	/** Uma tecla por vez. Uma tela nova só recebe o teclado no quadro seguinte, como para uma pessoa. */
+	void Keys(std::initializer_list<FKey> List)
+	{
+		for (const FKey& Key : List)
+		{
+			Then([Key](FAutomationTestBase&) { Press(Key); });
+		}
+	}
+
+	/** Segura uma tecla da tela aberta por este tempo. */
+	void Hold(const FKey& Key, float Seconds)
+	{
+		Then([Key](FAutomationTestBase&) { FSlateApplication::Get().ProcessKeyDownEvent(FKeyEvent(Key, FModifierKeysState(), 0, false, 0, 0)); });
+		Then([Key](FAutomationTestBase&) { FSlateApplication::Get().ProcessKeyUpEvent(FKeyEvent(Key, FModifierKeysState(), 0, false, 0, 0)); }, Seconds);
+	}
+
+	virtual bool Tick(FAutomationTestBase& Test) override
+	{
+		Hands.Tick(Stage.World->GetDeltaSeconds());
+		if (FApp::CanEverRender())
+		{
+			// Com imagem, as telas seguem o relógio da parede, e as capturas rodam mais rápido que ele.
+			const double Now = FPlatformTime::Seconds();
+			Clock += SeenAt > 0.0 ? FMath::Min(static_cast<float>(Now - SeenAt), 0.1f) : 0.f;
+			SeenAt = Now;
+		}
+		else
+		{
+			// Sem imagem, a Unreal não desenha as telas nem avisa a elas que o tempo passou.
+			const float DeltaSeconds = static_cast<float>(FApp::GetDeltaTime());
+			Clock += DeltaSeconds;
+			if (Interface().IsOpen())
+			{
+				Interface().GetScreen()->TakeWidget()->Tick(FGeometry(), FPlatformTime::Seconds(), DeltaSeconds);
+			}
+		}
+		if (Steps.IsValidIndex(Next) && Clock - RanAt >= Steps[Next].After)
+		{
+			RanAt = Clock;
+			Steps[Next++].Run(Test);
+		}
+		return Next == Steps.Num();
+	}
+
+	/** Aperta e solta uma tecla na janela do jogo. Quem recebe é a tela com o foco, como em uma partida. */
+	static void Press(const FKey& Key)
+	{
+		FSlateApplication& Slate = FSlateApplication::Get();
+		const FKeyEvent Event(Key, FModifierKeysState(), 0, false, 0, 0);
+		Slate.ProcessKeyDownEvent(Event);
+		Slate.ProcessKeyUpEvent(Event);
+	}
+
+	/** Leva o cursor ao meio deste widget e, se pedido, clica. */
+	static void Point(const UWidget& Widget, bool bClick)
+	{
+		FSlateApplication& Slate = FSlateApplication::Get();
+		const FVector2D Place = Widget.GetCachedGeometry().GetAbsolutePositionAtCoordinates(FVector2D(0.5, 0.5));
+		Slate.SetCursorPos(Place);
+		Slate.ProcessMouseMoveEvent(FPointerEvent(0, Place, Place - FVector2D(4.0, 0.0), TSet<FKey>(), EKeys::Invalid, 0.f, FModifierKeysState()));
+		if (bClick)
+		{
+			const FPointerEvent Click(0, Place, Place, TSet<FKey>{ EKeys::LeftMouseButton }, EKeys::LeftMouseButton, 0.f, FModifierKeysState());
+			Slate.ProcessMouseButtonDownEvent(nullptr, Click);
+			Slate.ProcessMouseButtonUpEvent(FPointerEvent(0, Place, Place, TSet<FKey>(), EKeys::LeftMouseButton, 0.f, FModifierKeysState()));
+		}
+	}
+
+	/** Um item da tela aberta, pela classe e pela posição na lista. */
+	template <typename T>
+	T* FindEntry(int32 Index) const
+	{
+		for (TObjectIterator<T> It; It; ++It)
+		{
+			if (It->Index == Index && It->GetWorld() == Stage.World && It->IsVisible() && It->GetTypedOuter<UTDGScreen>() == Interface().GetScreen())
+			{
+				return *It;
+			}
+		}
+		return nullptr;
+	}
+
+	ATDGCharacter& Body() const { return *Stage.Player->GetPawn<ATDGCharacter>(); }
+	UTDGInterfaceComponent& Interface() const { return *Stage.Player->GetInterface(); }
+	double Speed() const { return Body().GetVelocity().Size2D(); }
+
+	template <typename T>
+	T* Screen() const { return Cast<T>(Interface().GetScreen()); }
+
+	FTDGKeyboardPlayer Hands;
+
+private:
+	struct FStep
+	{
+		FRun Run;
+		float After;
+	};
+
+	TArray<FStep> Steps;
+	int32 Next = 0;
+	double SeenAt = 0.0;
+	float Clock = 0.f;
+	float RanAt = 0.f;
+};
+
+#endif // WITH_DEV_AUTOMATION_TESTS

@@ -18,7 +18,12 @@ namespace TDGDependencyTest
 		// Sem jogador nem câmera ao alcance, ela não tem como trapacear nem por engano.
 		{ TEXT("Enemy"), { TEXT("Sound") } },
 		// A chuva só chega à criatura pelo som, como tudo o mais.
-		{ TEXT("Weather"), { TEXT("Sound") } }
+		{ TEXT("Weather"), { TEXT("Sound") } },
+		// As regras do que o jogador carrega e sabe funcionam sem tela e sem jogador.
+		{ TEXT("Data"), {} },
+		{ TEXT("Documents"), { TEXT("Data") } },
+		{ TEXT("Inspection"), { TEXT("Data"), TEXT("Documents") } },
+		{ TEXT("Inventory"), { TEXT("Data"), TEXT("Inspection"), TEXT("Interaction") } }
 	};
 
 	/** O que a pasta pode incluir ainda oferece nomes que ela não pode usar: o lugar exato de um ruído é um deles. */

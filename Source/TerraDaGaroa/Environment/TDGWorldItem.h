@@ -28,6 +28,8 @@ public:
 	void SetItem(UTDGItemDefinition* InItem, int32 InQuantity = 1);
 
 private:
+	void ShowItem();
+
 	UPROPERTY(EditAnywhere, Category = "TDG")
 	TObjectPtr<UTDGItemDefinition> Item;
 

@@ -37,7 +37,9 @@ namespace TDGArtRules
 			{ TEXT("Material"), TEXT("M_") }, { TEXT("MaterialInstanceConstant"), TEXT("MI_") }, { TEXT("MaterialFunction"), TEXT("MF_") },
 			{ TEXT("MaterialParameterCollection"), TEXT("MPC_") }, { TEXT("AnimSequence"), TEXT("A_") }, { TEXT("SoundWave"), TEXT("S_") },
 			{ TEXT("Blueprint"), TEXT("BP_") }, { TEXT("World"), TEXT("L_") }, { TEXT("InputAction"), TEXT("IA_") }, { TEXT("InputMappingContext"), TEXT("IMC_") },
-			{ TEXT("Skeleton"), TEXT("SKEL_") }, { TEXT("BlendSpace1D"), TEXT("BS_") }, { TEXT("AnimBlueprint"), TEXT("ABP_") }
+			{ TEXT("Skeleton"), TEXT("SKEL_") }, { TEXT("BlendSpace1D"), TEXT("BS_") }, { TEXT("AnimBlueprint"), TEXT("ABP_") },
+			{ TEXT("WidgetBlueprint"), TEXT("WBP_") }, { TEXT("Font"), TEXT("Font_") }, { TEXT("FontFace"), TEXT("FontFace_") },
+			{ TEXT("TDGItemDefinition"), TEXT("DA_Item_") }, { TEXT("TDGItemRecipe"), TEXT("DA_Recipe_") }, { TEXT("TDGDocumentDefinition"), TEXT("DA_Doc_") }
 		};
 		const TCHAR* const* Found = Prefixes.Find(ClassName);
 		return Found ? *Found : nullptr;

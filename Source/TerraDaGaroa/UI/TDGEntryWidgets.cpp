@@ -16,6 +16,12 @@ namespace
 	}
 }
 
+void UTDGEntryWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	SetVisibility(ESlateVisibility::Visible); // Posta à mão dentro de outra tela, ela nasceria sem receber o mouse.
+}
+
 void UTDGEntryWidget::SetSelected(bool bSelected)
 {
 	Selection->SetVisibility(ShownIf(bSelected));
@@ -44,6 +50,14 @@ void UTDGTextEntry::SetText(const FText& Text, const FText& MarkText)
 	{
 		Mark->SetText(MarkText);
 	}
+}
+
+void UTDGTextEntry::SetSelected(bool bSelected)
+{
+	Super::SetSelected(bSelected);
+	// Da classe, e não desta: uma linha posta dentro de outra tela nasce antes de a classe ser lida do disco.
+	const UTDGTextEntry& Style = *GetDefault<UTDGTextEntry>(GetClass());
+	Label->SetColorAndOpacity(bSelected ? Style.SelectedTextColor : Style.TextColor);
 }
 
 FText UTDGTextEntry::GetText() const

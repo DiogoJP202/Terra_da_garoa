@@ -15,6 +15,7 @@ enum class ETDGItemCommand : uint8
 	Use,
 	Equip,
 	PutAway,
+	Examine,
 	Combine,
 	Move,
 	Discard,
@@ -69,6 +70,7 @@ private:
 	void ClickCommand(int32 Index);
 	void Run(ETDGItemCommand Command);
 
+	void ShowItem(const UTDGItemDefinition* Item);
 	void UseItem();
 	void CombineWith(int32 Index);
 
@@ -106,7 +108,7 @@ private:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> ItemDescription;
 
-	/** O item escolhido, grande. */
+	/** O item escolhido, grande: uma foto do objeto ou, sem malha, o ícone. O tamanho do pincel é o da foto. */
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UImage> ItemView;
 
@@ -132,6 +134,9 @@ private:
 	TArray<ETDGItemCommand> Commands;
 	int32 SelectedSlot = 0;
 	int32 SelectedCommand = 0;
+
+	/** O item que está em ItemView. Andar pelos comandos não tira outra foto dele. */
+	TWeakObjectPtr<const UTDGItemDefinition> Shown;
 
 	/** O primeiro item de uma combinação ou o que está mudando de lugar. */
 	int32 HeldSlot = INDEX_NONE;

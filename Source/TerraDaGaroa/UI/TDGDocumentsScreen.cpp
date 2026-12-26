@@ -13,6 +13,20 @@
 
 #define LOCTEXT_NAMESPACE "TDGInterface"
 
+void UTDGDocumentsScreen::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	PreviousPage->Index = -1;
+	PreviousPage->SetText(LOCTEXT("PreviousPage", "Anterior"));
+	NextPage->Index = 1;
+	NextPage->SetText(LOCTEXT("NextPage", "Próxima"));
+	for (UTDGTextEntry* Button : { PreviousPage.Get(), NextPage.Get() })
+	{
+		Button->SetSelected(false);
+		Button->OnClicked.BindUObject(this, &UTDGDocumentsScreen::TurnPage);
+	}
+}
+
 void UTDGDocumentsScreen::Open()
 {
 	Super::Open();
@@ -57,6 +71,10 @@ void UTDGDocumentsScreen::Refresh()
 	}
 
 	Paper->SetVisibility(Shown ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Hidden);
+	for (UTDGTextEntry* Button : { PreviousPage.Get(), NextPage.Get() })
+	{
+		Button->SetVisibility(Shown && Shown->Pages.IsValidIndex(Page + Button->Index) ? ESlateVisibility::Visible : ESlateVisibility::Hidden);
+	}
 	if (Shown)
 	{
 		const int32 Pages = FMath::Max(1, Shown->Pages.Num());

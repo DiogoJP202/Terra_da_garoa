@@ -101,12 +101,12 @@ struct FTDGCreatureStage
 	}
 };
 
-/** Salva uma imagem em Saved/Shots, para conferir a olho. Só com -TDGShots. */
-inline void TDGTakeShot(const FString& Name)
+/** Salva uma imagem em Saved/Shots, para conferir a olho. Só com -TDGShots. As telas só aparecem se pedidas. */
+inline void TDGTakeShot(const FString& Name, bool bWithInterface = false)
 {
 	if (FParse::Param(FCommandLine::Get(), TEXT("TDGShots")))
 	{
-		FScreenshotRequest::RequestScreenshot(FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("Shots") / Name + TEXT(".png")), false, false);
+		FScreenshotRequest::RequestScreenshot(FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("Shots") / Name + TEXT(".png")), bWithInterface, false);
 	}
 }
 

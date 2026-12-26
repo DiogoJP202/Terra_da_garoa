@@ -2,19 +2,30 @@
 
 #include "Data/TDGCatalog.h"
 
+#include "Data/TDGDefinition.h"
 #include "Engine/AssetManager.h"
 
-UObject* TDGCatalog::Load(const FPrimaryAssetId& Id)
+TArray<UTDGDefinition*> TDGCatalog::GetAll(const UClass& Type)
 {
 	const UAssetManager& Manager = UAssetManager::Get();
-	UObject* Loaded = Manager.GetPrimaryAssetObject(Id);
-	return Loaded ? Loaded : Manager.GetPrimaryAssetPath(Id).TryLoad();
+	TArray<FSoftObjectPath> Paths;
+	Manager.GetPrimaryAssetPathList(FPrimaryAssetType(Type.GetFName()), Paths);
+
+	TArray<UTDGDefinition*> Found;
+	for (const FSoftObjectPath& Path : Paths)
+	{
+		if (UTDGDefinition* Definition = Cast<UTDGDefinition>(Path.TryLoad()))
+		{
+			Found.Add(Definition);
+		}
+	}
+	Found.Sort([](const UTDGDefinition& A, const UTDGDefinition& B) { return A.Id.LexicalLess(B.Id); });
+	return Found;
 }
 
-TArray<FPrimaryAssetId> TDGCatalog::GetIds(const UClass& Type)
+UTDGDefinition* TDGCatalog::Find(const UClass& Type, FName Id)
 {
-	TArray<FPrimaryAssetId> Ids;
-	UAssetManager::Get().GetPrimaryAssetIdList(FPrimaryAssetType(Type.GetFName()), Ids);
-	Ids.Sort([](const FPrimaryAssetId& A, const FPrimaryAssetId& B) { return A.PrimaryAssetName.LexicalLess(B.PrimaryAssetName); });
-	return Ids;
+	const TArray<UTDGDefinition*> All = GetAll(Type);
+	UTDGDefinition* const* Found = All.FindByPredicate([Id](const UTDGDefinition* Each) { return Each->Id == Id; });
+	return Found ? *Found : nullptr;
 }

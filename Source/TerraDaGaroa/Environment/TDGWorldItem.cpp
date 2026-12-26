@@ -11,6 +11,11 @@
 void ATDGWorldItem::OnConstruction(const FTransform& Transform)
 {
 	Super::OnConstruction(Transform);
+	ShowItem();
+}
+
+void ATDGWorldItem::ShowItem()
+{
 	if (Item && Item->Mesh)
 	{
 		Mesh->SetStaticMesh(Item->Mesh); // Quem monta o mapa só escolhe o item.
@@ -21,7 +26,7 @@ void ATDGWorldItem::SetItem(UTDGItemDefinition* InItem, int32 InQuantity)
 {
 	Item = InItem;
 	Quantity = InQuantity;
-	RerunConstructionScripts();
+	ShowItem();
 }
 
 FText ATDGWorldItem::GetInteractionText() const
