@@ -23,7 +23,7 @@
 namespace
 {
 	/** Até onde o chão pode estar do ponto de volta. */
-	constexpr double FloorTolerance = 30.0;
+	constexpr double ReturnFloorTolerance = 30.0;
 
 	/** Folga da cápsula com as paredes e o chão. */
 	constexpr float Clearance = 3.f;
@@ -71,7 +71,7 @@ bool UTDGSaveSubsystem::IsSafePlace(const UWorld& World, const APawn& Body, cons
 	const FVector Center = Floor + FVector(0.0, 0.0, HalfHeight + Clearance);
 	FHitResult Ground;
 	return !World.OverlapBlockingTestByChannel(Center, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(Radius, HalfHeight - Clearance), Params)
-		&& World.LineTraceSingleByChannel(Ground, Center, Floor - FVector(0.0, 0.0, FloorTolerance), ECC_Pawn, Params);
+		&& World.LineTraceSingleByChannel(Ground, Center, Floor - FVector(0.0, 0.0, ReturnFloorTolerance), ECC_Pawn, Params);
 }
 
 UTDGSaveGame* UTDGSaveSubsystem::Capture(const UWorld& World, const APawn& Body) const
