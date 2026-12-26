@@ -99,6 +99,12 @@ bool FTDGSaveFileTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Grava três vezes"), File.Write(10.f) && File.Write(20.f) && File.Write(30.f));
 	TestEqual(TEXT("e vale o último"), File.Read(), 30.f);
 
+	IFileManager& Files = IFileManager::Get();
+	if (!TestTrue(TEXT("O anterior fica guardado no outro arquivo"), Files.FileExists(*File.GetPath(0)) && Files.FileExists(*File.GetPath(1))))
+	{
+		return false;
+	}
+
 	// O primeiro arquivo tem o 30, e o segundo ainda tem o 20.
 	File.Spoil(0, [](TArray<uint8>& Bytes) { Bytes.Last() ^= 0xFF; });
 	TestEqual(TEXT("Com um byte trocado no último, vale o anterior"), File.Read(), 20.f);

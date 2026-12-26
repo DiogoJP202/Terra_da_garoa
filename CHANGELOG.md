@@ -20,6 +20,8 @@ Fundação do gameplay: inventário, documentos, inspeção, vida, save, puzzles
 - `Tab` ou `I` abre o inventário também nos mapas da criatura e do telefone.
 - Material `M_PSXWorld`, para vestir caixas sem esticar a textura.
 - Um robô joga a demonstração inteira pelo teclado, sem ser pego e sendo pego.
+- Testes que acusam duas fichas com o mesmo nome ou `Id`, e mapas com mais itens essenciais do que espaços no inventário.
+- Medição do custo das telas, em `TDGLong.Foundation.ScreenCost`.
 - Boneco animado no lugar da cápsula do jogador, nos quatro mapas: respira, anda, corre, troca os pés ao girar, agacha no passo leve e mira com as duas mãos. Fontes em `Art/Dummy/`.
 - Tecla `B`, que troca entre o corpo que dobra e o corpo em partes rígidas.
 - Regras de arte para personagens, e testes que reprovam escala, frente, faces, material e caminhada errados.

@@ -11,6 +11,7 @@
 #include "Inventory/TDGItemUse.h"
 #include "Misc/AutomationTest.h"
 #include "Prototype/TDGPrototypeMatch.h"
+#include "Tests/TDGInteractionWitness.h"
 #include "Tests/TDGScreenSteps.h"
 #include "UI/TDGConditionWidget.h"
 #include "UI/TDGInventoryScreen.h"
@@ -46,6 +47,8 @@ bool FTDGHealthComponentTest::RunTest(const FString& Parameters)
 	ATDGCharacter& Body = *World.SpawnPlayer<ATDGPlayerController>();
 	UTDGHealthComponent& Health = *Body.GetHealth();
 	const UCharacterMovementComponent& Movement = *Body.GetCharacterMovement();
+	UTDGInteractionWitness& Witness = *NewObject<UTDGInteractionWitness>();
+	Witness.Watch(Health);
 	TestEqual(TEXT("Começa inteiro"), Health.GetHealth(), 100.f);
 	TestFalse(TEXT("Inteiro, não se cura"), Health.Heal(10.f));
 	TestFalse(TEXT("Dano zero não é dano"), Health.Damage(0.f));
@@ -69,6 +72,8 @@ bool FTDGHealthComponentTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Só o save traz de volta"), Health.GetHealth() == 70.f && !Health.IsIncapacitated() && Movement.MovementMode == MOVE_Walking);
 	Health.Restore(-5.f);
 	TestFalse(TEXT("Um save estragado não devolve um morto"), Health.IsDead());
+	// Quem morre preso já tinha caído: um segundo aviso repetiria a tela de morte.
+	TestEqual(TEXT("Cada queda é avisada uma vez"), FString::Join(Witness.Told, TEXT(", ")), FString(TEXT("caiu, levantou, caiu, levantou")));
 	World.ForwardErrorMessages(this);
 	return true;
 }

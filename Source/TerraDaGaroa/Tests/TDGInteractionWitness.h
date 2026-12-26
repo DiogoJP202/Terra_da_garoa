@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "Health/TDGHealthComponent.h"
 #include "Interaction/TDGInteractableActor.h"
 #include "Puzzles/TDGPuzzleComponent.h"
 #include "TDGInteractionWitness.generated.h"
@@ -66,6 +67,8 @@ public:
 		Puzzle.OnMissed.AddDynamic(this, &UTDGInteractionWitness::HearMissed);
 	}
 
+	void Watch(UTDGHealthComponent& Health) { Health.OnIncapacitated.AddDynamic(this, &UTDGInteractionWitness::HearFall); }
+
 	TArray<FString> Told;
 
 	/** Usa o objeto de novo dentro do próprio aviso. */
@@ -112,6 +115,9 @@ private:
 
 	UFUNCTION()
 	void HearMissed(const FString& Given) { Told.Add(TEXT("errou ") + Given); }
+
+	UFUNCTION()
+	void HearFall(bool bDown) { Told.Add(bDown ? TEXT("caiu") : TEXT("levantou")); }
 
 	UPROPERTY()
 	TObjectPtr<ATDGInteractableActor> Object;
