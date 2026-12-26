@@ -40,6 +40,9 @@ public:
 	 */
 	APawn* FindSomeoneWithin(float Reach) const;
 
+	/** Deixa os outros corpos passarem por ela, em vez de barrá-los. */
+	void SetPassable(bool bPassable);
+
 	/** Muda a pose para combinar com o estado. O corpo base não tem aparência. */
 	virtual void ShowState(ETDGEnemyState State) {}
 

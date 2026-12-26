@@ -52,6 +52,11 @@ void ATDGEnemy::Cry(ETDGNoiseKind Kind)
 	GetWorld()->GetSubsystem<UTDGSoundSubsystem>()->MakeNoise(Kind, GetActorLocation(), this);
 }
 
+void ATDGEnemy::SetPassable(bool bPassable)
+{
+	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, bPassable ? ECR_Overlap : ECR_Block);
+}
+
 APawn* ATDGEnemy::FindSomeoneWithin(float Reach) const
 {
 	const UTDGSoundSubsystem* Sound = GetWorld()->GetSubsystem<UTDGSoundSubsystem>();

@@ -5,6 +5,7 @@
 #include "Data/TDGCatalog.h"
 #include "Documents/TDGDocumentDefinition.h"
 #include "Documents/TDGDocumentsComponent.h"
+#include "Health/TDGHealthComponent.h"
 #include "Inventory/TDGInventoryComponent.h"
 #include "Inventory/TDGItemDefinition.h"
 #include "Misc/AutomationTest.h"
@@ -249,7 +250,7 @@ namespace TDGInterfaceTest
 	/** Todas as capturas do inventário e dos documentos. Precisa de GPU: TDGLong e -TDGShots. */
 	struct FShotsScene : FTDGScreenSteps
 	{
-		void Shot(const TCHAR* Which, TFunction<void()> Prepare = {})
+		void Shot(const TCHAR* Which, TFunction<void()> Prepare = {}, float After = 0.4f)
 		{
 			if (Prepare)
 			{
@@ -257,7 +258,7 @@ namespace TDGInterfaceTest
 			}
 			FString Size;
 			FParse::Value(FCommandLine::Get(), TEXT("TDGShotName="), Size);
-			Then([Name = FString::Printf(TEXT("ui%s-%s"), *Size, Which)](FAutomationTestBase&) { TDGTakeShot(Name, true); }, 0.4f);
+			Then([Name = FString::Printf(TEXT("ui%s-%s"), *Size, Which)](FAutomationTestBase&) { TDGTakeShot(Name, true); }, After);
 		}
 
 		virtual void Start(FAutomationTestBase&) override
@@ -308,7 +309,17 @@ namespace TDGInterfaceTest
 			Shot(TEXT("inspect-noted"));
 			Hold(EKeys::W, 0.35f);
 			Shot(TEXT("inspect-tilted"));
+			Shot(TEXT("critical"), [this]()
+			{
+				Interface().Close();
+				Body().GetHealth()->Damage(85.f);
+				Interface().OpenItems();
+			});
 			Then([this](FAutomationTestBase&) { Interface().Close(); }, 0.5f);
+			Shot(TEXT("before-hurt"), [this]() { Body().GetHealth()->Restore(100.f); }, 1.f);
+			Shot(TEXT("hurt"), [this]() { Body().GetHealth()->Damage(30.f); }, 0.1f);
+			Shot(TEXT("dying"), [this]() { Body().GetHealth()->Damage(500.f); }, 0.6f);
+			Then([](FAutomationTestBase&) {}, 0.3f);
 		}
 	};
 }

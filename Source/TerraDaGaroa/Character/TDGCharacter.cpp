@@ -6,7 +6,9 @@
 #include "Combat/TDGCombatComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Documents/TDGDocumentsComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/Controller.h"
+#include "Health/TDGHealthComponent.h"
 #include "Interaction/TDGInteractionComponent.h"
 #include "Inventory/TDGInventoryComponent.h"
 
@@ -20,9 +22,30 @@ ATDGCharacter::ATDGCharacter()
 	Combat = CreateDefaultSubobject<UTDGCombatComponent>(TEXT("Combat"));
 	Inventory = CreateDefaultSubobject<UTDGInventoryComponent>(TEXT("Inventory"));
 	Documents = CreateDefaultSubobject<UTDGDocumentsComponent>(TEXT("Documents"));
+	Health = CreateDefaultSubobject<UTDGHealthComponent>(TEXT("Health"));
 
 	// Quem decide para onde o corpo olha é o Locomotion, não a rotação de controle.
 	bUseControllerRotationYaw = false;
+}
+
+void ATDGCharacter::BeginPlay()
+{
+	Super::BeginPlay();
+	Health->OnIncapacitated.AddDynamic(this, &ATDGCharacter::HandleIncapacitated);
+}
+
+void ATDGCharacter::HandleIncapacitated(bool bIncapacitated)
+{
+	ReleaseControls();
+	if (bIncapacitated)
+	{
+		GetCharacterMovement()->StopMovementImmediately(); // Sem isto, a velocidade ficaria a de antes, e ele andaria no lugar.
+		GetCharacterMovement()->DisableMovement();
+	}
+	else
+	{
+		GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+	}
 }
 
 void ATDGCharacter::PossessedBy(AController* NewController)

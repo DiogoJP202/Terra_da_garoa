@@ -13,6 +13,7 @@
 #include "EnhancedInputSubsystems.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
+#include "Health/TDGHealthComponent.h"
 #include "InputActionValue.h"
 #include "Interaction/TDGInteractionComponent.h"
 #include "TerraDaGaroa.h"
@@ -52,15 +53,16 @@ void ATDGPlayerController::SetupInputComponent()
 	}
 
 	// Triggered repete a cada quadro com a tecla pressionada. Completed avisa uma
-	// vez, com valor zero, quando ela é solta.
+	// vez, com valor zero, quando ela é solta. Correr também repete: quem foi solto pela
+	// criatura com a tecla apertada já sai correndo, sem precisar apertar de novo.
 	UEnhancedInputComponent* Input = CastChecked<UEnhancedInputComponent>(InputComponent);
 	Input->BindAction(MoveAction, ETriggerEvent::Triggered, this, &ATDGPlayerController::HandleMove);
 	Input->BindAction(MoveAction, ETriggerEvent::Completed, this, &ATDGPlayerController::HandleMove);
-	Input->BindAction(RunAction, ETriggerEvent::Started, this, &ATDGPlayerController::HandleRun);
+	Input->BindAction(RunAction, ETriggerEvent::Triggered, this, &ATDGPlayerController::HandleRun);
 	Input->BindAction(RunAction, ETriggerEvent::Completed, this, &ATDGPlayerController::HandleRun);
 	if (SoftStepAction)
 	{
-		Input->BindAction(SoftStepAction, ETriggerEvent::Started, this, &ATDGPlayerController::HandleSoftStep);
+		Input->BindAction(SoftStepAction, ETriggerEvent::Triggered, this, &ATDGPlayerController::HandleSoftStep);
 		Input->BindAction(SoftStepAction, ETriggerEvent::Completed, this, &ATDGPlayerController::HandleSoftStep);
 	}
 	Input->BindAction(InteractAction, ETriggerEvent::Started, this, &ATDGPlayerController::HandleInteract);
@@ -187,9 +189,15 @@ FVector ATDGPlayerController::FindPointInFrame(const FTDGFrameView& View, const 
 	return FVector(Point.X, Point.Y, WeaponHeight);
 }
 
+ATDGCharacter* ATDGPlayerController::GetActingBody() const
+{
+	ATDGCharacter* Body = GetPawn<ATDGCharacter>();
+	return Body && !Body->GetHealth()->IsIncapacitated() ? Body : nullptr;
+}
+
 void ATDGPlayerController::SetAiming(bool bAiming)
 {
-	if (const ATDGCharacter* Body = GetPawn<ATDGCharacter>())
+	if (const ATDGCharacter* Body = GetActingBody())
 	{
 		Body->GetCombat()->SetAiming(bAiming);
 	}
@@ -197,7 +205,7 @@ void ATDGPlayerController::SetAiming(bool bAiming)
 
 void ATDGPlayerController::HandleMove(const FInputActionValue& Value)
 {
-	if (const ATDGCharacter* Body = GetPawn<ATDGCharacter>())
+	if (const ATDGCharacter* Body = GetActingBody())
 	{
 		Body->GetLocomotion()->SetMoveInput(Value.Get<FVector2D>(), CameraDirector->GetViewYaw());
 	}
@@ -205,7 +213,7 @@ void ATDGPlayerController::HandleMove(const FInputActionValue& Value)
 
 void ATDGPlayerController::HandleRun(const FInputActionValue& Value)
 {
-	if (const ATDGCharacter* Body = GetPawn<ATDGCharacter>())
+	if (const ATDGCharacter* Body = GetActingBody())
 	{
 		Body->GetLocomotion()->SetRunning(Value.Get<bool>());
 	}
@@ -213,7 +221,7 @@ void ATDGPlayerController::HandleRun(const FInputActionValue& Value)
 
 void ATDGPlayerController::HandleSoftStep(const FInputActionValue& Value)
 {
-	if (const ATDGCharacter* Body = GetPawn<ATDGCharacter>())
+	if (const ATDGCharacter* Body = GetActingBody())
 	{
 		Body->GetLocomotion()->SetSoftStep(Value.Get<bool>());
 	}
@@ -221,7 +229,7 @@ void ATDGPlayerController::HandleSoftStep(const FInputActionValue& Value)
 
 void ATDGPlayerController::HandleInteract()
 {
-	if (const ATDGCharacter* Body = GetPawn<ATDGCharacter>())
+	if (const ATDGCharacter* Body = GetActingBody())
 	{
 		Body->GetInteraction()->TryInteract();
 	}
@@ -246,7 +254,7 @@ void ATDGPlayerController::HandleAimCursor(const FInputActionValue& Value)
 
 void ATDGPlayerController::HandleAttack(const FInputActionValue& Value)
 {
-	if (const ATDGCharacter* Body = GetPawn<ATDGCharacter>())
+	if (const ATDGCharacter* Body = GetActingBody())
 	{
 		if (Value.Get<bool>())
 		{

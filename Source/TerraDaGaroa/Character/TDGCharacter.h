@@ -7,6 +7,7 @@
 
 class UTDGCombatComponent;
 class UTDGDocumentsComponent;
+class UTDGHealthComponent;
 class UTDGInteractionComponent;
 class UTDGInventoryComponent;
 class UTDGLocomotionComponent;
@@ -28,6 +29,7 @@ public:
 	UTDGCombatComponent* GetCombat() const { return Combat; }
 	UTDGInventoryComponent* GetInventory() const { return Inventory; }
 	UTDGDocumentsComponent* GetDocuments() const { return Documents; }
+	UTDGHealthComponent* GetHealth() const { return Health; }
 
 	/**
 	 * Larga todas as teclas: para, deixa de correr, abaixa a arma e desiste da facada. Quem tira o
@@ -38,7 +40,14 @@ public:
 	virtual void PossessedBy(AController* NewController) override;
 	virtual void UnPossessed() override;
 
+protected:
+	virtual void BeginPlay() override;
+
 private:
+	/** Quem está preso ou caído larga tudo e não sai do lugar. */
+	UFUNCTION()
+	void HandleIncapacitated(bool bIncapacitated);
+
 	UPROPERTY(VisibleAnywhere, Category = "TDG")
 	TObjectPtr<UTDGLocomotionComponent> Locomotion;
 
@@ -53,4 +62,7 @@ private:
 
 	UPROPERTY(VisibleAnywhere, Category = "TDG")
 	TObjectPtr<UTDGDocumentsComponent> Documents;
+
+	UPROPERTY(VisibleAnywhere, Category = "TDG")
+	TObjectPtr<UTDGHealthComponent> Health;
 };

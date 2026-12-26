@@ -31,7 +31,7 @@ public:
 	void RemoveRoom(ATDGRoomVolume& Room);
 	void AddPortal(UTDGPortalComponent& Portal);
 	void RemovePortal(UTDGPortalComponent& Portal);
-	void AddListener(ITDGNoiseListener* Listener) { Listeners.Add(Listener); }
+	void AddListener(ITDGNoiseListener* Listener) { Listeners.AddUnique(Listener); } // Registrado duas vezes, ouviria tudo em dobro.
 	void RemoveListener(ITDGNoiseListener* Listener) { Listeners.Remove(Listener); }
 
 	/** Tabela de alcances e áudios. Sem ela valem os alcances padrão, sem áudio. */

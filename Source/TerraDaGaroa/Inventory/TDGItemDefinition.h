@@ -51,6 +51,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "TDG")
 	bool bUsable = false;
 
+	/** Vida que devolve a quem o usa. Zero não cura. Precisa de "Usable". */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "TDG", meta = (ClampMin = "0"))
+	float Healing = 0.f;
+
 	/** Fica na mão. Só um por vez. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "TDG")
 	bool bEquippable = false;

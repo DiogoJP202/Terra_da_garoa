@@ -3,11 +3,13 @@
 #include "UI/TDGInterfaceComponent.h"
 
 #include "Algo/AnyOf.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Camera/TDGCameraDirectorComponent.h"
 #include "Character/TDGCharacter.h"
 #include "Components/Image.h"
 #include "Documents/TDGDocumentDefinition.h"
 #include "Engine/World.h"
+#include "Health/TDGHealthComponent.h"
 #include "Inspection/TDGInspectionStage.h"
 #include "Inspection/TDGInspectionView.h"
 #include "Inspection/TDGObjectDefinition.h"
@@ -20,6 +22,8 @@
 #include "UI/TDGHudWidget.h"
 #include "UI/TDGInspectionScreen.h"
 #include "UI/TDGInventoryScreen.h"
+
+#define LOCTEXT_NAMESPACE "TDGInterface"
 
 ATDGPlayerController& UTDGInterfaceComponent::GetPlayer() const
 {
@@ -66,12 +70,19 @@ void UTDGInterfaceComponent::Follow(ATDGCharacter* InBody)
 	{
 		Body->GetInteraction()->OnInteracted.RemoveAll(this);
 		Body->GetInteraction()->OnFocusChanged.RemoveAll(this);
+		Body->GetHealth()->OnIncapacitated.RemoveAll(this);
+		Body->GetHealth()->OnHealthChanged.RemoveAll(this);
+		Body->GetHealth()->OnConditionChanged.RemoveAll(this);
+		Unblock(*Body->GetHealth());
 	}
 	Body = InBody;
 	if (Body.IsValid())
 	{
 		Body->GetInteraction()->OnInteracted.AddUObject(this, &UTDGInterfaceComponent::HandleInteracted);
 		Body->GetInteraction()->OnFocusChanged.AddUObject(this, &UTDGInterfaceComponent::UpdatePrompt);
+		Body->GetHealth()->OnIncapacitated.AddDynamic(this, &UTDGInterfaceComponent::HandleIncapacitated);
+		Body->GetHealth()->OnHealthChanged.AddDynamic(this, &UTDGInterfaceComponent::HandleHealthChanged);
+		Body->GetHealth()->OnConditionChanged.AddDynamic(this, &UTDGInterfaceComponent::HandleConditionChanged);
 	}
 	UpdatePrompt();
 }
@@ -211,16 +222,65 @@ void UTDGInterfaceComponent::Block(const UObject& Reason)
 {
 	Blockers.Add(&Reason);
 	Close();
+	UpdatePrompt();
 }
 
 void UTDGInterfaceComponent::Unblock(const UObject& Reason)
 {
 	Blockers.Remove(&Reason);
+	UpdatePrompt();
 }
 
 void UTDGInterfaceComponent::HandleInteracted(AActor&, const FTDGInteractionResult& Result)
 {
 	ShowResult(Result);
+}
+
+void UTDGInterfaceComponent::HandleIncapacitated(bool bIncapacitated)
+{
+	if (bIncapacitated)
+	{
+		Block(*Body->GetHealth());
+	}
+	else
+	{
+		Unblock(*Body->GetHealth());
+	}
+}
+
+void UTDGInterfaceComponent::HandleHealthChanged(float Previous, float Now)
+{
+	APlayerCameraManager* Camera = GetPlayer().PlayerCameraManager;
+	if (Now < Previous && Camera)
+	{
+		Camera->StartCameraFade(HurtColor.A, 0.f, HurtSeconds, HurtColor);
+	}
+}
+
+void UTDGInterfaceComponent::HandleConditionChanged(ETDGCondition Previous, ETDGCondition Now)
+{
+	if (Now <= Previous)
+	{
+		return; // Melhorar tem a frase de quem curou.
+	}
+	switch (Now)
+	{
+	case ETDGCondition::Hurt:
+		ShowMessage(LOCTEXT("NowHurt", "Você está ferido."));
+		break;
+	case ETDGCondition::Serious:
+		ShowMessage(LOCTEXT("NowSerious", "O ferimento é grave."));
+		break;
+	case ETDGCondition::Critical:
+		ShowMessage(LOCTEXT("NowCritical", "Você mal consegue ficar em pé."));
+		break;
+	default:
+		if (APlayerCameraManager* Camera = GetPlayer().PlayerCameraManager)
+		{
+			Camera->StartCameraFade(0.f, 1.f, DeathFadeSeconds, FLinearColor::Black, true, true);
+		}
+		break;
+	}
 }
 
 void UTDGInterfaceComponent::ShowResult(const FTDGInteractionResult& Result)
@@ -252,7 +312,7 @@ void UTDGInterfaceComponent::UpdatePrompt()
 {
 	if (Hud)
 	{
-		const ITDGInteractable* Target = Body.IsValid() && !IsOpen() ? Cast<ITDGInteractable>(Body->GetInteraction()->GetFocus()) : nullptr;
+		const ITDGInteractable* Target = Body.IsValid() && !IsOpen() && !IsBlocked() ? Cast<ITDGInteractable>(Body->GetInteraction()->GetFocus()) : nullptr;
 		Hud->SetPrompt(Target ? Target->GetInteractionText() : FText::GetEmpty());
 	}
 }
@@ -265,3 +325,5 @@ void UTDGInterfaceComponent::Play(USoundBase* Sound) const
 		UGameplayStatics::PlaySound2D(this, Sound);
 	}
 }
+
+#undef LOCTEXT_NAMESPACE

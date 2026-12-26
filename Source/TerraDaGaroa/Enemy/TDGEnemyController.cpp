@@ -57,16 +57,20 @@ void ATDGEnemyController::OnPossess(APawn* InPawn)
 
 	Body = CastChecked<ATDGEnemy>(InPawn);
 	Body->OnDoorFound.AddUObject(this, &ATDGEnemyController::HandleDoor);
-	Memory.Reset(Body->GetProfile());
 	NextCall = GetTime() + Body->GetProfile().CallSeconds.Min;
-	GetWorld()->GetSubsystem<UTDGSoundSubsystem>()->AddListener(this);
+	WakeUp();
 
 	// Dez amostras no tempo de "presa": se todas couberem em 10 cm, ela não saiu do lugar.
 	GetPathFollowingComponent()->SetBlockDetection(10.f, Body->GetProfile().StuckSeconds / 10.f, 10);
 
-	FTimerManager& Timers = GetWorldTimerManager();
-	Timers.SetTimer(StateTimer, FTimerDelegate::CreateUObject(this, &ATDGEnemyController::Enter, ETDGEnemyState::Patrol), StartDelay, false);
-	Timers.SetTimer(FeelTimer, this, &ATDGEnemyController::Feel, FeelInterval, true);
+	GetWorldTimerManager().SetTimer(StateTimer, FTimerDelegate::CreateUObject(this, &ATDGEnemyController::Enter, ETDGEnemyState::Patrol), StartDelay, false);
+}
+
+void ATDGEnemyController::WakeUp()
+{
+	Memory.Reset(Body->GetProfile());
+	GetWorld()->GetSubsystem<UTDGSoundSubsystem>()->AddListener(this);
+	GetWorldTimerManager().SetTimer(FeelTimer, this, &ATDGEnemyController::Feel, FeelInterval, true);
 }
 
 void ATDGEnemyController::OnUnPossess()
@@ -358,6 +362,7 @@ void ATDGEnemyController::Strike()
 	if (APawn* Someone = Body->FindSomeoneWithin(Body->GetProfile().StrikeReach))
 	{
 		// Daqui em diante ela só segura quem pegou. O resto é com quem criou a partida.
+		bHoldingSomeone = true;
 		Stop();
 		GetWorldTimerManager().ClearAllTimersForObject(this);
 		GetWorld()->GetSubsystem<UTDGSoundSubsystem>()->RemoveListener(this);
@@ -369,6 +374,28 @@ void ATDGEnemyController::Strike()
 	FTDGEnemySituation Now;
 	Now.bDone = true;
 	Decide(Now);
+}
+
+void ATDGEnemyController::LetGo(float GraceSeconds)
+{
+	if (!bHoldingSomeone)
+	{
+		return;
+	}
+	bHoldingSomeone = false;
+	Target.Reset();
+	ListenedAt.Reset();
+	PatrolPlace.Reset();
+	bSearching = false;
+	bGoingToDoor = false;
+	bRetried = false;
+	Searched = 0;
+
+	WakeUp();
+	GraceEnd = GetTime() + GraceSeconds;
+	Hold(GraceSeconds);
+	Body->SetPassable(true); // Em um corredor estreito, quem ela soltou ficaria preso entre ela e a parede.
+	Enter(ETDGEnemyState::Listen);
 }
 
 // ---------------------------------------------------------------- Andar
@@ -501,6 +528,7 @@ void ATDGEnemyController::EndHold()
 	CSV_SCOPED_TIMING_STAT_EXCLUSIVE(TDGCreature);
 
 	GetWorldTimerManager().ClearTimer(HoldTimer);
+	Body->SetPassable(false);
 	Move();
 }
 

@@ -52,6 +52,9 @@ protected:
 	virtual void OnUnPossess() override;
 
 private:
+	/** O corpo que obedece às teclas. Nulo se não há nenhum ou se ele está preso ou caído. */
+	ATDGCharacter* GetActingBody() const;
+
 	void HandleMove(const FInputActionValue& Value);
 	void HandleRun(const FInputActionValue& Value);
 	void HandleSoftStep(const FInputActionValue& Value);

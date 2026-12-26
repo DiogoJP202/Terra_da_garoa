@@ -6,12 +6,14 @@
 #include "Components/Image.h"
 #include "Components/TextBlock.h"
 #include "Engine/Texture2D.h"
+#include "Health/TDGHealthComponent.h"
 #include "Inspection/TDGInspectionView.h"
 #include "Interaction/TDGInteractable.h"
 #include "Inventory/TDGInventoryComponent.h"
 #include "Inventory/TDGItemDefinition.h"
 #include "Inventory/TDGItemRecipe.h"
 #include "Inventory/TDGItemUse.h"
+#include "UI/TDGConditionWidget.h"
 #include "UI/TDGEntryWidgets.h"
 #include "UI/TDGInterfaceComponent.h"
 
@@ -157,6 +159,8 @@ void UTDGInventoryScreen::Refresh()
 		SlotEntries[Index]->SetSelected(Index == SelectedSlot);
 		SlotEntries[Index]->SetHeld(Index == HeldSlot);
 	}
+
+	Condition->Show(Body->GetHealth()->GetCondition());
 
 	const UTDGItemDefinition* Item = GetSelectedItem();
 	ItemName->SetText(Item ? Item->DisplayName : FText::GetEmpty());
@@ -389,15 +393,23 @@ void UTDGInventoryScreen::Run(ETDGItemCommand Command)
 
 void UTDGInventoryScreen::UseItem()
 {
+	const bool bHeals = GetSelectedItem()->Healing > 0.f;
 	const FTDGInteractionResult Result = TDGItemUse::Use(*GetBody(), SelectedSlot);
-	if (Result.bDone)
+	if (Result.bDone && !bHeals)
 	{
 		// Volta ao jogo, para o jogador ver o que aconteceu.
 		GetInterface().Close();
 		GetInterface().ShowResult(Result);
 		return;
 	}
-	GetInterface().PlayRefuse();
+	if (Result.bDone)
+	{
+		GetInterface().PlayConfirm(); // O efeito de um curativo se vê aqui mesmo, no monitor.
+	}
+	else
+	{
+		GetInterface().PlayRefuse();
+	}
 	SetMode(ETDGInventoryMode::Slots);
 	Say(Result.Message);
 }

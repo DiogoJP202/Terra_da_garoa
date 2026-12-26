@@ -59,8 +59,15 @@ public:
 	/** Encostou em alguém. Na primeira vez dá uma folga; nas outras, vai atacar. */
 	FTDGOnEnemyTouched OnTouched;
 
-	/** Agarrou alguém, e fica parada segurando. O que acontece com ele é problema de quem criou a partida. */
+	/** Agarrou alguém, e fica parada segurando até mandarem soltar. O que acontece com ele é problema de quem criou a partida. */
 	FTDGOnEnemyCaught OnCaught;
+
+	/**
+	 * Solta quem segurava e volta a viver, do zero: esquece o que ouviu antes e não encosta em
+	 * ninguém por este tempo. Sem efeito se ela não segura ninguém.
+	 */
+	void LetGo(float GraceSeconds);
+	bool IsHoldingSomeone() const { return bHoldingSomeone; }
 
 	/** Ficou presa duas vezes no mesmo caminho e desistiu dele. */
 	FTDGOnEnemyGaveUp OnGaveUp;
@@ -71,6 +78,9 @@ protected:
 	virtual void OnMoveCompleted(FAIRequestID RequestID, const FPathFollowingResult& Result) override;
 
 private:
+	/** Passa a ouvir e a sentir. */
+	void WakeUp();
+
 	// Decidir
 	void Follow(const FTDGEvidence& Evidence);
 	void Decide(FTDGEnemySituation Now);
@@ -153,6 +163,7 @@ private:
 
 	/** Só o primeiro encontrão da partida dá folga. */
 	bool bHasTouched = false;
+	bool bHoldingSomeone = false;
 	double GraceEnd = 0.0;
 	double NextCall = 0.0;
 	double NextAlert = 0.0;

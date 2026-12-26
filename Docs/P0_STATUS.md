@@ -5,8 +5,8 @@ Documento de retomada. Quem continuar o trabalho lê o [AGENTS](../AGENTS.md), e
 ## Estado atual
 
 - **Branch:** `feat/p0-fundacao`, a partir da `main`. Só commits locais: sem push, merge ou tag.
-- **Etapa em andamento:** M4, vida e captura.
-- **O que muda para quem joga:** `Tab` ou `I` abre o inventário em todos os mapas, com os documentos já lidos. Os sete itens provisórios existem, mas ainda não estão em nenhum mapa.
+- **Etapa em andamento:** M5, save e ponto de registro.
+- **O que muda para quem joga:** `Tab` ou `I` abre o inventário em todos os mapas, com os documentos já lidos. O inventário mostra a condição do personagem. Os sete itens provisórios existem, mas ainda não estão em nenhum mapa. Nos mapas antigos, ser pego continua terminando a partida.
 
 ## Etapas
 
@@ -18,7 +18,7 @@ Uma etapa só é marcada quando compila, passa nos testes e foi olhada em imagem
 | M1. Inventário e documentos | sim | sim | sim | sim, em 720p, 1080p e 1440p | não |
 | M2. Inspeção 3D | sim | sim | sim | sim, em 720p, 1080p e 1440p | não |
 | M3. Interação | sim | sim | sim | não se aplica | não |
-| M4. Vida, captura e recuperação | não | não | não | não | não |
+| M4. Vida, captura e recuperação | sim | sim | sim | sim, em 720p, 1080p e 1440p | não |
 | M5. Save e ponto de registro | não | não | não | não | não |
 | M6. Puzzles | não | não | não | não | não |
 | M7. Portas, chaves e trancas | não | não | não | não | não |
@@ -36,6 +36,8 @@ Uma etapa só é marcada quando compila, passa nos testes e foi olhada em imagem
 | Telas com o mouse, com imagem | passou | 25/12/2026 |
 | Suíte depois do M3, com os dois targets compilados | 126 de 126 | 25/12/2026 |
 | Robô depois do M3 | as 80 partidas idênticas às de antes | 25/12/2026 |
+| Suíte depois do M4, com os dois targets compilados | 131 de 131 | 25/12/2026 |
+| Robô depois do M4 | as 80 partidas idênticas às de antes | 25/12/2026 |
 
 ## Decisões desta rodada
 
@@ -48,6 +50,9 @@ Vão para o [DECISIONS](DECISIONS.md) no fim, a partir da D-028.
 - A interação tem um canal de colisão próprio, `TDGInteraction`. Ele responde como o de visão em todos os perfis, e um teste confere isso e todos os mapas. `WeaponTrace`, `EnemySense` e `Interactable`, sugeridos na diretriz, não foram criados: nada hoje precisa que a arma ou a criatura vejam o cenário de outro jeito.
 - Todo objeto interativo avisa o Blueprint quando ganha foco, começa, termina, recusa, recebe um item ou muda de estado. As regras do jogo não podem depender desses avisos.
 - A partida da criatura pergunta aos documentos do jogador se ele tem o papel. Antes ela guardava a resposta por conta própria.
+- A criatura só ganhou a ordem de soltar. Quanto custa ser pego e o que vem depois ficam em `ATDGEncounter`, o único que conhece ela e a vida, com os números em um Data Asset (`DA_Capture`: 40 de dano, 1,2 s presa, 3 s de folga). Mapas sem ele, como os dois protótipos, continuam com a regra antiga.
+- Quem foi solto ganha a folga porque ela fica parada, atravessável e sem memória. Percepção e velocidade não mudaram.
+- O curativo confere antes de ser gasto: sem ferimento, recusa e continua no inventário.
 
 ## Como as telas e os itens são refeitos
 
@@ -65,4 +70,4 @@ Vão para o [DECISIONS](DECISIONS.md) no fim, a partir da D-028.
 
 ## Próxima ação
 
-M4: vida com cinco condições, curativo que cura, monitor no inventário e a consequência de ser pego fora dos mapas antigos (`Encounter/`).
+M5: arquivo de save em dois espaços alternados, IDs estáveis nos objetos do mapa (`Persistence/`), ponto de registro (`Environment/TDGCheckpoint`) e as telas de início e de pausa. Ao morrer, `ATDGEncounter::Return` ainda só reabre o mapa: passa a voltar ao último registro.

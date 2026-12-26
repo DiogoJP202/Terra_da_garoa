@@ -17,6 +17,7 @@ class UTDGInspectionScreen;
 class UTDGInventoryScreen;
 class UTDGObjectDefinition;
 class UTDGScreen;
+enum class ETDGCondition : uint8;
 struct FTDGInspectionView;
 struct FTDGInteractionResult;
 
@@ -89,6 +90,17 @@ private:
 	void GiveControlsBack();
 
 	void HandleInteracted(AActor& Target, const FTDGInteractionResult& Result);
+
+	/** Quem está preso ou caído não abre o inventário. */
+	UFUNCTION()
+	void HandleIncapacitated(bool bIncapacitated);
+
+	UFUNCTION()
+	void HandleHealthChanged(float Previous, float Now);
+
+	UFUNCTION()
+	void HandleConditionChanged(ETDGCondition Previous, ETDGCondition Now);
+
 	void UpdatePrompt();
 	void Play(USoundBase* Sound) const;
 
@@ -127,6 +139,17 @@ private:
 
 	UPROPERTY(EditDefaultsOnly, Category = "TDG|Sound")
 	TObjectPtr<USoundBase> PaperSound;
+
+	/** Clarão de quem se fere. O alfa é a força dele. */
+	UPROPERTY(EditDefaultsOnly, Category = "TDG")
+	FLinearColor HurtColor = FLinearColor(0.35f, 0.01f, 0.f, 0.6f);
+
+	UPROPERTY(EditDefaultsOnly, Category = "TDG", meta = (ClampMin = "0", Units = "s"))
+	float HurtSeconds = 0.8f;
+
+	/** Quanto a tela leva para escurecer quando o jogador morre. */
+	UPROPERTY(EditDefaultsOnly, Category = "TDG", meta = (ClampMin = "0", Units = "s"))
+	float DeathFadeSeconds = 1.5f;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UTDGHudWidget> Hud;

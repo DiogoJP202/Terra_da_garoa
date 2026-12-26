@@ -23,7 +23,10 @@ namespace TDGDependencyTest
 		{ TEXT("Data"), {} },
 		{ TEXT("Documents"), { TEXT("Data") } },
 		{ TEXT("Inspection"), { TEXT("Data"), TEXT("Documents") } },
-		{ TEXT("Inventory"), { TEXT("Data"), TEXT("Inspection"), TEXT("Interaction") } }
+		{ TEXT("Inventory"), { TEXT("Data"), TEXT("Inspection"), TEXT("Interaction"), TEXT("Health") } },
+		// Quem se fere não sabe por quê, e quem fere não sabe de vida. Só o encontro conhece os dois.
+		{ TEXT("Health"), {} },
+		{ TEXT("Encounter"), { TEXT("Enemy"), TEXT("Health"), TEXT("Sound") } }
 	};
 
 	/** O que a pasta pode incluir ainda oferece nomes que ela não pode usar: o lugar exato de um ruído é um deles. */
@@ -109,6 +112,7 @@ bool FTDGDependencyTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Pega código definitivo usando o protótipo"), FindForbidden(TEXT("Camera"), TEXT("#include \"Prototype/TDGPrototypeDoor.h\""), Folders).Num(), 1);
 	TestEqual(TEXT("Pega o clima mexendo na criatura"), FindForbidden(TEXT("Weather"), TEXT("#include \"Enemy/TDGEnemyController.h\""), Folders).Num(), 1);
 	TestEqual(TEXT("Pega a criatura perguntando se chove"), FindForbidden(TEXT("Enemy"), TEXT("#include \"Weather/TDGWeatherActor.h\""), Folders).Num(), 1);
+	TestEqual(TEXT("Pega a criatura mexendo na vida"), FindForbidden(TEXT("Enemy"), TEXT("#include \"Health/TDGHealthComponent.h\""), Folders).Num(), 1);
 	TestEqual(TEXT("Aceita a criatura usando o som"), FindForbidden(TEXT("Enemy"), TEXT("#include \"Sound/TDGSoundRules.h\""), Folders).Num(), 0);
 	TestEqual(TEXT("Aceita arquivos da engine"), FindForbidden(TEXT("Sound"), TEXT("#include \"Engine/World.h\""), Folders).Num(), 0);
 	return true;

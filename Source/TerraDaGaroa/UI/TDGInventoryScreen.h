@@ -6,6 +6,7 @@
 #include "TDGInventoryScreen.generated.h"
 
 class UImage;
+class UTDGConditionWidget;
 class UTDGItemDefinition;
 class UTDGSlotEntry;
 class UTextBlock;
@@ -92,6 +93,9 @@ private:
 	/** Quantos espaços cabem lado a lado no painel. As setas precisam saber. */
 	UPROPERTY(EditDefaultsOnly, Category = "TDG", meta = (ClampMin = "1"))
 	int32 Columns = 2;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UTDGConditionWidget> Condition;
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UPanelWidget> SlotPanel;
