@@ -314,6 +314,12 @@ O personagem aparece parado no meio de cada imagem, menos na de perto do orelhã
 
 **Nos mapas da criatura e do telefone,** ela passa a medição inteira caçando, atraída por passos. No do telefone, a sétima câmera é a de perto do orelhão. Para chover, acrescente `-dpcvars="TDG.Weather=1"`. O custo dela está nas colunas `Exclusive/GameThread/` do CSV: `TDGSound`, `TDGCreature`, `Pathfinding` e `CharacterMovement`.
 
+**Com uma tela aberta,** este modo não serve, porque o jogo para. Use o teste `TDGLong.Foundation.ScreenCost`. Ele mede o jogo sem tela, o inventário e a inspeção, parada e girando, e grava em `Saved/Benchmarks/telas/`. No log, as linhas `TDG_CUSTO` dizem a memória antes e depois de abrir as telas 100 vezes, e quanto demora gravar e voltar ao registro:
+
+```powershell
+.\TerraDaGaroa.exe -windowed -ResX=1920 -ResY=1080 -ExecCmds="Automation RunTests TDGLong.Foundation.ScreenCost;Quit"
+```
+
 Os arquivos vão para `Saved/Benchmarks/nome/`. Meça na tomada, sem outros programas pesados, e repita: duas medições que divergem mais de 10% não valem. **Na bateria, os números triplicam,** e o computador pode sair da tomada no meio da medição sem que nada avise. Se divergirem, compare `GameThreadTime`: quando ele dobra junto com a GPU em uma cena parada, a causa é outro programa, não o jogo. Um vídeo no navegador também multiplica o tempo de GPU, e aí `GameThreadTime` quase não muda: meça o `L_Prototype_Camera` junto e compare com a tabela da [D-027](DECISIONS.md#d-027-o-passo-manda-na-animação-e-no-ruído).
 
 ## Imagens de cada câmera

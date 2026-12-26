@@ -9,10 +9,13 @@
 #include "Inventory/TDGCarriedLightComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/AutomationTest.h"
+#include "Misc/Paths.h"
+#include "ProfilingDebugging/CsvProfiler.h"
 #include "Puzzles/TDGPuzzleComponent.h"
 #include "TerraDaGaroa.h"
 #include "Tests/TDGFoundationScene.h"
 #include "UI/TDGCodeLockScreen.h"
+#include "UI/TDGInspectionScreen.h"
 #include "UI/TDGPauseScreen.h"
 #include "UI/TDGStartScreen.h"
 
@@ -241,10 +244,13 @@ namespace TDGFoundationTest
 			Shot(TEXT("puzzle"), 0.5f);
 			Then([this](FAutomationTestBase&) { Point(*FindEntry<UTDGWheelEntry>(2), true); });
 			Then([this](FAutomationTestBase&) { Point(*FindEntry<UTDGWheelEntry>(2), true); }, 0.1f);
-			Keys({ EKeys::Enter });
-			Then([this](FAutomationTestBase& Test) { Test.TestEqual(TEXT("O clique gira a roda debaixo do cursor"), Screen<UTDGCodeLockScreen>()->GetCode(), FString(TEXT("0020"))); }, 0.1f);
+			Then([this](FAutomationTestBase&) { Roll(*FindEntry<UTDGWheelEntry>(0), 1.f); }, 0.1f);
+			Then([this](FAutomationTestBase&) { Roll(*FindEntry<UTDGWheelEntry>(3), -1.f); }, 0.1f);
+			Then([this](FAutomationTestBase& Test) { Test.TestEqual(TEXT("O clique e a roda do mouse giram a roda debaixo do cursor"), Screen<UTDGCodeLockScreen>()->GetCode(), FString(TEXT("1029"))); }, 0.1f);
+			Then([this](FAutomationTestBase&) { Point(*Screen<UTDGCodeLockScreen>()->GetWidgetFromName(TEXT("PullCommand")), true); }, 0.1f);
 			Shot(TEXT("puzzle-wrong"), 0.2f);
-			Keys({ EKeys::A, EKeys::A, EKeys::Three, EKeys::Eight, EKeys::One, EKeys::Six, EKeys::Enter });
+			Then([this](FAutomationTestBase& Test) { Test.TestEqual(TEXT("O clique em Puxar testa o número"), Screen<UTDGCodeLockScreen>()->GetNote().ToString(), FString(TEXT("Não é este número."))); });
+			Keys({ EKeys::A, EKeys::A, EKeys::A, EKeys::Three, EKeys::Eight, EKeys::One, EKeys::Six, EKeys::Enter });
 			Shot(TEXT("puzzle-solved"), 0.3f);
 			Tap(EKeys::E);
 			Shot(TEXT("drawer"), 1.2f);
@@ -277,6 +283,77 @@ namespace TDGFoundationTest
 			Then([this](FAutomationTestBase&) { TDGSaveFile::Delete(Saves().GetFileName()); }, 0.4f);
 		}
 	};
+
+	/**
+	 * Quanto custa cada tela, gravar e voltar. O modo de medição do jogo para quando ele pausa, por isso os
+	 * quadros são gravados daqui, um CSV por momento em Saved/Benchmarks/telas. Precisa de GPU e não reprova nada.
+	 */
+	struct FScreenCostScene : FTDGFoundationScene
+	{
+		double StartedAt = 0.0;
+
+		void Measure(const TCHAR* What)
+		{
+			Then([File = FString(What) + TEXT(".csv")](FAutomationTestBase&) { FCsvProfiler::Get()->BeginCapture(-1, FPaths::ProjectSavedDir() / TEXT("Benchmarks/telas"), File); }, 2.f);
+			Then([](FAutomationTestBase&) { FCsvProfiler::Get()->EndCapture(); }, 5.f);
+			Then([](FAutomationTestBase&) {}, 1.f); // O arquivo é escrito depois do último quadro.
+		}
+
+		static void LogMemory(const TCHAR* When)
+		{
+			UE_LOG(LogTDG, Display, TEXT("TDG_CUSTO %s: %d objetos, %.0f MB"), When, GUObjectArray.GetObjectArrayNumMinusAvailable(), FPlatformMemory::GetStats().UsedPhysical / 1048576.0);
+		}
+
+		virtual void Start(FAutomationTestBase&) override
+		{
+			NewGame();
+			Then([this](FAutomationTestBase&)
+			{
+				Stage.Player->ConsoleCommand(TEXT("t.MaxFPS 0"));
+				Stage.Player->ConsoleCommand(TEXT("r.VSync 0"));
+				Stage.Creature->Destroy();
+				Stand(320, 260, 90);
+				Body().GetHealth()->Damage(35.f);
+				for (const TCHAR* Id : { TEXT("Photo"), TEXT("Flashlight"), TEXT("KeyArchive"), TEXT("KeyOld"), TEXT("Gauze") })
+				{
+					Body().GetInventory()->Add(Card<UTDGItemDefinition>(Id), 1);
+				}
+			});
+			Measure(TEXT("1_fechado"));
+			Then([this](FAutomationTestBase&) { Interface().OpenItems(); });
+			Measure(TEXT("2_inventario"));
+			Then([this](FAutomationTestBase&) { Interface().OpenInspection(Card<UTDGItemDefinition>(TEXT("Photo"))); });
+			Measure(TEXT("3_inspecao_parada"));
+			Then([](FAutomationTestBase&) { FSlateApplication::Get().ProcessKeyDownEvent(FKeyEvent(EKeys::D, FModifierKeysState(), 0, false, 0, 0)); });
+			Measure(TEXT("4_inspecao_girando"));
+			Then([this](FAutomationTestBase&) { FSlateApplication::Get().ProcessKeyUpEvent(FKeyEvent(EKeys::D, FModifierKeysState(), 0, false, 0, 0)); Interface().Close(); });
+			Measure(TEXT("5_fechado_de_novo"));
+
+			Then([](FAutomationTestBase&) { CollectGarbage(GARBAGE_COLLECTION_KEEPFLAGS); LogMemory(TEXT("antes de abrir 100 vezes")); });
+			for (int32 Time = 0; Time < 100; ++Time)
+			{
+				Then([this](FAutomationTestBase&) { Interface().OpenItems(); Interface().OpenInspection(Card<UTDGItemDefinition>(TEXT("Photo"))); }, 0.02f);
+				Then([this](FAutomationTestBase&) { Interface().Close(); }, 0.02f);
+			}
+			Then([](FAutomationTestBase&) { CollectGarbage(GARBAGE_COLLECTION_KEEPFLAGS); LogMemory(TEXT("depois")); });
+
+			Then([this](FAutomationTestBase& Test)
+			{
+				const double Before = FPlatformTime::Seconds();
+				Test.TestTrue(TEXT("Registrou"), Clock().Interact(&Body()).bDone);
+				StartedAt = FPlatformTime::Seconds();
+				UE_LOG(LogTDG, Display, TEXT("TDG_CUSTO gravar: %.1f ms"), (StartedAt - Before) * 1000.0);
+				ExpectNewWorld();
+				Saves().ReturnToRecord();
+			}, 0.5f);
+			UntilNewWorld();
+			Then([this](FAutomationTestBase&)
+			{
+				UE_LOG(LogTDG, Display, TEXT("TDG_CUSTO voltar ao registro: %.1f s"), FPlatformTime::Seconds() - StartedAt);
+				TDGSaveFile::Delete(Saves().GetFileName());
+			}, 0.f);
+		}
+	};
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGFoundationRecordTest, "TerraDaGaroa.Foundation.RecordByKeyboard", TDGTestFlags)
@@ -292,6 +369,14 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGFoundationQuitTest, "TDGLong.Foundation.Qui
 bool FTDGFoundationQuitTest::RunTest(const FString& Parameters)
 {
 	TDGPlayScene<TDGFoundationTest::FQuitAndComeBackScene>(*this, TDGFoundationMapPackage);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGFoundationCostTest, "TDGLong.Foundation.ScreenCost", TDGTestFlags)
+
+bool FTDGFoundationCostTest::RunTest(const FString& Parameters)
+{
+	TDGPlayFoundation<TDGFoundationTest::FScreenCostScene>(*this);
 	return true;
 }
 

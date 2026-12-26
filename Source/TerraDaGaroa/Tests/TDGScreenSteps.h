@@ -138,6 +138,14 @@ struct FTDGScreenSteps : FTDGCreatureScene
 		}
 	}
 
+	/** Leva o cursor ao meio deste widget e gira a roda do mouse. Para cima é positivo. */
+	static void Roll(const UWidget& Widget, float Delta)
+	{
+		Point(Widget, false);
+		const FVector2D Place = Widget.GetCachedGeometry().GetAbsolutePositionAtCoordinates(FVector2D(0.5, 0.5));
+		FSlateApplication::Get().ProcessMouseWheelOrGestureEvent(FPointerEvent(0, Place, Place, TSet<FKey>(), EKeys::Invalid, Delta, FModifierKeysState()), nullptr);
+	}
+
 	/** Um item da tela aberta, pela classe e pela posição na lista. */
 	template <typename T>
 	T* FindEntry(int32 Index) const
