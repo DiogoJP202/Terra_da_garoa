@@ -16,8 +16,10 @@ class ATDGExaminable : public ATDGInteractableActor
 public:
 	virtual bool CanInteract() const override { return Object != nullptr; }
 	virtual FText GetInteractionText() const override;
-	virtual FTDGInteractionResult Interact(AActor* Interactor) override;
 	virtual void OnConstruction(const FTransform& Transform) override;
+
+protected:
+	virtual FTDGInteractionResult HandleInteraction(AActor* Interactor) override;
 
 private:
 	UPROPERTY(EditAnywhere, Category = "TDG")

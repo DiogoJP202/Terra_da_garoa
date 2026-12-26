@@ -14,19 +14,19 @@ class ATDGWorldDocument : public ATDGInteractableActor
 	GENERATED_BODY()
 
 public:
+	ATDGWorldDocument();
+
 	virtual bool CanInteract() const override { return Document && !bTaken; }
 	virtual FText GetInteractionText() const override;
-
-	/** Um palmo acima do papel. Do peito, a quina de um balcão esconde o que está deitado nele. */
-	virtual FVector GetInteractionLocation() const override { return Super::GetInteractionLocation() + FVector(0.0, 0.0, 25.0); }
-
-	virtual FTDGInteractionResult Interact(AActor* Interactor) override;
 
 	bool IsTaken() const { return bTaken; }
 	UTDGDocumentDefinition* GetDocument() const { return Document; }
 
 	/** Usado por quem o cria em código. */
 	void SetDocument(UTDGDocumentDefinition* InDocument) { Document = InDocument; }
+
+protected:
+	virtual FTDGInteractionResult HandleInteraction(AActor* Interactor) override;
 
 private:
 	UPROPERTY(EditAnywhere, Category = "TDG")

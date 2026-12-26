@@ -65,6 +65,9 @@ public:
 	/** Ponto usado para medir distância e direção. */
 	virtual FVector GetInteractionLocation() const = 0;
 
+	/** Somado à nota de quem disputa o foco, que vai de 0 a 1. Zero para quase tudo. */
+	virtual float GetInteractionPriority() const { return 0.f; }
+
 	virtual FTDGInteractionResult Interact(AActor* Interactor) = 0;
 
 	/** O jogador escolheu "Usar" um item com este objeto em foco. Nulo quando o objeto não tem o que fazer com ele. */

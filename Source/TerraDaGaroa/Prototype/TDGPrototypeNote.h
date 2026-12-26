@@ -22,14 +22,15 @@ public:
 	ATDGPrototypeNote();
 
 	virtual FText GetInteractionText() const override { return bBeingRead ? StopReadingText : InteractionText; }
-	virtual FVector GetInteractionLocation() const override;
-	virtual FTDGInteractionResult Interact(AActor* Interactor) override;
 	virtual void SetFocused(bool bFocused) override;
 
 	bool IsBeingRead() const { return bBeingRead; }
 	const FText& GetContents() const { return Contents; }
 
 	FTDGOnNoteRead OnRead;
+
+protected:
+	virtual FTDGInteractionResult HandleInteraction(AActor* Interactor) override;
 
 private:
 	UPROPERTY(EditAnywhere, Category = "TDG", meta = (MultiLine = "true"))

@@ -19,13 +19,15 @@ public:
 	ATDGPrototypeDocument();
 
 	virtual bool CanInteract() const override { return !bTaken; }
-	virtual FTDGInteractionResult Interact(AActor* Interactor) override;
 
 	bool IsTaken() const { return bTaken; }
 
 	const UTDGDocumentDefinition* GetDocument() const { return Document; }
 
 	FTDGOnDocumentTaken OnTaken;
+
+protected:
+	virtual FTDGInteractionResult HandleInteraction(AActor* Interactor) override;
 
 private:
 	UPROPERTY(EditAnywhere, Category = "TDG")

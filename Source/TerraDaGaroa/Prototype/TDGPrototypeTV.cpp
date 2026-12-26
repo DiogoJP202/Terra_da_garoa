@@ -30,7 +30,7 @@ FText ATDGPrototypeTV::GetInteractionText() const
 	return IsOn() ? TurnOffText : InteractionText;
 }
 
-FTDGInteractionResult ATDGPrototypeTV::Interact(AActor*)
+FTDGInteractionResult ATDGPrototypeTV::HandleInteraction(AActor*)
 {
 	UTDGSoundSubsystem* Sound = GetWorld()->GetSubsystem<UTDGSoundSubsystem>();
 	if (IsOn())
@@ -44,6 +44,7 @@ FTDGInteractionResult ATDGPrototypeTV::Interact(AActor*)
 	}
 	Screen->SetVisibility(IsOn());
 	Glow->SetVisibility(IsOn());
+	OnStateChanged.Broadcast(IsOn() ? TDGState::On : TDGState::Off);
 	return FTDGInteractionResult::Done();
 }
 

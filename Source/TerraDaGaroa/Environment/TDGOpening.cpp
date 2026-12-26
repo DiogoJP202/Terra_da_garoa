@@ -73,7 +73,7 @@ FVector ATDGOpening::GetInteractionLocation() const
 	return Portal->GetComponentLocation();
 }
 
-FTDGInteractionResult ATDGOpening::Interact(AActor* Interactor)
+FTDGInteractionResult ATDGOpening::HandleInteraction(AActor* Interactor)
 {
 	const UTDGLocomotionComponent* Locomotion = Interactor ? Interactor->FindComponentByClass<UTDGLocomotionComponent>() : nullptr;
 	const bool bOpen = !Portal->IsOpen();
@@ -116,6 +116,7 @@ void ATDGOpening::Swing(bool bOpen, float Seconds, ETDGNoiseKind Kind, AActor* B
 	{
 		Portal->SetOpen(true);
 		MakeNoise();
+		OnStateChanged.Broadcast(TDGState::Open);
 	}
 }
 
@@ -149,6 +150,7 @@ void ATDGOpening::Tick(float DeltaSeconds)
 		Mesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
 		Portal->SetOpen(false);
 		MakeNoise();
+		OnStateChanged.Broadcast(TDGState::Closed);
 	}
 	else if (SpringSeconds > 0.f)
 	{

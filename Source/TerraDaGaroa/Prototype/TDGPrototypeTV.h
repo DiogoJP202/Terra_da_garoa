@@ -17,9 +17,11 @@ public:
 	ATDGPrototypeTV();
 
 	virtual FText GetInteractionText() const override;
-	virtual FTDGInteractionResult Interact(AActor* Interactor) override;
 
 	bool IsOn() const { return SourceId != 0; }
+
+protected:
+	virtual FTDGInteractionResult HandleInteraction(AActor* Interactor) override;
 
 private:
 	/** A imagem acesa. A malha e o material são definidos no Blueprint. */

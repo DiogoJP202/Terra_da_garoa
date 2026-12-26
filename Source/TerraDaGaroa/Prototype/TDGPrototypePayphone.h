@@ -34,9 +34,6 @@ public:
 	virtual bool CanInteract() const override { return !IsInUse(); }
 	virtual FText GetInteractionText() const override;
 
-	/** Pega o fone e chega perto do disco. */
-	virtual FTDGInteractionResult Interact(AActor* Interactor) override;
-
 	/** Larga o fone e devolve a câmera. Uma ligação em andamento continua, com o fone pendurado. */
 	void Leave();
 
@@ -128,5 +125,7 @@ private:
 	TWeakObjectPtr<APawn> User;
 
 protected:
+	/** Pega o fone e chega perto do disco. */
+	virtual FTDGInteractionResult HandleInteraction(AActor* Interactor) override;
 	virtual void BeginPlay() override;
 };

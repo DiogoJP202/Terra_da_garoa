@@ -3,10 +3,18 @@
 #include "Environment/TDGWorldItem.h"
 
 #include "Components/StaticMeshComponent.h"
+#include "Interaction/TDGInteractionChannel.h"
 #include "Inventory/TDGInventoryComponent.h"
 #include "Inventory/TDGItemDefinition.h"
 
 #define LOCTEXT_NAMESPACE "TDGEnvironment"
+
+ATDGWorldItem::ATDGWorldItem()
+{
+	InteractionPriority = 0.2f;
+	InteractionLift = 25.f;
+	Mesh->SetCollisionResponseToChannel(TDGInteractionChannel, ECR_Ignore);
+}
 
 void ATDGWorldItem::OnConstruction(const FTransform& Transform)
 {
@@ -34,10 +42,10 @@ FText ATDGWorldItem::GetInteractionText() const
 	return FText::Format(LOCTEXT("TakeItem", "Pegar: {0}"), Item ? Item->DisplayName : FText::GetEmpty());
 }
 
-FTDGInteractionResult ATDGWorldItem::Interact(AActor* Interactor)
+FTDGInteractionResult ATDGWorldItem::HandleInteraction(AActor* Interactor)
 {
 	UTDGInventoryComponent* Inventory = Interactor ? Interactor->FindComponentByClass<UTDGInventoryComponent>() : nullptr;
-	if (!Inventory || !CanInteract())
+	if (!Inventory)
 	{
 		return FTDGInteractionResult::Refused(FText::GetEmpty());
 	}
@@ -47,6 +55,7 @@ FTDGInteractionResult ATDGWorldItem::Interact(AActor* Interactor)
 	}
 	bTaken = true;
 	RemoveFromWorld();
+	OnStateChanged.Broadcast(TDGState::Taken);
 	return FTDGInteractionResult::Done(FText::Format(LOCTEXT("ItemTaken", "Você pegou: {0}."), Item->DisplayName));
 }
 

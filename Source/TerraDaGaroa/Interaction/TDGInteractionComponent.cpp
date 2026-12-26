@@ -4,6 +4,7 @@
 
 #include "Engine/World.h"
 #include "Interaction/TDGInteractable.h"
+#include "Interaction/TDGInteractionChannel.h"
 #include "Targeting/TDGTargetRules.h"
 #include "TimerManager.h"
 
@@ -129,7 +130,13 @@ void UTDGInteractionComponent::UpdateFocus()
 		}
 
 		const FVector Location = Interactable->GetInteractionLocation();
-		const float Score = TDGTargetRules::Score(Origin, Forward, Location, MaxDistance, MaxAngle);
+		const float Slack = Actor == Focus ? FocusSlack : 0.f;
+		float Score = TDGTargetRules::Score(Origin, Forward, Location, MaxDistance * (1.f + Slack), MaxAngle * (1.f + Slack));
+		if (Score == TDGTargetRules::NotSelectable || FMath::Abs(Location.Z - Origin.Z) > MaxHeight)
+		{
+			continue;
+		}
+		Score += Slack + Interactable->GetInteractionPriority();
 
 		// O traçado é a parte cara, então só acontece para quem já venceria.
 		if (Score > BestScore && IsReachable(*Actor, Location))
@@ -165,6 +172,6 @@ bool UTDGInteractionComponent::IsReachable(const AActor& Target, const FVector& 
 {
 	FCollisionQueryParams Query(SCENE_QUERY_STAT(TDGInteraction), false, GetOwner());
 	FHitResult Hit;
-	const bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, GetComponentLocation(), TargetLocation, ECC_Visibility, Query);
+	const bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, GetComponentLocation(), TargetLocation, TDGInteractionChannel, Query);
 	return !bHit || Hit.GetActor() == &Target;
 }

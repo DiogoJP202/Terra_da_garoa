@@ -21,7 +21,7 @@ FText ATDGExaminable::GetInteractionText() const
 	return FText::Format(LOCTEXT("Examine", "Examinar: {0}"), Object ? Object->DisplayName : FText::GetEmpty());
 }
 
-FTDGInteractionResult ATDGExaminable::Interact(AActor*)
+FTDGInteractionResult ATDGExaminable::HandleInteraction(AActor*)
 {
 	return FTDGInteractionResult::Done(FText::GetEmpty(), Object);
 }

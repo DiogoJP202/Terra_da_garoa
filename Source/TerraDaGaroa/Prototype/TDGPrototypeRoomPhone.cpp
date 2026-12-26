@@ -74,7 +74,7 @@ void ATDGPrototypeRoomPhone::NoticeSomeone()
 	}
 }
 
-FTDGInteractionResult ATDGPrototypeRoomPhone::Interact(AActor* Interactor)
+FTDGInteractionResult ATDGPrototypeRoomPhone::HandleInteraction(AActor* Interactor)
 {
 	MakeNoise(ETDGNoiseKind::PhoneHook, Interactor);
 	SetState(ETDGRoomPhoneState::OnHook);

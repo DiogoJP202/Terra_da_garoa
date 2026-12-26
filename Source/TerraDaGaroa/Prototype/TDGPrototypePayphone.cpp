@@ -85,7 +85,7 @@ FText ATDGPrototypePayphone::GetInteractionText() const
 	return Call->GetState() == ETDGCallState::HungUp ? InteractionText : LOCTEXT("BackToPayphone", "Voltar ao fone");
 }
 
-FTDGInteractionResult ATDGPrototypePayphone::Interact(AActor* Interactor)
+FTDGInteractionResult ATDGPrototypePayphone::HandleInteraction(AActor* Interactor)
 {
 	APawn* Body = Cast<APawn>(Interactor);
 	if (!Body || IsInUse())

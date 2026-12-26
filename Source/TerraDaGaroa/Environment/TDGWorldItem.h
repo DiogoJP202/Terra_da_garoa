@@ -17,15 +17,19 @@ class ATDGWorldItem : public ATDGInteractableActor
 	GENERATED_BODY()
 
 public:
+	ATDGWorldItem();
+
 	virtual bool CanInteract() const override { return Item && !bTaken; }
 	virtual FText GetInteractionText() const override;
-	virtual FTDGInteractionResult Interact(AActor* Interactor) override;
 	virtual void OnConstruction(const FTransform& Transform) override;
 
 	bool IsTaken() const { return bTaken; }
 
 	/** Usado por quem o cria em código, antes de ele aparecer. */
 	void SetItem(UTDGItemDefinition* InItem, int32 InQuantity = 1);
+
+protected:
+	virtual FTDGInteractionResult HandleInteraction(AActor* Interactor) override;
 
 private:
 	void ShowItem();

@@ -17,6 +17,7 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
+#include "Interaction/TDGInteractionChannel.h"
 #include "Materials/Material.h"
 #include "Misc/AutomationTest.h"
 #include "Rendering/SkeletalMeshRenderData.h"
@@ -481,6 +482,14 @@ bool FTDGMapsTest::RunTest(const FString& Parameters)
 				++Zones;
 				TestNotNull(FString::Printf(TEXT("%s: %s tem câmera"), *Map, *Zone->GetActorNameOrLabel()), Zone->GetCamera());
 			}
+			Actor->ForEachComponent<UPrimitiveComponent>(false, [this, &Map](UPrimitiveComponent* Part)
+			{
+				// Uma área salva antes de o canal existir não o conhece, e pararia o traçado como uma parede.
+				if (Part->GetCollisionResponseToChannel(TDGInteractionChannel) == ECR_Block && Part->GetCollisionResponseToChannel(ECC_Visibility) != ECR_Block)
+				{
+					AddError(FString::Printf(TEXT("%s: %s esconderia os objetos da interação sem esconder da vista"), *Map, *Part->GetReadableName()));
+				}
+			});
 			Actor->ForEachComponent<ULocalLightComponent>(false, [&ShadowLights](ULocalLightComponent* Light)
 			{
 				if (Light->CastShadows && Light->Mobility == EComponentMobility::Movable)

@@ -31,8 +31,6 @@ public:
 	/** O vão, e não a folha: aberta ou fechada, ela é usada do mesmo lugar. */
 	virtual FVector GetInteractionLocation() const override;
 
-	virtual FTDGInteractionResult Interact(AActor* Interactor) override;
-
 	UTDGPortalComponent* GetPortal() const { return Portal; }
 
 	/** Põe uma mola, como em SpringSeconds. Usado por quem monta a porta em código. */
@@ -42,6 +40,7 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 
 protected:
+	virtual FTDGInteractionResult HandleInteraction(AActor* Interactor) override;
 	virtual void BeginPlay() override;
 
 private:

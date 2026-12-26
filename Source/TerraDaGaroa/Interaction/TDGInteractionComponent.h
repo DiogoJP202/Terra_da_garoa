@@ -63,6 +63,17 @@ private:
 	UPROPERTY(EditAnywhere, Category = "TDG", meta = (ClampMin = "0", ClampMax = "180", Units = "deg"))
 	float MaxAngle = 65.f;
 
+	/** Diferença de altura entre o peito e o objeto. Impede que se alcance o andar de cima por um vão. */
+	UPROPERTY(EditAnywhere, Category = "TDG", meta = (ClampMin = "0", Units = "cm"))
+	float MaxHeight = 140.f;
+
+	/**
+	 * Vantagem do alvo atual, na nota, no alcance e no ângulo. Sem ela, entre dois objetos
+	 * vizinhos o destaque pularia de um para o outro a cada passo.
+	 */
+	UPROPERTY(EditAnywhere, Category = "TDG", meta = (ClampMin = "0", ClampMax = "0.5"))
+	float FocusSlack = 0.1f;
+
 	/** Dez vezes por segundo é imperceptível para quem joga e barato para a CPU. */
 	UPROPERTY(EditAnywhere, Category = "TDG", meta = (ClampMin = "0.02", Units = "s"))
 	float UpdateInterval = 0.1f;

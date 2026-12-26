@@ -11,7 +11,7 @@ ATDGPrototypeDocument::ATDGPrototypeDocument()
 	InteractionText = LOCTEXT("TakeDocument", "Pegar documento");
 }
 
-FTDGInteractionResult ATDGPrototypeDocument::Interact(AActor* Interactor)
+FTDGInteractionResult ATDGPrototypeDocument::HandleInteraction(AActor* Interactor)
 {
 	UTDGDocumentsComponent* Documents = Interactor ? Interactor->FindComponentByClass<UTDGDocumentsComponent>() : nullptr;
 	if (Documents && Document)

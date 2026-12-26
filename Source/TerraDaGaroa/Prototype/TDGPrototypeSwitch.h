@@ -18,11 +18,12 @@ class ATDGPrototypeSwitch : public ATDGInteractableActor
 public:
 	ATDGPrototypeSwitch();
 
-	virtual FTDGInteractionResult Interact(AActor* Interactor) override;
-
 	bool IsOn() const { return bOn; }
 
 	FTDGOnSwitchToggled OnToggled;
+
+protected:
+	virtual FTDGInteractionResult HandleInteraction(AActor* Interactor) override;
 
 private:
 	UPROPERTY(EditInstanceOnly, Category = "TDG")
