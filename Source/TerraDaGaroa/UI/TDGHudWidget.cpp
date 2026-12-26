@@ -12,6 +12,11 @@ void UTDGHudWidget::SetPrompt(const FText& Text)
 	Prompt->SetVisibility(Text.IsEmpty() ? ESlateVisibility::Hidden : ESlateVisibility::HitTestInvisible);
 }
 
+FText UTDGHudWidget::GetPrompt() const
+{
+	return Prompt->IsVisible() ? PromptText->GetText() : FText::GetEmpty();
+}
+
 void UTDGHudWidget::ShowMessage(const FText& Text)
 {
 	Message->SetText(Text);

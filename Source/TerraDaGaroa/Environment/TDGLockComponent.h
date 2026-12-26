@@ -41,6 +41,9 @@ public:
 	ETDGLockState GetState() const { return State; }
 	bool IsFree() const { return State == ETDGLockState::Free; }
 
+	/** Alguém já forçou e ela não abriu: o jogador sabe que há uma tranca aqui. */
+	bool WasForced() const { return bForced; }
+
 	/**
 	 * Alguém tentou abrir com a mão. Se levar a chave certa, ou estiver do lado do trinco, a tranca se solta
 	 * agora, e abrir fica para o próximo toque. Concluído quer dizer que ela está livre.
@@ -75,7 +78,7 @@ private:
 	FTDGInteractionResult Open(AActor& By, const FText& Text);
 
 	/** Alguém forçou e não abriu. */
-	FTDGInteractionResult Hold(AActor& By, const FText& Text) const;
+	FTDGInteractionResult Hold(AActor& By, const FText& Text);
 	bool IsOnBoltSide(const AActor& By) const;
 
 	UPROPERTY(EditAnywhere, Category = "TDG")
@@ -117,4 +120,6 @@ private:
 
 	UPROPERTY(EditAnywhere, Category = "TDG|Text")
 	FText InoperableText;
+
+	bool bForced = false;
 };

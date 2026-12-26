@@ -32,8 +32,11 @@ public:
 	bool IsOpen() const { return bOpen; }
 	void SetOpen(bool bInOpen);
 
-	/** Uma janela deixa o som passar, mas não uma pessoa. */
-	bool IsWalkable() const { return bWalkable; }
+	/** Uma janela deixa o som passar, mas não uma pessoa. Uma porta trancada também. */
+	bool IsWalkable() const { return bWalkable && !bLocked; }
+
+	/** Quem a tranca e destranca avisa aqui. O som passa igual: ele nunca dependeu da fechadura. */
+	void SetLocked(bool bInLocked) { bLocked = bInLocked; }
 
 	/** Quanto ela tira de um som agora, em metros. */
 	float GetLoss() const { return bOpen ? 0.f : ClosedLoss; }
@@ -77,6 +80,7 @@ private:
 	UPROPERTY(EditAnywhere, Category = "TDG")
 	bool bOpen = true;
 
+	bool bLocked = false;
 	bool bHandset = false;
 	TWeakObjectPtr<UTDGPortalComponent> FarEnd;
 };

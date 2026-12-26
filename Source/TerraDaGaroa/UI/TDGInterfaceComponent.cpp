@@ -268,6 +268,7 @@ void UTDGInterfaceComponent::Unblock(const UObject& Reason)
 void UTDGInterfaceComponent::HandleInteracted(AActor&, const FTDGInteractionResult& Result)
 {
 	ShowResult(Result);
+	UpdatePrompt(); // O alvo é o mesmo, mas o que dá para fazer com ele pode ter mudado.
 }
 
 void UTDGInterfaceComponent::HandleIncapacitated(bool bIncapacitated)

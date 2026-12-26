@@ -7,6 +7,8 @@
 #include "Sound/TDGNoise.h"
 #include "TDGOpening.generated.h"
 
+class UBoxComponent;
+class UTDGLockComponent;
 class UTDGPersistentComponent;
 class UTDGPortalComponent;
 
@@ -17,6 +19,9 @@ class UTDGPortalComponent;
  *
  * A origem fica no centro do vão, no chão, e a folha abre para trás dela (-X). Uma
  * criatura a abre pelo UTDGPortalComponent, sem conhecer esta classe.
+ *
+ * Trancada, ela não abre para ninguém: o jogador ouve por quê, e a criatura escuta diante dela
+ * e procura outro caminho. O som passa como sempre.
  */
 UCLASS()
 class ATDGOpening : public ATDGInteractableActor, public ITDGPersistent
@@ -34,6 +39,7 @@ public:
 	virtual FVector GetInteractionLocation() const override;
 
 	UTDGPortalComponent* GetPortal() const { return Portal; }
+	UTDGLockComponent* GetLock() const { return Lock; }
 
 	/** Põe uma mola, como em SpringSeconds. Usado por quem monta a porta em código. */
 	void SetSpring(float Seconds) { SpringSeconds = Seconds; }
@@ -46,10 +52,15 @@ public:
 
 protected:
 	virtual FTDGInteractionResult HandleInteraction(AActor* Interactor) override;
+	virtual TOptional<FTDGInteractionResult> HandleItem(AActor* Interactor, FName ItemId) override;
 	virtual void BeginPlay() override;
 
 private:
 	void HandleOpenRequested(AActor* By, float Seconds);
+	void HandleLockChanged();
+
+	/** Passa para o vão o que a tranca decide: se alguém pode contar com ele no caminho. */
+	void ApplyLock();
 
 	/** Gira a folha neste tempo. O ruído sai quando o trinco mexe: no começo ao abrir, no fim ao fechar. */
 	void Swing(bool bOpen, float Seconds, ETDGNoiseKind Kind, AActor* By);
@@ -66,6 +77,13 @@ private:
 	TObjectPtr<UTDGPortalComponent> Portal;
 
 	UPROPERTY(VisibleAnywhere, Category = "TDG")
+	TObjectPtr<UTDGLockComponent> Lock;
+
+	/** Tira o vão das rotas enquanto a porta está trancada. Não bate em nada. */
+	UPROPERTY(VisibleAnywhere, Category = "TDG")
+	TObjectPtr<UBoxComponent> RouteBlock;
+
+	UPROPERTY(VisibleAnywhere, Category = "TDG")
 	TObjectPtr<UTDGPersistentComponent> Persistent;
 
 	/** Eixo da dobradiça. A malha é filha dele e precisa ter 1 m de lado. */
@@ -74,6 +92,10 @@ private:
 
 	UPROPERTY(EditAnywhere, Category = "TDG")
 	FText CloseText;
+
+	/** Texto depois que o jogador descobre que ela não abre. */
+	UPROPERTY(EditAnywhere, Category = "TDG")
+	FText ExamineText;
 
 	UPROPERTY(EditAnywhere, Category = "TDG", meta = (ClampMin = "10", Units = "cm"))
 	float Width = 90.f;

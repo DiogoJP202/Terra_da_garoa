@@ -15,6 +15,7 @@
 namespace
 {
 	const FName LockName(TEXT("Lock"));
+	const FName ForcedName(TEXT("Forced"));
 }
 
 UTDGLockComponent::UTDGLockComponent()
@@ -81,8 +82,9 @@ FTDGInteractionResult UTDGLockComponent::Open(AActor& By, const FText& Text)
 	return FTDGInteractionResult::Done(Text);
 }
 
-FTDGInteractionResult UTDGLockComponent::Hold(AActor& By, const FText& Text) const
+FTDGInteractionResult UTDGLockComponent::Hold(AActor& By, const FText& Text)
 {
+	bForced = true;
 	GetWorld()->GetSubsystem<UTDGSoundSubsystem>()->MakeNoise(ETDGNoiseKind::LockRattle, GetOwner()->GetActorLocation(), &By);
 	return FTDGInteractionResult::Refused(Text);
 }
@@ -113,10 +115,12 @@ void UTDGLockComponent::SetState(ETDGLockState NewState)
 void UTDGLockComponent::SaveState(FTDGObjectState& Saved) const
 {
 	Saved.Set(LockName, static_cast<int32>(State));
+	Saved.Set(ForcedName, bForced ? 1 : 0);
 }
 
 void UTDGLockComponent::LoadState(const FTDGObjectState& Saved)
 {
+	bForced = Saved.Get(ForcedName) != 0;
 	const int32 Value = Saved.Get(LockName, static_cast<int32>(State));
 	if (Value >= 0 && Value <= static_cast<int32>(ETDGLockState::Inoperable))
 	{

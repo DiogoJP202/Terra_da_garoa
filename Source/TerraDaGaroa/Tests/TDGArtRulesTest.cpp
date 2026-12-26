@@ -19,10 +19,12 @@
 #include "Engine/Texture2D.h"
 #include "Environment/TDGCheckpoint.h"
 #include "Environment/TDGLockComponent.h"
+#include "Environment/TDGOpening.h"
 #include "Interaction/TDGInteractionChannel.h"
 #include "Materials/Material.h"
 #include "Misc/AutomationTest.h"
 #include "Inventory/TDGItemDefinition.h"
+#include "NavigationData.h"
 #include "Persistence/TDGPersistentComponent.h"
 #include "Puzzles/TDGPuzzleComponent.h"
 #include "Rendering/SkeletalMeshRenderData.h"
@@ -477,6 +479,8 @@ bool FTDGMapsTest::RunTest(const FString& Parameters)
 		TArray<const UTDGPersistentComponent*> Remembered;
 		TSet<FName> Puzzles;
 		TMap<const UTDGItemDefinition*, TArray<const UTDGLockComponent*>> Locks;
+		FString LockedDoor;
+		const ANavigationData* Routes = nullptr;
 		for (const AActor* Actor : World->PersistentLevel->Actors)
 		{
 			if (!Actor)
@@ -502,6 +506,11 @@ bool FTDGMapsTest::RunTest(const FString& Parameters)
 			{
 				Locks.FindOrAdd(Lock->GetKey()).Add(Lock);
 			}
+			if (const ATDGOpening* Opening = Cast<ATDGOpening>(Actor); Opening && !Opening->GetLock()->IsFree())
+			{
+				LockedDoor = Actor->GetActorNameOrLabel();
+			}
+			Routes = Actor->IsA<ANavigationData>() ? CastChecked<ANavigationData>(Actor) : Routes;
 			const APostProcessVolume* Volume = Cast<APostProcessVolume>(Actor);
 			GlobalVolumes += Volume && Volume->bUnbound ? 1 : 0;
 			if (const ATDGCameraZone* Zone = Cast<ATDGCameraZone>(Actor))
@@ -532,6 +541,12 @@ bool FTDGMapsTest::RunTest(const FString& Parameters)
 			++PlayableMaps;
 			TestEqual(FString::Printf(TEXT("%s: há um único estilo visual"), *Map), Styles, 1);
 			TestEqual(FString::Printf(TEXT("%s: há um único volume de pós-processo global"), *Map), GlobalVolumes, 1);
+		}
+
+		// Com rotas fixas, a criatura tentaria passar por dentro da porta trancada até desistir.
+		if (Routes && !LockedDoor.IsEmpty())
+		{
+			TestTrue(FString::Printf(TEXT("%s: %s está trancada, então o RecastNavMesh usa Dynamic Modifiers Only"), *Map, *LockedDoor), Routes->SupportsRuntimeGeneration());
 		}
 
 		// Uma chave que some na primeira porta deixaria a segunda trancada para sempre.

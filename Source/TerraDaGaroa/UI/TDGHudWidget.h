@@ -16,6 +16,7 @@ class UTDGHudWidget : public UUserWidget
 public:
 	/** Vazio esconde. */
 	void SetPrompt(const FText& Text);
+	FText GetPrompt() const;
 
 	/** Fica na tela o tempo de ler. */
 	void ShowMessage(const FText& Text);

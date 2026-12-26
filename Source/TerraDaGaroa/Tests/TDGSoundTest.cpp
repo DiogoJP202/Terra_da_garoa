@@ -102,6 +102,15 @@ bool FTDGSoundRoomsTest::RunTest(const FString& Parameters)
 	TestNearlyEqual(TEXT("T03: abrir a porta rende exatamente 6 m a mais"), Building.Hear(ETDGNoiseKind::RunStep, At(12, 6)) - Closed, 6.f, 0.001f);
 	Building.OfficeDoor->SetOpen(false);
 
+	const ATDGRoomVolume& Corridor = *Building.Sound->GetRoomAt(At(9, 2));
+	const ATDGRoomVolume* Office = Building.Sound->GetRoomAt(At(12, 6));
+	TestTrue(TEXT("Uma porta fechada ainda é um caminho"), Building.Sound->GetNeighbors(Corridor).Contains(Office));
+	Building.OfficeDoor->SetLocked(true);
+	TestEqual(TEXT("Trancar a porta não muda o som"), Building.Hear(ETDGNoiseKind::RunStep, At(12, 6)), Closed);
+	TestFalse(TEXT("mas ninguém mais conta em passar por ela"), Building.Sound->GetNeighbors(Corridor).Contains(Office));
+	Building.OfficeDoor->SetLocked(false);
+	TestTrue(TEXT("até alguém a destrancar"), Building.Sound->GetNeighbors(Corridor).Contains(Office));
+
 	TestNearlyEqual(TEXT("T04: andar a 2,5 m dela chega com 5 m"), Building.Hear(ETDGNoiseKind::Step, At(11.5, 2)), 5.f, 0.1f);
 	const float Error = FVector::Dist(Listener.Heard.Last().Place, At(11.5, 2)) / 100.f;
 	TestTrue(FString::Printf(TEXT("No mesmo cômodo, ela erra o lugar por até %.1f m (errou %.1f)"), Listener.Heard.Last().Uncertainty, Error), Error <= Listener.Heard.Last().Uncertainty + 0.01f && Error > 0.f);

@@ -3,8 +3,11 @@
 #include "Environment/TDGOpening.h"
 
 #include "Character/TDGLocomotionComponent.h"
+#include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/World.h"
+#include "Environment/TDGLockComponent.h"
+#include "NavAreas/NavArea_Null.h"
 #include "Persistence/TDGPersistentComponent.h"
 #include "Sound/TDGPortalComponent.h"
 #include "Sound/TDGSoundSubsystem.h"
@@ -28,11 +31,20 @@ ATDGOpening::ATDGOpening()
 
 	InteractionText = LOCTEXT("OpenDoor", "Abrir porta");
 	CloseText = LOCTEXT("CloseDoor", "Fechar porta");
+	ExamineText = LOCTEXT("ExamineDoor", "Examinar porta");
 
 	Portal = CreateDefaultSubobject<UTDGPortalComponent>(TEXT("Portal"));
 	Portal->SetupAttachment(GetRootComponent());
 	Portal->Setup(true, 6.f, false);
+	Lock = CreateDefaultSubobject<UTDGLockComponent>(TEXT("Lock"));
 	Persistent = CreateDefaultSubobject<UTDGPersistentComponent>(TEXT("Persistent"));
+
+	RouteBlock = CreateDefaultSubobject<UBoxComponent>(TEXT("RouteBlock"));
+	RouteBlock->SetupAttachment(GetRootComponent());
+	RouteBlock->SetCollisionProfileName(TEXT("NoCollision"));
+	RouteBlock->bDynamicObstacle = true;
+	RouteBlock->SetAreaClassOverride(UNavArea_Null::StaticClass());
+	RouteBlock->SetCanEverAffectNavigation(false);
 
 	Hinge = CreateDefaultSubobject<USceneComponent>(TEXT("Hinge"));
 	Hinge->SetupAttachment(GetRootComponent());
@@ -49,6 +61,8 @@ void ATDGOpening::OnConstruction(const FTransform& Transform)
 	const double Side = bHingeOnRight ? 1.0 : -1.0;
 	const double Middle = Sill + Height * 0.5;
 	Portal->SetRelativeLocation(FVector(0.0, 0.0, Middle));
+	RouteBlock->SetRelativeLocation(FVector(0.0, 0.0, Middle));
+	RouteBlock->SetBoxExtent(FVector(LeafThickness, Width, Height) * 0.5);
 	Hinge->SetRelativeLocation(FVector(0.0, Side * Width * 0.5, 0.0));
 	Mesh->SetRelativeLocation(FVector(0.0, -Side * Width * 0.5, Middle));
 	Mesh->SetRelativeScale3D(FVector(LeafThickness, Width - LeafGap * 2.0, Height - LeafGap * 2.0) / 100.0);
@@ -58,6 +72,23 @@ void ATDGOpening::BeginPlay()
 {
 	Super::BeginPlay();
 	Portal->OnOpenRequested.AddUObject(this, &ATDGOpening::HandleOpenRequested);
+	Lock->OnChanged.AddUObject(this, &ATDGOpening::HandleLockChanged);
+	ApplyLock();
+}
+
+void ATDGOpening::HandleLockChanged()
+{
+	ApplyLock();
+	if (Lock->IsFree())
+	{
+		OnStateChanged.Broadcast(TDGState::Unlocked);
+	}
+}
+
+void ATDGOpening::ApplyLock()
+{
+	Portal->SetLocked(!Lock->IsFree());
+	RouteBlock->SetCanEverAffectNavigation(!Lock->IsFree());
 }
 
 bool ATDGOpening::CanInteract() const
@@ -67,7 +98,7 @@ bool ATDGOpening::CanInteract() const
 
 FText ATDGOpening::GetInteractionText() const
 {
-	return Portal->IsOpen() ? CloseText : InteractionText;
+	return Portal->IsOpen() ? CloseText : !Lock->IsFree() && Lock->WasForced() ? ExamineText : InteractionText;
 }
 
 FVector ATDGOpening::GetInteractionLocation() const
@@ -77,6 +108,19 @@ FVector ATDGOpening::GetInteractionLocation() const
 
 FTDGInteractionResult ATDGOpening::HandleInteraction(AActor* Interactor)
 {
+	if (!Lock->IsFree())
+	{
+		if (!Interactor)
+		{
+			return FTDGInteractionResult::Refused(FText::GetEmpty());
+		}
+		const FTDGInteractionResult Tried = Lock->Try(*Interactor);
+		if (!Lock->IsFree() || !Tried.Message.IsEmpty())
+		{
+			return Tried; // Recém-destrancada, ela abre no próximo toque.
+		}
+	}
+
 	const UTDGLocomotionComponent* Locomotion = Interactor ? Interactor->FindComponentByClass<UTDGLocomotionComponent>() : nullptr;
 	const bool bOpen = !Portal->IsOpen();
 	switch (Locomotion ? Locomotion->GetGait() : ETDGGait::Walk)
@@ -94,9 +138,14 @@ FTDGInteractionResult ATDGOpening::HandleInteraction(AActor* Interactor)
 	return FTDGInteractionResult::Done();
 }
 
+TOptional<FTDGInteractionResult> ATDGOpening::HandleItem(AActor* Interactor, FName ItemId)
+{
+	return Interactor ? Lock->UseItem(*Interactor, ItemId) : TOptional<FTDGInteractionResult>();
+}
+
 void ATDGOpening::HandleOpenRequested(AActor* By, float Seconds)
 {
-	if (!Portal->IsOpen())
+	if (!Portal->IsOpen() && Lock->IsFree())
 	{
 		Swing(true, Seconds, ETDGNoiseKind::Door, By);
 	}

@@ -5,8 +5,8 @@ Documento de retomada. Quem continuar o trabalho lê o [AGENTS](../AGENTS.md), e
 ## Estado atual
 
 - **Branch:** `feat/p0-fundacao`, a partir da `main`. Só commits locais: sem push, merge ou tag.
-- **Etapa em andamento:** M7, portas, chaves e trancas.
-- **O que muda para quem joga:** o mapa novo, `L_Prototype_Foundation`, abre na tela de início e já tem os sete itens, os três papéis, a criatura, a chuva, o relógio de ponto e o cadeado. O número no verso da foto abre a gaveta do escritório, onde está a chave do arquivo. Ainda é de caixas cinza, e nenhuma porta tranca: a chave não tem o que abrir. Nos mapas antigos, `Tab` ou `I` abre o inventário, e ser pego continua terminando a partida.
+- **Etapa em andamento:** M8, mapa integrado.
+- **O que muda para quem joga:** o mapa novo, `L_Prototype_Foundation`, abre na tela de início e já tem os sete itens, os três papéis, a criatura, a chuva, o relógio de ponto e o cadeado. O número no verso da foto abre a gaveta do escritório, onde está a chave do arquivo. A porta do arquivo está trancada, e a saída dele para a rua tem um trinco que só se puxa por dentro. Ainda é de caixas cinza e não tem final. Nos mapas antigos, `Tab` ou `I` abre o inventário, e ser pego continua terminando a partida.
 
 ## Etapas
 
@@ -21,7 +21,7 @@ Uma etapa só é marcada quando compila, passa nos testes e foi olhada em imagem
 | M4. Vida, captura e recuperação | sim | sim | sim | sim, em 720p, 1080p e 1440p | não |
 | M5. Save e ponto de registro | sim | sim | sim | sim, em 720p e 1080p | não |
 | M6. Puzzles | sim | sim | sim | sim, em 720p e 1080p | não |
-| M7. Portas, chaves e trancas | não | não | não | não | não |
+| M7. Portas, chaves e trancas | sim | sim | sim | sim, em 1080p | não |
 | M8. Mapa integrado | não | não | não | não | não |
 
 ## Última compilação e últimos testes
@@ -44,6 +44,9 @@ Uma etapa só é marcada quando compila, passa nos testes e foi olhada em imagem
 | Suíte depois do M6, com os dois targets compilados | 141 de 141 | 25/12/2026 |
 | Gravar em um processo e continuar em outro, com o cadeado resolvido e a gaveta aberta | tudo voltou | 25/12/2026 |
 | Robô depois do M6 | as 80 partidas idênticas às de antes | 25/12/2026 |
+| Suíte depois do M7, com os dois targets compilados | 144 de 144 | 26/12/2026 |
+| Gravar em um processo e continuar em outro, com o arquivo destrancado e a saída ainda no trinco | tudo voltou | 26/12/2026 |
+| Robô depois do M7 | as 80 partidas idênticas às de antes | 26/12/2026 |
 
 ## Decisões desta rodada
 
@@ -69,6 +72,10 @@ Vão para o [DECISIONS](DECISIONS.md) no fim, a partir da D-028.
 - A tranca (`UTDGLockComponent`) é separada de estar aberto ou fechado, e é a mesma para gaveta e porta. Ela diz por que não abre. Uma chave só some se a tranca mandar, e um teste reprova um mapa em que uma chave some na primeira de duas fechaduras.
 - Saber o número basta para abrir o cadeado, mesmo sem ter achado a foto, como já acontece com o ramal do telefone: a investigação vira conhecimento de quem joga.
 - O arquivo de aço fica de lado para a câmera. De frente, o corpo de quem abre escondia a gaveta.
+- Uma porta trancada conta como passagem que não se atravessa, igual a uma janela. A criatura já sabia o que fazer nesse caso: vai até perto, escuta e volta. O som passa como em uma porta fechada qualquer.
+- A tranca também corta a rota na navegação, e soltar a tranca devolve a rota. Isso só funciona se a navegação do mapa aceitar mudanças com o jogo rodando (`Runtime Generation` em `Dynamic Modifiers Only`). Um teste reprova um mapa com porta trancada que esqueça isso. Os mapas antigos não mudaram.
+- O primeiro `E` destranca e o segundo abre. O texto da porta só vira "Examinar porta" depois que o jogador tentou abrir: antes disso, ele não tem como saber.
+- A chave errada só é testada pelo inventário. Com `E`, a porta usa a chave certa, se houver, ou diz que está trancada.
 
 ### O que o save guarda
 
@@ -101,4 +108,10 @@ Vão para o [DECISIONS](DECISIONS.md) no fim, a partir da D-028.
 
 ## Próxima ação
 
-M7: pôr a `UTDGLockComponent` em `ATDGOpening`. O primeiro `E` destranca e o segundo abre. Trancada, a porta conta como passagem que não se atravessa, como a janela, e o som passa igual. Depois, trancar a `Porta_Arquivo` com a chave do arquivo e a `Porta_Saida` com um trinco por dentro.
+M8, nesta ordem:
+
+1. Objetivo e final: `ATDGGoal` no mapa, a tela de fim e a volta à tela de início.
+2. Telefone no prédio e na rua, para atrair a criatura.
+3. Arte provisória no lugar das caixas cinza: paredes, pisos, portas, placas e móveis (`Art/Foundation/make_rooms.py`).
+4. Robô jogando os 18 passos da diretriz pelo teclado, uma vez sem ser pego e outra sendo pego e voltando do registro.
+5. As 15 imagens pedidas, a suíte inteira, o robô dos mapas antigos e a medição de desempenho.

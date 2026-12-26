@@ -165,6 +165,7 @@ namespace TDGFoundationTest
 				Body().GetInventory()->SetEquipped(SlotOf(TEXT("Flashlight")), true);
 				Body().GetDocuments()->Add(Card<UTDGDocumentDefinition>(TEXT("Prototype.PhotoCode")));
 				Find<ATDGOpening>(TEXT("Porta_Deposito")).Interact(&Body());
+				Find<ATDGOpening>(TEXT("Porta_Arquivo")).Interact(&Body()); // Com a chave, este toque só destranca.
 				ATDGDrawer& Drawer = Find<ATDGDrawer>(TEXT("Arquivo_Escritorio"));
 				Drawer.FindComponentByClass<UTDGPuzzleComponent>()->Submit(TEXT("3816"), &Body());
 				Drawer.Interact(&Body());
@@ -189,6 +190,8 @@ namespace TDGFoundationTest
 				Test.TestTrue(TEXT("O bilhete já lido, e a pista"), Body().GetDocuments()->IsRead(&Card<UTDGDocumentDefinition>(TEXT("Foundation.Warning"))) && HasPaper(TEXT("Prototype.PhotoCode")));
 				Test.TestEqual(TEXT("A vida"), Body().GetHealth()->GetHealth(), 65.f);
 				Test.TestTrue(TEXT("A porta que ficou aberta"), Find<ATDGOpening>(TEXT("Porta_Deposito")).GetPortal()->IsOpen());
+				Test.TestTrue(TEXT("A que foi destrancada, fechada"), Find<ATDGOpening>(TEXT("Porta_Arquivo")).GetLock()->IsFree() && !Find<ATDGOpening>(TEXT("Porta_Arquivo")).GetPortal()->IsOpen());
+				Test.TestFalse(TEXT("e a que ninguém tocou, com o trinco"), Find<ATDGOpening>(TEXT("Porta_Saida")).GetLock()->IsFree());
 				const ATDGDrawer& Drawer = Find<ATDGDrawer>(TEXT("Arquivo_Escritorio"));
 				Test.TestTrue(TEXT("O cadeado resolvido, com a gaveta aberta"), Drawer.FindComponentByClass<UTDGPuzzleComponent>()->IsSolved() && Drawer.GetLock()->IsFree() && Drawer.IsOpen());
 				Test.TestTrue(TEXT("Nada do que foi pego reaparece"), Find<ATDGWorldItem>(TEXT("Chave_Arquivo")).IsTaken() && Find<ATDGWorldItem>(TEXT("Lanterna")).IsTaken());
@@ -238,6 +241,16 @@ namespace TDGFoundationTest
 			Shot(TEXT("puzzle-solved"), 0.3f);
 			Tap(EKeys::E);
 			Shot(TEXT("drawer"), 1.2f);
+
+			// A porta do arquivo, trancada e aberta.
+			Then([this](FAutomationTestBase&) { StandBefore(Find(TEXT("Porta_Arquivo"))); }, 0.3f);
+			Tap(EKeys::E);
+			Shot(TEXT("door-locked"), 0.5f);
+			Then([this](FAutomationTestBase&) { Find<ATDGWorldItem>(TEXT("Chave_Arquivo")).Interact(&Body()); StandBefore(Find(TEXT("Porta_Arquivo"))); }, 0.3f);
+			Tap(EKeys::E);
+			Shot(TEXT("door-unlocked"), 0.8f);
+			Tap(EKeys::E);
+			Shot(TEXT("door-open"), 1.2f);
 			Tap(EKeys::P);
 			Shot(TEXT("pause"), 0.5f);
 			Keys({ EKeys::S, EKeys::Enter });
