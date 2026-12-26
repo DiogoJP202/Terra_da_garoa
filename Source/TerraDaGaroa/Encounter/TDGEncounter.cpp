@@ -9,9 +9,13 @@
 #include "EngineUtils.h"
 #include "Health/TDGHealthComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "Persistence/TDGSaveSubsystem.h"
+#include "Persistence/TDGWorldStateSubsystem.h"
 #include "Sound/TDGSoundSubsystem.h"
 #include "TerraDaGaroa.h"
 #include "TimerManager.h"
+
+#define LOCTEXT_NAMESPACE "TDGEncounter"
 
 ATDGEncounter::ATDGEncounter()
 {
@@ -39,7 +43,37 @@ void ATDGEncounter::BeginPlay()
 		return;
 	}
 	Mind->OnCaught.AddUObject(this, &ATDGEncounter::HandleCaught);
-	PlaceCreature();
+	Mind->OnStateChanged.AddUObject(this, &ATDGEncounter::HandleStateChanged);
+
+	// Quem volta de um registro ainda não está no lugar dele, e a distância até ela depende disso.
+	UTDGWorldStateSubsystem* State = GetWorld()->GetSubsystem<UTDGWorldStateSubsystem>();
+	if (State->IsReady())
+	{
+		PlaceCreature();
+	}
+	else
+	{
+		State->OnReady.AddUObject(this, &ATDGEncounter::PlaceCreature);
+	}
+}
+
+void ATDGEncounter::HandleStateChanged(ETDGEnemyState, ETDGEnemyState)
+{
+	UpdateSaving();
+}
+
+void ATDGEncounter::UpdateSaving()
+{
+	const ETDGEnemyState State = Mind.IsValid() ? Mind->GetState() : ETDGEnemyState::Patrol;
+	UTDGWorldStateSubsystem* World = GetWorld()->GetSubsystem<UTDGWorldStateSubsystem>();
+	if (Victim.IsValid() || State == ETDGEnemyState::Hunt || State == ETDGEnemyState::Attack)
+	{
+		World->BlockSaving(*this, LOCTEXT("Hunted", "Agora não. Ela está atrás de você."));
+	}
+	else
+	{
+		World->AllowSaving(*this);
+	}
 }
 
 void ATDGEncounter::PlaceCreature()
@@ -78,6 +112,7 @@ void ATDGEncounter::HandleCaught(APawn& Someone)
 		return;
 	}
 	Victim = Health;
+	UpdateSaving();
 
 	// Primeiro presa, depois ferida: quem escuta a vida já a encontra sem poder agir.
 	Health->SetHeld(true);
@@ -107,10 +142,15 @@ void ATDGEncounter::LetGo()
 		Victim->SetHeld(false);
 	}
 	Victim.Reset();
+	UpdateSaving();
 }
 
 void ATDGEncounter::Return()
 {
-	// Reabrir o mapa refaz a criatura, os relógios e os ouvintes. Nada precisa saber voltar atrás.
-	UGameplayStatics::OpenLevel(this, FName(UWorld::RemovePIEPrefix(GetWorld()->GetOutermost()->GetName())));
+	if (UTDGSaveSubsystem* Saves = UTDGSaveSubsystem::Find(*GetWorld()))
+	{
+		Saves->ReturnToRecord();
+	}
 }
+
+#undef LOCTEXT_NAMESPACE

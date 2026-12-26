@@ -26,7 +26,9 @@ namespace TDGDependencyTest
 		{ TEXT("Inventory"), { TEXT("Data"), TEXT("Inspection"), TEXT("Interaction"), TEXT("Health") } },
 		// Quem se fere não sabe por quê, e quem fere não sabe de vida. Só o encontro conhece os dois.
 		{ TEXT("Health"), {} },
-		{ TEXT("Encounter"), { TEXT("Enemy"), TEXT("Health"), TEXT("Sound") } }
+		{ TEXT("Encounter"), { TEXT("Enemy"), TEXT("Health"), TEXT("Persistence"), TEXT("Sound") } },
+		// O save lê o que o jogador tem e pede o resto a cada objeto. Não conhece portas, puzzles nem telas.
+		{ TEXT("Persistence"), { TEXT("Data"), TEXT("Documents"), TEXT("Health"), TEXT("Inventory") } }
 	};
 
 	/** O que a pasta pode incluir ainda oferece nomes que ela não pode usar: o lugar exato de um ruído é um deles. */

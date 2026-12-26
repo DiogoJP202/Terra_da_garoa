@@ -37,6 +37,9 @@ inline ATDGOpening* TDGFindOpening(const UWorld& World, const FString& Label)
 struct FTDGCreatureStage
 {
 	UWorld* World = nullptr;
+
+	/** O mesmo mundo. O próximo pode nascer no mesmo endereço, e só esta referência sabe que é outro. */
+	TWeakObjectPtr<UWorld> Opened;
 	UTDGSoundSubsystem* Sound = nullptr;
 	ATDGPlayerController* Player = nullptr;
 	ATDGEnemy* Creature = nullptr;
@@ -46,6 +49,8 @@ struct FTDGCreatureStage
 	bool Find()
 	{
 		World = AutomationCommon::GetAnyGameWorld();
+		Opened = World;
+		Creature = nullptr;
 		if (!World)
 		{
 			return false;
@@ -117,6 +122,9 @@ struct FTDGCreatureScene
 	virtual void Start(FAutomationTestBase& Test) {}
 	virtual bool Tick(FAutomationTestBase& Test) = 0;
 
+	/** O mapa foi trocado ou reaberto, e Stage já é o novo. Falso, como em uma partida, é um erro. */
+	virtual bool ArriveInNewWorld() { return false; }
+
 	FTDGCreatureStage Stage;
 	float Elapsed = 0.f;
 };
@@ -134,10 +142,13 @@ inline bool FTDGPlaySceneCommand::Update()
 		}
 		Scene->Start(*Test);
 	}
-	if (AutomationCommon::GetAnyGameWorld() != Scene->Stage.World)
+	if (Scene->Stage.Opened != AutomationCommon::GetAnyGameWorld())
 	{
-		Test->AddError(TEXT("A partida recomeçou no meio da cena."));
-		return true;
+		if (!Scene->Stage.Find() || !Scene->ArriveInNewWorld())
+		{
+			Test->AddError(TEXT("A partida recomeçou no meio da cena."));
+			return true;
+		}
 	}
 	Scene->Elapsed += Scene->Stage.World->GetDeltaSeconds();
 	return Scene->Tick(*Test);

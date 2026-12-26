@@ -5,8 +5,8 @@ Documento de retomada. Quem continuar o trabalho lê o [AGENTS](../AGENTS.md), e
 ## Estado atual
 
 - **Branch:** `feat/p0-fundacao`, a partir da `main`. Só commits locais: sem push, merge ou tag.
-- **Etapa em andamento:** M5, save e ponto de registro.
-- **O que muda para quem joga:** `Tab` ou `I` abre o inventário em todos os mapas, com os documentos já lidos. O inventário mostra a condição do personagem. Os sete itens provisórios existem, mas ainda não estão em nenhum mapa. Nos mapas antigos, ser pego continua terminando a partida.
+- **Etapa em andamento:** M6, puzzle da gaveta.
+- **O que muda para quem joga:** o mapa novo, `L_Prototype_Foundation`, abre na tela de início e já tem os sete itens, os três papéis, a criatura, a chuva e o relógio de ponto. Ainda é de caixas cinza, sem puzzle e sem tranca: a chave do arquivo está à vista, em cima do arquivo do escritório. Nos mapas antigos, `Tab` ou `I` abre o inventário, e ser pego continua terminando a partida.
 
 ## Etapas
 
@@ -19,7 +19,7 @@ Uma etapa só é marcada quando compila, passa nos testes e foi olhada em imagem
 | M2. Inspeção 3D | sim | sim | sim | sim, em 720p, 1080p e 1440p | não |
 | M3. Interação | sim | sim | sim | não se aplica | não |
 | M4. Vida, captura e recuperação | sim | sim | sim | sim, em 720p, 1080p e 1440p | não |
-| M5. Save e ponto de registro | não | não | não | não | não |
+| M5. Save e ponto de registro | sim | sim | sim | sim, em 720p e 1080p | não |
 | M6. Puzzles | não | não | não | não | não |
 | M7. Portas, chaves e trancas | não | não | não | não | não |
 | M8. Mapa integrado | não | não | não | não | não |
@@ -38,6 +38,9 @@ Uma etapa só é marcada quando compila, passa nos testes e foi olhada em imagem
 | Robô depois do M3 | as 80 partidas idênticas às de antes | 25/12/2026 |
 | Suíte depois do M4, com os dois targets compilados | 131 de 131 | 25/12/2026 |
 | Robô depois do M4 | as 80 partidas idênticas às de antes | 25/12/2026 |
+| Gravar em um processo, fechar e continuar em outro | item, foto combinada, pista, papel lido, vida, lanterna acesa e porta aberta voltaram | 25/12/2026 |
+| Suíte depois do M5, com os dois targets compilados | 136 de 136 | 25/12/2026 |
+| Robô depois do M5 | as 80 partidas idênticas às de antes | 25/12/2026 |
 
 ## Decisões desta rodada
 
@@ -53,11 +56,29 @@ Vão para o [DECISIONS](DECISIONS.md) no fim, a partir da D-028.
 - A criatura só ganhou a ordem de soltar. Quanto custa ser pego e o que vem depois ficam em `ATDGEncounter`, o único que conhece ela e a vida, com os números em um Data Asset (`DA_Capture`: 40 de dano, 1,2 s presa, 3 s de folga). Mapas sem ele, como os dois protótipos, continuam com a regra antiga.
 - Quem foi solto ganha a folga porque ela fica parada, atravessável e sem memória. Percepção e velocidade não mudaram.
 - O curativo confere antes de ser gasto: sem ferimento, recusa e continua no inventário.
+- O save alterna dois arquivos (`Saved/SaveGames/TerraDaGaroa_A.sav` e `_B.sav`), cada um com número de ordem e soma de conferência. Vale o mais novo que estiver inteiro. Uma gravação que falha nunca toca no anterior.
+- Carregar sempre reabre o mapa e só depois aplica o estado. Assim criatura, relógios e ouvintes nascem de novo, sem sobras.
+- Cada objeto do mapa tem um ID gravado nele (`UTDGPersistentComponent`), criado ao pôr o objeto pelo editor e refeito ao copiá-lo. Um teste reprova ID repetido, ou vazio em um mapa com ponto de registro.
+- Não dá para registrar durante a caçada, preso pela criatura, caindo, saindo do mapa ou sem espaço livre no ponto de volta.
+
+### O que o save guarda
+
+| Fica | Volta ao começo a cada chegada |
+|---|---|
+| Vida, inventário, item na mão, documentos e quais foram lidos | Posição, memória e estado da criatura |
+| Objetos pegos, portas abertas | Ruídos, chuva, TV, rádio e telefonemas |
+| Progresso por nome e o estado dos outros mapas visitados | Mola das portas, luzes, relógios e avisos na tela |
+
+- **Voltar ao último registro:** é o que acontece ao cair sem vida, ou pela pausa. Perde o que veio depois do registro.
+- **Começar de novo:** volta ao primeiro mapa da partida, sem nada. O registro em disco só é trocado quando o jogador bate o ponto outra vez.
+- **Ir a outro mapa** (`UTDGSaveSubsystem::Travel`): leva tudo e guarda o estado do mapa que ficou para trás. Ainda não há um segundo mapa para usar isso.
 
 ## Como as telas e os itens são refeitos
 
 - **Telas** (`Content/TDG/UI/WBP_*`): abra no editor e mude o que quiser. As classes-base, em `Source/TerraDaGaroa/UI/`, dizem quais nomes cada tela precisa ter (`BindWidget`). As primeiras versões foram geradas por um código de editor descartável, fora do repositório.
 - **Texturas da interface:** `Art/UI/make_ui.py`. **Sons:** `Art/UI/make_ui_sounds.py`.
+- **Som do relógio de ponto:** `Art/Foundation/make_sounds.py`.
+- **Mapa:** `L_Prototype_Foundation` foi montado por script e agora é editado no editor, como qualquer mapa. Um objeto novo ganha o próprio ID ao ser colocado.
 - **Itens provisórios:** `Art/Foundation/make_items.py` desenha a textura e os modelos. O número no verso da foto é a constante `CODE`, e a gaveta do M6 usa o mesmo.
 
 ## Problemas conhecidos
@@ -70,4 +91,4 @@ Vão para o [DECISIONS](DECISIONS.md) no fim, a partir da D-028.
 
 ## Próxima ação
 
-M5: arquivo de save em dois espaços alternados, IDs estáveis nos objetos do mapa (`Persistence/`), ponto de registro (`Environment/TDGCheckpoint`) e as telas de início e de pausa. Ao morrer, `ATDGEncounter::Return` ainda só reabre o mapa: passa a voltar ao último registro.
+M6: `Puzzles/UTDGPuzzleComponent` (condições, sequência, resultado que só acontece uma vez), a gaveta com cadeado de números no escritório, no lugar do arquivo `Esc_Arquivo`, e a tela do cadeado. A chave do arquivo passa para dentro da gaveta.

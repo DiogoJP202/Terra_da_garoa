@@ -70,6 +70,10 @@ void ATDGPlayerController::SetupInputComponent()
 	{
 		Input->BindAction(InventoryAction, ETriggerEvent::Started, this, &ATDGPlayerController::HandleInventory);
 	}
+	if (PauseAction)
+	{
+		Input->BindAction(PauseAction, ETriggerEvent::Started, this, &ATDGPlayerController::HandlePause);
+	}
 	Input->BindAction(AimAction, ETriggerEvent::Started, this, &ATDGPlayerController::HandleAim);
 	Input->BindAction(AimAction, ETriggerEvent::Completed, this, &ATDGPlayerController::HandleAim);
 	Input->BindAction(AimCursorAction, ETriggerEvent::Triggered, this, &ATDGPlayerController::HandleAimCursor);
@@ -238,6 +242,11 @@ void ATDGPlayerController::HandleInteract()
 void ATDGPlayerController::HandleInventory()
 {
 	Interface->OpenItems();
+}
+
+void ATDGPlayerController::HandlePause()
+{
+	Interface->OpenPause();
 }
 
 void ATDGPlayerController::HandleAim(const FInputActionValue& Value)

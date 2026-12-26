@@ -3,9 +3,11 @@
 #pragma once
 
 #include "Interaction/TDGInteractableActor.h"
+#include "Persistence/TDGPersistent.h"
 #include "Sound/TDGNoise.h"
 #include "TDGOpening.generated.h"
 
+class UTDGPersistentComponent;
 class UTDGPortalComponent;
 
 /**
@@ -17,7 +19,7 @@ class UTDGPortalComponent;
  * criatura a abre pelo UTDGPortalComponent, sem conhecer esta classe.
  */
 UCLASS()
-class ATDGOpening : public ATDGInteractableActor
+class ATDGOpening : public ATDGInteractableActor, public ITDGPersistent
 {
 	GENERATED_BODY()
 
@@ -39,6 +41,9 @@ public:
 	virtual void OnConstruction(const FTransform& Transform) override;
 	virtual void Tick(float DeltaSeconds) override;
 
+	virtual void SaveState(FTDGObjectState& State) const override;
+	virtual void LoadState(const FTDGObjectState& State) override;
+
 protected:
 	virtual FTDGInteractionResult HandleInteraction(AActor* Interactor) override;
 	virtual void BeginPlay() override;
@@ -49,6 +54,8 @@ private:
 	/** Gira a folha neste tempo. O ruído sai quando o trinco mexe: no começo ao abrir, no fim ao fechar. */
 	void Swing(bool bOpen, float Seconds, ETDGNoiseKind Kind, AActor* By);
 
+	void TurnLeaf();
+	void StartSpring();
 	void CloseBySpring();
 
 	void MakeNoise();
@@ -57,6 +64,9 @@ private:
 
 	UPROPERTY(VisibleAnywhere, Category = "TDG")
 	TObjectPtr<UTDGPortalComponent> Portal;
+
+	UPROPERTY(VisibleAnywhere, Category = "TDG")
+	TObjectPtr<UTDGPersistentComponent> Persistent;
 
 	/** Eixo da dobradiça. A malha é filha dele e precisa ter 1 m de lado. */
 	UPROPERTY(VisibleAnywhere, Category = "TDG")

@@ -10,6 +10,7 @@ class ATDGEnemyController;
 class UTDGCapturePolicy;
 class UTDGHealthComponent;
 class UTDGNoiseConfig;
+enum class ETDGEnemyState : uint8;
 
 /**
  * O encontro com a criatura neste mapa: onde ela começa e o que acontece com quem ela pega.
@@ -38,9 +39,13 @@ protected:
 
 private:
 	void PlaceCreature();
+	void HandleStateChanged(ETDGEnemyState Previous, ETDGEnemyState Now);
 	void HandleCaught(APawn& Someone);
 	void LetGo();
 	void Return();
+
+	/** Com ela atrás do jogador, ninguém registra o progresso: ele voltaria sempre para o mesmo aperto. */
+	void UpdateSaving();
 
 	const UTDGCapturePolicy& GetPolicy() const;
 

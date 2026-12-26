@@ -42,6 +42,7 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 
 protected:
+	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 private:
@@ -58,6 +59,10 @@ private:
 	/** O clarão. Não faz sombra e por isso atravessa as paredes: o aviso precisa ser visto em qualquer cômodo. */
 	UPROPERTY(VisibleAnywhere, Category = "TDG")
 	TObjectPtr<UDirectionalLightComponent> Flash;
+
+	/** O mapa já abre com chuva. Desligado, alguém precisa chamar SetRaining. */
+	UPROPERTY(EditAnywhere, Category = "TDG")
+	bool bStartsRaining = false;
 
 	/** O que só aparece com chuva. Os riscos de garoa na frente das câmeras, por exemplo. */
 	UPROPERTY(EditInstanceOnly, Category = "TDG")

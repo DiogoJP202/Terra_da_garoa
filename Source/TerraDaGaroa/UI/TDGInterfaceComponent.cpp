@@ -16,12 +16,16 @@
 #include "Interaction/TDGInteractable.h"
 #include "Interaction/TDGInteractionComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "Persistence/TDGSaveSubsystem.h"
+#include "Persistence/TDGWorldStateSubsystem.h"
 #include "Player/TDGPlayerController.h"
 #include "Sound/SoundBase.h"
 #include "UI/TDGDocumentsScreen.h"
 #include "UI/TDGHudWidget.h"
 #include "UI/TDGInspectionScreen.h"
 #include "UI/TDGInventoryScreen.h"
+#include "UI/TDGPauseScreen.h"
+#include "UI/TDGStartScreen.h"
 
 #define LOCTEXT_NAMESPACE "TDGInterface"
 
@@ -47,6 +51,19 @@ void UTDGInterfaceComponent::BeginPlay()
 		Hud->ShowMessage(FText::GetEmpty());
 	}
 	UpdatePrompt();
+	if (StartClass)
+	{
+		GetWorld()->GetSubsystem<UTDGWorldStateSubsystem>()->OnReady.AddUObject(this, &UTDGInterfaceComponent::HandleWorldReady);
+	}
+}
+
+void UTDGInterfaceComponent::HandleWorldReady()
+{
+	const UTDGSaveSubsystem* Saves = UTDGSaveSubsystem::Find(*GetWorld());
+	if (Saves && !Saves->HasStarted())
+	{
+		Show(Prepare(StartClass));
+	}
 }
 
 void UTDGInterfaceComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -126,6 +143,11 @@ bool UTDGInterfaceComponent::OpenInspection(const UTDGObjectDefinition& Object)
 		Inspection->SetObject(Object, Screen && Screen->IsA<UTDGInventoryScreen>());
 	}
 	return Show(Inspection);
+}
+
+bool UTDGInterfaceComponent::OpenPause()
+{
+	return Show(Prepare(PauseClass));
 }
 
 void UTDGInterfaceComponent::ShowObject(UImage& Where, const UTDGObjectDefinition& Object, const FTDGInspectionView& View)

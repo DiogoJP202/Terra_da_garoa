@@ -15,6 +15,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "Persistence/TDGSaveSubsystem.h"
 #include "ProfilingDebugging/CsvProfiler.h"
 #include "RHI.h"
 #include "Sound/TDGSoundSubsystem.h"
@@ -93,6 +94,10 @@ void ATDGBenchmarkRunner::Start(const FString& InName)
 	RunConsoleCommand(TEXT("r.VSync 0"));
 	RunConsoleCommand(TEXT("DisableAllScreenMessages"));
 
+	if (UTDGSaveSubsystem* Saves = UTDGSaveSubsystem::Find(*GetWorld()))
+	{
+		Saves->StartHere(); // Sem isto, a tela de início pararia o jogo à espera de alguém.
+	}
 	if (APlayerController* Player = GetWorld()->GetFirstPlayerController())
 	{
 		// A interface não faz parte do que está sendo medido.

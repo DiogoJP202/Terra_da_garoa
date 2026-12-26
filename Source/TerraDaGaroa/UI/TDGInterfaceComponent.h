@@ -16,7 +16,9 @@ class UTDGHudWidget;
 class UTDGInspectionScreen;
 class UTDGInventoryScreen;
 class UTDGObjectDefinition;
+class UTDGPauseScreen;
 class UTDGScreen;
+class UTDGStartScreen;
 enum class ETDGCondition : uint8;
 struct FTDGInspectionView;
 struct FTDGInteractionResult;
@@ -45,6 +47,8 @@ public:
 
 	/** Um objeto de perto. Aberto a partir do inventário, "Voltar" leva de volta a ele. */
 	bool OpenInspection(const UTDGObjectDefinition& Object);
+
+	bool OpenPause();
 
 	/** Volta ao jogo. */
 	void Close();
@@ -89,6 +93,9 @@ private:
 	void TakeControls();
 	void GiveControlsBack();
 
+	/** Tudo nasceu e está no lugar. Quem acabou de abrir o jogo escolhe entre continuar e começar. */
+	void HandleWorldReady();
+
 	void HandleInteracted(AActor& Target, const FTDGInteractionResult& Result);
 
 	/** Quem está preso ou caído não abre o inventário. */
@@ -121,6 +128,13 @@ private:
 
 	UPROPERTY(EditDefaultsOnly, Category = "TDG")
 	TSubclassOf<ATDGInspectionStage> StageClass;
+
+	/** Vazia, a partida começa assim que o mapa abre. */
+	UPROPERTY(EditDefaultsOnly, Category = "TDG")
+	TSubclassOf<UTDGStartScreen> StartClass;
+
+	UPROPERTY(EditDefaultsOnly, Category = "TDG")
+	TSubclassOf<UTDGPauseScreen> PauseClass;
 
 	UPROPERTY(EditDefaultsOnly, Category = "TDG|Sound")
 	TObjectPtr<USoundBase> OpenSound;

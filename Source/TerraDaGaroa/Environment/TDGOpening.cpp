@@ -5,6 +5,7 @@
 #include "Character/TDGLocomotionComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/World.h"
+#include "Persistence/TDGPersistentComponent.h"
 #include "Sound/TDGPortalComponent.h"
 #include "Sound/TDGSoundSubsystem.h"
 #include "TimerManager.h"
@@ -31,6 +32,7 @@ ATDGOpening::ATDGOpening()
 	Portal = CreateDefaultSubobject<UTDGPortalComponent>(TEXT("Portal"));
 	Portal->SetupAttachment(GetRootComponent());
 	Portal->Setup(true, 6.f, false);
+	Persistent = CreateDefaultSubobject<UTDGPersistentComponent>(TEXT("Persistent"));
 
 	Hinge = CreateDefaultSubobject<USceneComponent>(TEXT("Hinge"));
 	Hinge->SetupAttachment(GetRootComponent());
@@ -120,6 +122,40 @@ void ATDGOpening::Swing(bool bOpen, float Seconds, ETDGNoiseKind Kind, AActor* B
 	}
 }
 
+void ATDGOpening::SaveState(FTDGObjectState& State) const
+{
+	State.Set(TDGState::Open, TargetAngle != 0.f ? 1 : 0); // No meio do caminho, vale para onde a folha vai.
+}
+
+void ATDGOpening::LoadState(const FTDGObjectState& State)
+{
+	const bool bOpen = State.Get(TDGState::Open) != 0;
+	SetActorTickEnabled(false);
+	GetWorldTimerManager().ClearTimer(SpringTimer);
+	TargetAngle = bOpen ? OpenAngle : 0.f;
+	Angle = TargetAngle;
+	TurnLeaf();
+	Mesh->SetCollisionResponseToChannel(ECC_Pawn, bOpen ? ECR_Ignore : ECR_Block);
+	Portal->SetOpen(bOpen);
+	if (bOpen)
+	{
+		StartSpring();
+	}
+}
+
+void ATDGOpening::TurnLeaf()
+{
+	Hinge->SetRelativeRotation(FRotator(0.0, bHingeOnRight ? -Angle : Angle, 0.0));
+}
+
+void ATDGOpening::StartSpring()
+{
+	if (SpringSeconds > 0.f)
+	{
+		GetWorldTimerManager().SetTimer(SpringTimer, this, &ATDGOpening::CloseBySpring, SpringSeconds, true);
+	}
+}
+
 void ATDGOpening::CloseBySpring()
 {
 	// Com alguém no vão ela espera, e o relógio tenta de novo.
@@ -134,7 +170,7 @@ void ATDGOpening::Tick(float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 
 	Angle = FMath::FInterpConstantTo(Angle, TargetAngle, DeltaSeconds, DegreesPerSecond);
-	Hinge->SetRelativeRotation(FRotator(0.0, bHingeOnRight ? -Angle : Angle, 0.0));
+	TurnLeaf();
 	if (Angle != TargetAngle)
 	{
 		return;
@@ -152,9 +188,9 @@ void ATDGOpening::Tick(float DeltaSeconds)
 		MakeNoise();
 		OnStateChanged.Broadcast(TDGState::Closed);
 	}
-	else if (SpringSeconds > 0.f)
+	else
 	{
-		GetWorldTimerManager().SetTimer(SpringTimer, this, &ATDGOpening::CloseBySpring, SpringSeconds, true);
+		StartSpring();
 	}
 	SetActorTickEnabled(false);
 }

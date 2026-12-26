@@ -21,6 +21,16 @@ ATDGWeatherActor::ATDGWeatherActor()
 	SetRootComponent(Flash);
 }
 
+void ATDGWeatherActor::BeginPlay()
+{
+	Super::BeginPlay();
+	if (bStartsRaining)
+	{
+		// No quadro seguinte, quando o mapa já disse quais são os áudios dele.
+		GetWorldTimerManager().SetTimerForNextTick(FTimerDelegate::CreateWeakLambda(this, [this]() { SetRaining(true); }));
+	}
+}
+
 void ATDGWeatherActor::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	if (EndPlayReason == EEndPlayReason::Destroyed)

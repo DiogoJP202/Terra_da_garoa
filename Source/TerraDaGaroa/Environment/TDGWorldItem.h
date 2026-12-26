@@ -3,16 +3,18 @@
 #pragma once
 
 #include "Interaction/TDGInteractableActor.h"
+#include "Persistence/TDGPersistent.h"
 #include "TDGWorldItem.generated.h"
 
 class UTDGItemDefinition;
+class UTDGPersistentComponent;
 
 /**
  * Um item no mundo, à espera de alguém. Só some depois de entrar no inventário: se não couber,
  * continua onde está, e por isso um item essencial nunca se perde.
  */
 UCLASS()
-class ATDGWorldItem : public ATDGInteractableActor
+class ATDGWorldItem : public ATDGInteractableActor, public ITDGPersistent
 {
 	GENERATED_BODY()
 
@@ -22,6 +24,9 @@ public:
 	virtual bool CanInteract() const override { return Item && !bTaken; }
 	virtual FText GetInteractionText() const override;
 	virtual void OnConstruction(const FTransform& Transform) override;
+
+	virtual void SaveState(FTDGObjectState& State) const override;
+	virtual void LoadState(const FTDGObjectState& State) override;
 
 	bool IsTaken() const { return bTaken; }
 
@@ -39,6 +44,9 @@ private:
 
 	UPROPERTY(EditAnywhere, Category = "TDG", meta = (ClampMin = "1"))
 	int32 Quantity = 1;
+
+	UPROPERTY(VisibleAnywhere, Category = "TDG")
+	TObjectPtr<UTDGPersistentComponent> Persistent;
 
 	bool bTaken = false;
 };

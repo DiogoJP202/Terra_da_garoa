@@ -12,7 +12,7 @@ ETDGMenuCommand TDGMenuRules::Translate(const FKey& Key)
 		{ EKeys::Enter, ETDGMenuCommand::Confirm }, { EKeys::E, ETDGMenuCommand::Confirm }, { EKeys::SpaceBar, ETDGMenuCommand::Confirm }, { EKeys::Gamepad_FaceButton_Bottom, ETDGMenuCommand::Confirm },
 		{ EKeys::Escape, ETDGMenuCommand::Back }, { EKeys::BackSpace, ETDGMenuCommand::Back }, { EKeys::Gamepad_FaceButton_Right, ETDGMenuCommand::Back },
 		{ EKeys::Q, ETDGMenuCommand::NextTab }, { EKeys::Gamepad_RightShoulder, ETDGMenuCommand::NextTab }, { EKeys::Gamepad_LeftShoulder, ETDGMenuCommand::NextTab },
-		{ EKeys::Tab, ETDGMenuCommand::Close }, { EKeys::I, ETDGMenuCommand::Close }, { EKeys::Gamepad_Special_Left, ETDGMenuCommand::Close }
+		{ EKeys::Tab, ETDGMenuCommand::Close }, { EKeys::I, ETDGMenuCommand::Close }, { EKeys::P, ETDGMenuCommand::Close }, { EKeys::Gamepad_Special_Left, ETDGMenuCommand::Close }, { EKeys::Gamepad_Special_Right, ETDGMenuCommand::Close }
 	};
 	return Commands.FindRef(Key, ETDGMenuCommand::None);
 }

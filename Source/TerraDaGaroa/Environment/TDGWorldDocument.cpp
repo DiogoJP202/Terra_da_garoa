@@ -6,6 +6,7 @@
 #include "Documents/TDGDocumentDefinition.h"
 #include "Documents/TDGDocumentsComponent.h"
 #include "Interaction/TDGInteractionChannel.h"
+#include "Persistence/TDGPersistentComponent.h"
 
 #define LOCTEXT_NAMESPACE "TDGEnvironment"
 
@@ -14,6 +15,21 @@ ATDGWorldDocument::ATDGWorldDocument()
 	InteractionPriority = 0.2f;
 	InteractionLift = 25.f;
 	Mesh->SetCollisionResponseToChannel(TDGInteractionChannel, ECR_Ignore);
+	Persistent = CreateDefaultSubobject<UTDGPersistentComponent>(TEXT("Persistent"));
+}
+
+void ATDGWorldDocument::SaveState(FTDGObjectState& State) const
+{
+	State.Set(TDGState::Taken, bTaken ? 1 : 0);
+}
+
+void ATDGWorldDocument::LoadState(const FTDGObjectState& State)
+{
+	bTaken = State.Get(TDGState::Taken) != 0;
+	if (bTaken)
+	{
+		RemoveFromWorld();
+	}
 }
 
 FText ATDGWorldDocument::GetInteractionText() const

@@ -26,7 +26,41 @@ struct FTDGScreenSteps : FTDGCreatureScene
 	/** Roda isto uma vez, este tempo depois do passo anterior. */
 	void Then(FRun Run, float After = 0.05f)
 	{
-		Steps.Add({ MoveTemp(Run), After });
+		Steps.Add({ [Run = MoveTemp(Run)](FAutomationTestBase& Test) { Run(Test); return true; }, After });
+	}
+
+	/** Roda isto a cada quadro até ser verdade. Se demorar mais que o limite, a cena para com um erro. */
+	void Until(const TCHAR* What, TFunction<bool()> Condition, float Limit = 5.f)
+	{
+		Steps.Add({ [this, What, Condition = MoveTemp(Condition), Limit](FAutomationTestBase& Test)
+		{
+			if (Condition())
+			{
+				return true;
+			}
+			if (Clock - RanAt > Limit)
+			{
+				Test.AddError(FString::Printf(TEXT("Esperou %.0f s à toa: %s."), Limit, What));
+				Steps.SetNum(Next + 1);
+				return true;
+			}
+			return false;
+		}, 0.f });
+	}
+
+	/** Quem espera um mapa novo diz antes. Um que abre sem ninguém esperar é um erro. */
+	void ExpectNewWorld() { ++ExpectedWorlds; }
+
+	virtual bool ArriveInNewWorld() override
+	{
+		Hands = FTDGKeyboardPlayer(); // O jogador novo não sabe de nenhuma tecla apertada.
+		return --ExpectedWorlds >= 0;
+	}
+
+	/** Espera o mapa que uma escolha mandou abrir. */
+	void UntilNewWorld()
+	{
+		Until(TEXT("o mapa novo abrir"), [this]() { return ExpectedWorlds == 0; });
 	}
 
 	/** Uma tecla por vez. Uma tela nova só recebe o teclado no quadro seguinte, como para uma pessoa. */
@@ -65,10 +99,10 @@ struct FTDGScreenSteps : FTDGCreatureScene
 				Interface().GetScreen()->TakeWidget()->Tick(FGeometry(), FPlatformTime::Seconds(), DeltaSeconds);
 			}
 		}
-		if (Steps.IsValidIndex(Next) && Clock - RanAt >= Steps[Next].After)
+		if (Steps.IsValidIndex(Next) && Clock - RanAt >= Steps[Next].After && Steps[Next].Run(Test))
 		{
 			RanAt = Clock;
-			Steps[Next++].Run(Test);
+			++Next;
 		}
 		return Next == Steps.Num();
 	}
@@ -123,12 +157,14 @@ struct FTDGScreenSteps : FTDGCreatureScene
 private:
 	struct FStep
 	{
-		FRun Run;
+		/** Verdadeiro quando o passo terminou. */
+		TFunction<bool(FAutomationTestBase&)> Run;
 		float After;
 	};
 
 	TArray<FStep> Steps;
 	int32 Next = 0;
+	int32 ExpectedWorlds = 0;
 	double SeenAt = 0.0;
 	float Clock = 0.f;
 	float RanAt = 0.f;

@@ -60,6 +60,7 @@ private:
 	void HandleSoftStep(const FInputActionValue& Value);
 	void HandleInteract();
 	void HandleInventory();
+	void HandlePause();
 	void HandleAim(const FInputActionValue& Value);
 	void HandleAimCursor(const FInputActionValue& Value);
 	void HandleAttack(const FInputActionValue& Value);
@@ -97,6 +98,10 @@ private:
 	/** Opcional. Onde fica vazia, o inventário não abre. */
 	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input")
 	TObjectPtr<UInputAction> InventoryAction;
+
+	/** Opcional. Onde fica vazia, não há menu de pausa. */
+	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input")
+	TObjectPtr<UInputAction> PauseAction;
 
 	UPROPERTY(EditDefaultsOnly, Category = "TDG|Input")
 	TObjectPtr<UInputAction> AimAction;

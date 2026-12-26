@@ -17,9 +17,11 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
+#include "Environment/TDGCheckpoint.h"
 #include "Interaction/TDGInteractionChannel.h"
 #include "Materials/Material.h"
 #include "Misc/AutomationTest.h"
+#include "Persistence/TDGPersistentComponent.h"
 #include "Rendering/SkeletalMeshRenderData.h"
 #include "Visual/TDGVisualStyleActor.h"
 
@@ -468,6 +470,8 @@ bool FTDGMapsTest::RunTest(const FString& Parameters)
 		int32 Zones = 0;
 		int32 GlobalVolumes = 0;
 		TArray<const ULocalLightComponent*> ShadowLights;
+		int32 Checkpoints = 0;
+		TArray<const UTDGPersistentComponent*> Remembered;
 		for (const AActor* Actor : World->PersistentLevel->Actors)
 		{
 			if (!Actor)
@@ -475,6 +479,11 @@ bool FTDGMapsTest::RunTest(const FString& Parameters)
 				continue;
 			}
 			Styles += Actor->IsA<ATDGVisualStyleActor>() ? 1 : 0;
+			Checkpoints += Actor->IsA<ATDGCheckpoint>() ? 1 : 0;
+			if (const UTDGPersistentComponent* Persistent = Actor->FindComponentByClass<UTDGPersistentComponent>())
+			{
+				Remembered.Add(Persistent);
+			}
 			const APostProcessVolume* Volume = Cast<APostProcessVolume>(Actor);
 			GlobalVolumes += Volume && Volume->bUnbound ? 1 : 0;
 			if (const ATDGCameraZone* Zone = Cast<ATDGCameraZone>(Actor))
@@ -505,6 +514,19 @@ bool FTDGMapsTest::RunTest(const FString& Parameters)
 			++PlayableMaps;
 			TestEqual(FString::Printf(TEXT("%s: há um único estilo visual"), *Map), Styles, 1);
 			TestEqual(FString::Printf(TEXT("%s: há um único volume de pós-processo global"), *Map), GlobalVolumes, 1);
+		}
+
+		// Com dois IDs iguais, o save devolve o estado de um objeto ao outro. Sem ID, o objeto é esquecido.
+		TSet<FGuid> Ids;
+		for (const UTDGPersistentComponent* Persistent : Remembered)
+		{
+			const FGuid& Id = Persistent->GetId();
+			bool bRepeated = false;
+			Ids.Add(Id, &bRepeated);
+			if (Id.IsValid() ? bRepeated : Checkpoints > 0)
+			{
+				AddError(FString::Printf(TEXT("%s: %s %s"), *Map, *Persistent->GetOwner()->GetActorNameOrLabel(), Id.IsValid() ? TEXT("tem o mesmo ID de outro objeto") : TEXT("não tem ID, e o save o esqueceria")));
+			}
 		}
 
 		// O Forward tem quatro canais de sombra dinâmica (D-006). Com até três vizinhas,
