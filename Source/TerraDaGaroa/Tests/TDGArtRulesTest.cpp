@@ -20,9 +20,11 @@
 #include "Environment/TDGCheckpoint.h"
 #include "Environment/TDGLockComponent.h"
 #include "Environment/TDGOpening.h"
+#include "Environment/TDGWorldItem.h"
 #include "Interaction/TDGInteractionChannel.h"
 #include "Materials/Material.h"
 #include "Misc/AutomationTest.h"
+#include "Inventory/TDGInventoryComponent.h"
 #include "Inventory/TDGItemDefinition.h"
 #include "NavigationData.h"
 #include "Persistence/TDGPersistentComponent.h"
@@ -461,6 +463,8 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGMapsTest, "TerraDaGaroa.Art.MapsFollowRules
 
 bool FTDGMapsTest::RunTest(const FString& Parameters)
 {
+	FTDGTestWorld Scratch;
+	const int32 Room = Scratch.SpawnPlayer()->GetInventory()->GetSlots().Num();
 	int32 PlayableMaps = 0;
 	for (const FAssetData& Asset : TDGArtRules::FindAssets())
 	{
@@ -479,6 +483,7 @@ bool FTDGMapsTest::RunTest(const FString& Parameters)
 		TArray<const UTDGPersistentComponent*> Remembered;
 		TSet<FName> Puzzles;
 		TMap<const UTDGItemDefinition*, TArray<const UTDGLockComponent*>> Locks;
+		TMap<const UTDGItemDefinition*, int32> Essentials;
 		FString LockedDoor;
 		const ANavigationData* Routes = nullptr;
 		for (const AActor* Actor : World->PersistentLevel->Actors)
@@ -505,6 +510,10 @@ bool FTDGMapsTest::RunTest(const FString& Parameters)
 			if (const UTDGLockComponent* Lock = Actor->FindComponentByClass<UTDGLockComponent>(); Lock && Lock->GetKey())
 			{
 				Locks.FindOrAdd(Lock->GetKey()).Add(Lock);
+			}
+			if (const ATDGWorldItem* Placed = Cast<ATDGWorldItem>(Actor); Placed && Placed->GetItem() && Placed->GetItem()->bEssential)
+			{
+				Essentials.FindOrAdd(Placed->GetItem()) += Placed->GetQuantity();
 			}
 			if (const ATDGOpening* Opening = Cast<ATDGOpening>(Actor); Opening && !Opening->GetLock()->IsFree())
 			{
@@ -555,6 +564,14 @@ bool FTDGMapsTest::RunTest(const FString& Parameters)
 			const bool bVanishes = Pair.Value.ContainsByPredicate([](const UTDGLockComponent* Lock) { return Lock->ConsumesKey(); });
 			TestFalse(FString::Printf(TEXT("%s: %s abre %d fechaduras e some na primeira"), *Map, *Pair.Key->GetName(), Pair.Value.Num()), bVanishes && Pair.Value.Num() > 1);
 		}
+
+		// O essencial não pode ser descartado. Se todos couberem juntos, um inventário cheio sempre tem algo que pode sair.
+		int32 Taken = 0;
+		for (const TPair<const UTDGItemDefinition*, int32>& Pair : Essentials)
+		{
+			Taken += FMath::DivideAndRoundUp(Pair.Value, Pair.Key->MaxStack);
+		}
+		TestTrue(FString::Printf(TEXT("%s: os itens essenciais cabem juntos no inventário (%d de %d espaços)"), *Map, Taken, Room), Taken <= Room);
 
 		// Com dois IDs iguais, o save devolve o estado de um objeto ao outro. Sem ID, o objeto é esquecido.
 		TSet<FGuid> Ids;

@@ -29,6 +29,8 @@ public:
 	virtual void LoadState(const FTDGObjectState& State) override;
 
 	bool IsTaken() const { return bTaken; }
+	const UTDGItemDefinition* GetItem() const { return Item; }
+	int32 GetQuantity() const { return Quantity; }
 
 	/** Usado por quem o cria em código, antes de ele aparecer. */
 	void SetItem(UTDGItemDefinition* InItem, int32 InQuantity = 1);

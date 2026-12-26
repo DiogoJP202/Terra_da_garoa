@@ -251,6 +251,7 @@ O movimento é o relativo à câmera (B). A troca entre A e B, com `1` e `2`, co
 - Só aparecem os comandos que o item aceita: usar, equipar, examinar, combinar, mover, organizar e descartar.
 - Sem espaço, o item fica onde está. Combinar só acontece se o resultado couber.
 - Item essencial não pode ser descartado. Descartar destrói, depois de confirmar.
+- Os itens essenciais de um mapa precisam caber juntos nos 8 espaços. Assim, um inventário cheio sempre tem algo que pode sair, e ninguém fica preso. Um teste confere cada mapa. Quando o jogador puder levar itens de um mapa a outro, a conta terá de somar os dois.
 - Equipar a lanterna a acende. É o único item de equipar.
 
 **Documentos e inspeção**
@@ -281,6 +282,7 @@ O movimento é o relativo à câmera (B). A troca entre A e B, com `1` e `2`, co
 
 - `E` destranca com a chave certa, se o jogador a tiver, e o segundo `E` abre. A chave errada só pode ser testada pelo inventário.
 - Porta trancada também segura a criatura. O som passa como em qualquer porta fechada.
+- Ao abrir, o som e a passagem ficam livres assim que a folha começa a girar. Ao fechar, os dois só mudam quando ela encosta no batente.
 - Quem já sabe o número do cadeado pode usá-lo sem ter achado a foto.
 
 **Critérios de aceite**
