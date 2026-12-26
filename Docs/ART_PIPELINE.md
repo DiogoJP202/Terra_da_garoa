@@ -24,7 +24,7 @@ Em inglês, como o resto dos identificadores, sem acentos, espaços ou cedilha. 
 | Blueprint | `BP_Nome` | `BP_Phone` |
 | Som | `S_Nome` | `S_DoorCreak` |
 | Tela | `WBP_Nome` | `WBP_Inventory` |
-| Ficha de item, papel ou receita | `DA_Item_Nome`, `DA_Doc_Nome`, `DA_Recipe_Nome` | `DA_Item_KeyArchive` |
+| Ficha de item, papel ou receita, com nome único no projeto todo | `DA_Item_Nome`, `DA_Doc_Nome`, `DA_Recipe_Nome` | `DA_Item_KeyArchive` |
 
 Sufixos de textura: `_D` cor, `_N` normal, `_E` emissivo, `_M` máscara.
 

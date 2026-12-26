@@ -12,6 +12,8 @@
 #include "AssetRegistry/IAssetRegistry.h"
 #include "Camera/TDGCameraZone.h"
 #include "Components/LocalLightComponent.h"
+#include "Data/TDGCatalog.h"
+#include "Data/TDGDefinition.h"
 #include "Engine/Level.h"
 #include "Engine/PostProcessVolume.h"
 #include "Engine/SkeletalMesh.h"
@@ -21,6 +23,7 @@
 #include "Environment/TDGLockComponent.h"
 #include "Environment/TDGOpening.h"
 #include "Environment/TDGWorldItem.h"
+#include "Inspection/TDGObjectDefinition.h"
 #include "Interaction/TDGInteractionChannel.h"
 #include "Materials/Material.h"
 #include "Misc/AutomationTest.h"
@@ -102,6 +105,39 @@ namespace TDGArtRules
 	{
 		// O importador da Unreal liga o Nanite sozinho.
 		return Mesh.GetNaniteSettings().bEnabled ? TArray<FString>{ TEXT("está com Nanite ligado") } : TArray<FString>();
+	}
+
+	/** As fichas já conferidas, cada uma com o seu tipo. */
+	struct FKnownDefinitions
+	{
+		TSet<FPrimaryAssetId> Files;
+		TSet<FPrimaryAssetId> Ids;
+	};
+
+	/**
+	 * O jogo procura uma ficha pelo Id, mas a Unreal a guarda pelo nome do arquivo. Se um dos dois se repete, ou se o
+	 * arquivo traz um registro antigo, a ficha some do catálogo. O registro antigo só aparece ao gerar o pacote.
+	 */
+	TArray<FString> CheckDefinition(const UTDGDefinition& Definition, const FPrimaryAssetId& Registered, FKnownDefinitions& Known)
+	{
+		TArray<FString> Problems;
+		const FName Type = Definition.GetClass()->GetFName();
+		bool bRepeated = false;
+		Known.Files.Add(FPrimaryAssetId(Type, Definition.GetFName()), &bRepeated);
+		if (bRepeated)
+		{
+			Problems.Add(TEXT("tem o nome de arquivo de outra ficha do mesmo tipo, e a Unreal só guardaria uma, mesmo em pastas diferentes"));
+		}
+		Known.Ids.Add(FPrimaryAssetId(Type, Definition.Id), &bRepeated);
+		if (Definition.Id.IsNone() || bRepeated)
+		{
+			Problems.Add(Definition.Id.IsNone() ? TEXT("não tem Id") : TEXT("tem o Id de outra ficha do mesmo tipo"));
+		}
+		if (Registered != Definition.GetPrimaryAssetId())
+		{
+			Problems.Add(TEXT("traz um registro antigo: abra no editor e salve de novo"));
+		}
+		return Problems;
 	}
 
 	/**
@@ -344,6 +380,19 @@ bool FTDGArtRulesCatchTest::RunTest(const FString& Parameters)
 	Mesh->GetNaniteSettings().bEnabled = true;
 	TestEqual(TEXT("Malha com Nanite"), TDGArtRules::CheckMesh(*Mesh).Num(), 1);
 
+	TDGArtRules::FKnownDefinitions Known;
+	const auto CheckDefinition = [&Known](const TCHAR* File, const TCHAR* Id, bool bOldRecord = false)
+	{
+		UTDGItemDefinition* Definition = NewObject<UTDGItemDefinition>(NewObject<UTDGItemDefinition>(), File); // Cada uma em um lugar, como em pastas.
+		Definition->Id = Id;
+		return TDGArtRules::CheckDefinition(*Definition, bOldRecord ? FPrimaryAssetId(TEXT("TDGItemDefinition"), Id) : Definition->GetPrimaryAssetId(), Known).Num();
+	};
+	TestEqual(TEXT("Ficha certa"), CheckDefinition(TEXT("DA_Item_A"), TEXT("A")), 0);
+	TestEqual(TEXT("Ficha com o nome de arquivo de outra"), CheckDefinition(TEXT("DA_Item_A"), TEXT("B")), 1);
+	TestEqual(TEXT("Ficha com o Id de outra"), CheckDefinition(TEXT("DA_Item_C"), TEXT("A")), 1);
+	TestEqual(TEXT("Ficha sem Id"), CheckDefinition(TEXT("DA_Item_D"), TEXT("")), 1);
+	TestEqual(TEXT("Ficha com um registro antigo"), CheckDefinition(TEXT("DA_Item_E"), TEXT("E"), true), 1);
+
 	// Um esqueleto mínimo, como chega o de um personagem importado certo ou errado.
 	const auto CheckSkeleton = [](double RootScale, const FVector& LeftThigh)
 	{
@@ -416,6 +465,8 @@ bool FTDGArtAssetsTest::RunTest(const FString& Parameters)
 	int32 Meshes = 0;
 	int32 Characters = 0;
 	int32 Gaits = 0;
+	int32 Definitions = 0;
+	TDGArtRules::FKnownDefinitions Known;
 	const TArray<FAssetData> Assets = TDGArtRules::FindAssets();
 	for (const FAssetData& Asset : Assets)
 	{
@@ -449,13 +500,24 @@ bool FTDGArtAssetsTest::RunTest(const FString& Parameters)
 			const UAnimSequence& Animation = *CastChecked<UAnimSequence>(Asset.GetAsset());
 			Problems.Append(TDGArtRules::CheckGait([&Animation](FName Bone, double At) { return TDGArtRules::FindBoneIn(Animation, Bone, At); }));
 		}
+		else if (Asset.IsInstanceOf<UTDGDefinition>())
+		{
+			++Definitions;
+			const UTDGDefinition& Definition = *CastChecked<UTDGDefinition>(Asset.GetAsset());
+			Problems.Append(TDGArtRules::CheckDefinition(Definition, Asset.GetPrimaryAssetId(), Known));
+			// Um objeto do cenário, como o rádio, é citado pelo próprio mapa. As outras fichas o jogo procura.
+			if (Definition.GetClass() != UTDGObjectDefinition::StaticClass() && TDGCatalog::Find(*Definition.GetClass(), Definition.Id) != &Definition)
+			{
+				Problems.Add(TEXT("não é encontrada pelo Id. O tipo dela está em DefaultGame.ini?"));
+			}
+		}
 		for (const FString& Problem : Problems)
 		{
 			AddError(FString::Printf(TEXT("%s: %s."), *Asset.PackageName.ToString(), *Problem));
 		}
 	}
-	AddInfo(FString::Printf(TEXT("%d assets conferidos, com %d texturas, %d malhas, %d personagens e %d animações de andar."), Assets.Num(), Textures, Meshes, Characters, Gaits));
-	TestTrue(TEXT("A busca encontrou cada tipo de asset"), Textures > 0 && Meshes > 0 && Characters > 0 && Gaits > 0);
+	AddInfo(FString::Printf(TEXT("%d assets conferidos, com %d texturas, %d malhas, %d personagens, %d animações de andar e %d fichas."), Assets.Num(), Textures, Meshes, Characters, Gaits, Definitions));
+	TestTrue(TEXT("A busca encontrou cada tipo de asset"), Textures > 0 && Meshes > 0 && Characters > 0 && Gaits > 0 && Definitions > 0);
 	return true;
 }
 
