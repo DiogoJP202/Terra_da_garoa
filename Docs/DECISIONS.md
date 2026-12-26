@@ -380,7 +380,7 @@ O limite da [D-006](#d-006-renderer-forward-sem-lumen) é 8 ms. Com e sem o bone
 - **Decisão:** cada tela tem uma classe C++, que sabe o que mostrar e o que cada tecla faz, e um Widget Blueprint, que só desenha. Um único componente do controller, `UTDGInterfaceComponent`, abre e fecha telas, pausa o jogo e devolve os controles. O módulo passou a usar `UMG`, `Slate` e `SlateCore`, da própria Unreal.
 - **Justificativa:** tecla presa, mouse solto e jogo pausado nascem de vários donos para a mesma coisa. Com um dono só, cada combinação cabe em um teste.
 - **Consequências:** inventário, vida, save e puzzle não conhecem a interface, e um teste confere. As telas são desenhadas em 640×360 e ampliadas 2, 3 ou 4 vezes, para a letra não borrar. Os mapas de protótipo continuam com o HUD antigo.
-- **Custo:** GPU em ms no pacote `c08fc4b`, no escritório do mapa novo, a 1080p e 360 linhas, em duas rodadas: 4,7 sem tela, 6,2 com o inventário ou a inspeção parada e 7,6 com o objeto girando. O limite é 8, e o quadro inteiro, no pior caso, leva 9,6 ms. Ao fechar, volta a 4,7. Abrir e fechar as telas 100 vezes não deixou nenhum objeto a mais na memória. Se um dia faltar folga, o primeiro corte é o cenário, que continua sendo desenhado atrás da tela cheia.
+- **Custo:** GPU em ms no pacote `c08fc4b`, no escritório do mapa novo, a 1080p e 360 linhas, em duas rodadas: 4,7 sem tela, 6,2 com o inventário ou a inspeção parada e 7,6 com o objeto girando. O limite é 8, e o quadro inteiro, no pior caso, leva 9,6 ms. Ao fechar, volta a 4,7. Uma terceira rodada, no pacote `2f8e834`, deu até 4% a mais. Abrir e fechar as telas 100 vezes não deixou nenhum objeto a mais na memória. Se um dia faltar folga, o primeiro corte é o cenário, que continua sendo desenhado atrás da tela cheia.
 
 ## D-030: Itens e documentos são fichas com ID
 
@@ -418,7 +418,7 @@ O limite da [D-006](#d-006-renderer-forward-sem-lumen) é 8 ms. Com e sem o bone
 - **Alternativas:** um arquivo só; gravar em um temporário e trocar os nomes.
 - **Decisão:** o save alterna `TerraDaGaroa_A.sav` e `_B.sav`, cada um com número de ordem e soma de conferência. Vale o mais novo que estiver inteiro. Carregar sempre reabre o mapa e só depois aplica o estado.
 - **Justificativa:** o arquivo bom nunca é tocado enquanto o outro é gravado. Reabrir o mapa faz criatura, relógios e ouvintes nascerem de novo, sem sobras.
-- **Custo:** gravar leva de 15 a 20 ms, um quadro mais longo no momento de bater o ponto. Voltar ao registro leva 0,1 s no pacote.
+- **Custo:** gravar leva de 15 a 24 ms, um quadro mais longo no momento de bater o ponto. Voltar ao registro leva 0,1 s no pacote.
 - **Consequências:** cada objeto que muda tem um ID gravado no mapa, criado ao pôr o objeto pelo editor e refeito ao copiá-lo. Um teste reprova ID repetido ou vazio. Não dá para registrar durante a caçada, preso, caindo ou sem espaço livre no ponto de volta. O que fica e o que volta ao começo está em [P0_STATUS](P0_STATUS.md#o-que-o-save-guarda).
 
 ## D-034: Puzzle, tranca e consequência separados

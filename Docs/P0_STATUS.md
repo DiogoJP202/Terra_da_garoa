@@ -37,7 +37,7 @@ Uma etapa só é marcada quando compila, passa nos testes e foi olhada em imagem
 | Clone limpo, com os dois targets compilados | 148 de 148 | 26/12/2026 |
 | 21 regras quebradas de propósito: inventário, receita, save, ID, captura, trancas, puzzle e telas | todas acusadas. Duas só depois de melhorar o teste. Sem a conferência do save, um arquivo estragado derruba o jogo | 26/12/2026 |
 | Dentro do pacote | o robô termina a demonstração dos dois jeitos, e gravar, fechar e continuar em outra abertura traz tudo de volta. As capturas dele mostraram dois defeitos das telas, já corrigidos | 26/12/2026 |
-| Desempenho | GPU de 3,9 a 4,5 ms no mapa novo e até 7,6 ms com a inspeção girando, de um limite de 8. O mapa da criatura custa o mesmo de antes. Tabelas na [D-036](DECISIONS.md#d-036-cenário-provisório-de-caixas-vestidas) e na [D-029](DECISIONS.md#d-029-regras-em-c-e-telas-em-umg) | 26/12/2026 |
+| Desempenho | GPU de 3,9 a 4,5 ms no mapa novo e até 7,8 ms com a inspeção girando, de um limite de 8. O mapa da criatura custa o mesmo de antes. Tabelas na [D-036](DECISIONS.md#d-036-cenário-provisório-de-caixas-vestidas) e na [D-029](DECISIONS.md#d-029-regras-em-c-e-telas-em-umg) | 26/12/2026 |
 
 ## Decisões desta rodada
 
