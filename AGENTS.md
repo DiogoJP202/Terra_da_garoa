@@ -114,6 +114,7 @@ Antes de dizer que algo funciona, compile os dois targets e rode os testes. Rela
 | Osso parado em teste, embora a animação funcione no jogo | Sem imagem, a engine não atualiza os ossos de uma malha que ninguém vê | Ponha `VisibilityBasedAnimTickOption` em `AlwaysTickPoseAndRefreshBones` no teste, como em `TDGDummyTest.cpp` |
 | Porta destrancada que a criatura continua sem atravessar | A navegação do mapa não aceita mudanças com o jogo rodando | No `RecastNavMesh` do mapa, `Runtime Generation` em `Dynamic Modifiers Only`, e reconstrua a navegação |
 | Tela que recusa compilar no editor, com "required widget binding" | Um elemento da tela mudou de nome ou foi apagado | Devolva o nome que a classe em `UI/` procura (`BindWidget`) |
+| O pacote para com `Found duplicate PrimaryAssetID` ou `does not match object's real id` | Duas fichas com o mesmo nome de arquivo, ou uma ficha salva antes de a identificação mudar | Renomeie uma pelo Content Browser, ou abra e salve de novo. `TerraDaGaroa.Art.AssetsFollowRules` diz qual é |
 | Medição de desempenho com números que triplicam | O computador está na bateria | Ligue na tomada e meça de novo |
 | Jogo mudo | A Unreal zera o volume quando a janela perde o foco | Clique na janela do jogo |
 | Erro de redefinição que só aparece depois do commit ou em um clone | A Unreal junta vários `.cpp` em um só, menos os que têm mudança sem commit. Dois nomes iguais em namespaces anônimos só se encontram depois | Use nomes diferentes e compile de novo depois do commit |

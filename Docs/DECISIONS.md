@@ -380,6 +380,7 @@ O limite da [D-006](#d-006-renderer-forward-sem-lumen) é 8 ms. Com e sem o bone
 - **Decisão:** cada tela tem uma classe C++, que sabe o que mostrar e o que cada tecla faz, e um Widget Blueprint, que só desenha. Um único componente do controller, `UTDGInterfaceComponent`, abre e fecha telas, pausa o jogo e devolve os controles. O módulo passou a usar `UMG`, `Slate` e `SlateCore`, da própria Unreal.
 - **Justificativa:** tecla presa, mouse solto e jogo pausado nascem de vários donos para a mesma coisa. Com um dono só, cada combinação cabe em um teste.
 - **Consequências:** inventário, vida, save e puzzle não conhecem a interface, e um teste confere. As telas são desenhadas em 640×360 e ampliadas 2, 3 ou 4 vezes, para a letra não borrar. Os mapas de protótipo continuam com o HUD antigo.
+- **Custo:** GPU em ms no pacote `c08fc4b`, no escritório do mapa novo, a 1080p e 360 linhas, em duas rodadas: 4,7 sem tela, 6,2 com o inventário ou a inspeção parada e 7,6 com o objeto girando. O limite é 8, e o quadro inteiro, no pior caso, leva 9,6 ms. Ao fechar, volta a 4,7. Abrir e fechar as telas 100 vezes não deixou nenhum objeto a mais na memória. Se um dia faltar folga, o primeiro corte é o cenário, que continua sendo desenhado atrás da tela cheia.
 
 ## D-030: Itens e documentos são fichas com ID
 
@@ -417,6 +418,7 @@ O limite da [D-006](#d-006-renderer-forward-sem-lumen) é 8 ms. Com e sem o bone
 - **Alternativas:** um arquivo só; gravar em um temporário e trocar os nomes.
 - **Decisão:** o save alterna `TerraDaGaroa_A.sav` e `_B.sav`, cada um com número de ordem e soma de conferência. Vale o mais novo que estiver inteiro. Carregar sempre reabre o mapa e só depois aplica o estado.
 - **Justificativa:** o arquivo bom nunca é tocado enquanto o outro é gravado. Reabrir o mapa faz criatura, relógios e ouvintes nascerem de novo, sem sobras.
+- **Custo:** gravar leva de 15 a 20 ms, um quadro mais longo no momento de bater o ponto. Voltar ao registro leva 0,1 s no pacote.
 - **Consequências:** cada objeto que muda tem um ID gravado no mapa, criado ao pôr o objeto pelo editor e refeito ao copiá-lo. Um teste reprova ID repetido ou vazio. Não dá para registrar durante a caçada, preso, caindo ou sem espaço livre no ponto de volta. O que fica e o que volta ao começo está em [P0_STATUS](P0_STATUS.md#o-que-o-save-guarda).
 
 ## D-034: Puzzle, tranca e consequência separados
@@ -444,5 +446,15 @@ O limite da [D-006](#d-006-renderer-forward-sem-lumen) é 8 ms. Com e sem o bone
 - **Alternativas:** caixas cinza; modelar cada sala no Blender.
 - **Decisão:** paredes, pisos e tetos são caixas da Unreal com o material `M_PSXWorld`, que tira a textura da posição no mundo. Mover ou esticar uma parede não estica a textura. Portas, placas e móveis são modelos simples, feitos por script.
 - **Justificativa:** a planta muda sem refazer arte.
+- **Custo:** GPU em ms no pacote `c08fc4b`, medida como na [D-027](#d-027-o-passo-manda-na-animação-e-no-ruído) e sem som. Medianas de cada câmera, em duas rodadas.
+
+| Mapa | 360 linhas | 270 linhas |
+|---|---|---|
+| `L_Prototype_Foundation`, nove câmeras | 3,9 a 4,5 | 2,8 a 3,4 |
+| `L_Prototype_Creature`, antes da fundação | 3,4 a 3,8 | 2,7 a 2,9 |
+| `L_Prototype_Creature`, depois | 3,3 a 3,8 | 2,7 a 3,1 |
+
+O mapa antigo não encareceu, e a CPU do jogo também não: 2,1 a 2,4 ms por quadro antes e 2,1 a 2,6 depois, dentro do que varia de uma rodada para outra. A primeira rodada, com o computador frio, saiu 15% mais rápida e foi descartada. Arte e som definitivos ainda não entraram na conta.
+
 - **Consequências:** cada sala tem as próprias paredes, para cada lado ter seu acabamento. O renderer só dá sombra a quatro luzes que se encostam. Passou disso, a sombra de uma delas some, e a luz atravessa a parede. Por isso cada luz com sombra alcança no máximo outras três, e um teste confere. Tudo fica em `Prototypes/Foundation/` até o artista trocar.
 - **Estado:** provisória, à espera da equipe.

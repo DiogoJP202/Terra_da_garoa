@@ -5,7 +5,7 @@ Documento de retomada. Quem continuar o trabalho lê o [AGENTS](../AGENTS.md), e
 ## Estado atual
 
 - **Branch:** `feat/p0-fundacao`, a partir da `main`. Só commits locais: sem push, merge ou tag.
-- **Etapa em andamento:** fechamento. As oito etapas estão implementadas e testadas. Faltam a medição de desempenho, o clone limpo e o pacote.
+- **Etapa em andamento:** nenhuma. As oito etapas estão implementadas, testadas, medidas e em um pacote, `Builds/TerraDaGaroa-v0.4.0.32-p0-foundation`. Falta alguém jogar.
 - **O que muda para quem joga:** o mapa novo, `L_Prototype_Foundation`, tem começo, meio e fim. As regras estão em [GAMEPLAY_SYSTEMS](GAMEPLAY_SYSTEMS.md#fundação), e o roteiro da primeira partida, em [TESTING](TESTING.md#partida-na-fundação). Nos mapas antigos, `Tab` ou `I` abre o inventário, e ser pego continua terminando a partida.
 
 ## Etapas
@@ -34,7 +34,10 @@ Uma etapa só é marcada quando compila, passa nos testes e foi olhada em imagem
 | Robô jogando a demonstração inteira pelo teclado | termina sem ser pego, e também sendo pego, usando a gaze, caindo e voltando do registro | 26/12/2026 |
 | Gravar em um processo, fechar e continuar em outro | tudo voltou: itens, foto combinada, pista, papel lido, vida, lanterna acesa, portas, trancas, cadeado e gaveta | 26/12/2026 |
 | Dificuldade: 16 partidas de um robô que só se guia pelo som | 6 terminadas sem nenhum arranhão, de 81 a 106 s cada | 26/12/2026 |
-| Desempenho do mapa novo | **sem medida válida.** O computador saiu da tomada no meio | 26/12/2026 |
+| Clone limpo, com os dois targets compilados | 148 de 148 | 26/12/2026 |
+| 21 regras quebradas de propósito: inventário, receita, save, ID, captura, trancas, puzzle e telas | todas acusadas. Duas só depois de melhorar o teste. Sem a conferência do save, um arquivo estragado derruba o jogo | 26/12/2026 |
+| Dentro do pacote | o robô termina a demonstração dos dois jeitos, e gravar, fechar e continuar em outra abertura traz tudo de volta. As capturas dele mostraram dois defeitos das telas, já corrigidos | 26/12/2026 |
+| Desempenho | GPU de 3,9 a 4,5 ms no mapa novo e até 7,6 ms com a inspeção girando, de um limite de 8. O mapa da criatura custa o mesmo de antes. Tabelas na [D-036](DECISIONS.md#d-036-cenário-provisório-de-caixas-vestidas) e na [D-029](DECISIONS.md#d-029-regras-em-c-e-telas-em-umg) | 26/12/2026 |
 
 ## Decisões desta rodada
 
@@ -74,6 +77,6 @@ Estão no [DECISIONS](DECISIONS.md), da D-028 à D-036.
 
 ## Próxima ação
 
-1. Com o computador na tomada, medir o mapa novo duas vezes e os antigos uma, e comparar com a [D-027](DECISIONS.md#d-027-o-passo-manda-na-animação-e-no-ruído). Medir também o inventário aberto e fechado.
-2. Clone limpo: compilar os dois targets, rodar a suíte e quebrar de propósito as regras que protegem dados.
-3. Gerar o pacote `p0-foundation` e conferir nele o jogo inteiro e o save entre duas aberturas.
+1. Jogar o pacote pelo [roteiro](TESTING.md#partida-na-fundação), primeiro sem consultar nada.
+2. Corrigir o que a partida mostrar e só então integrar na `main`.
+3. Quando a planta do Luiz chegar, montar a primeira fase com as peças de [GAMEPLAY_SYSTEMS](GAMEPLAY_SYSTEMS.md#montar-uma-fase-com-estas-peças).
