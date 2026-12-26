@@ -19,7 +19,9 @@
 #include "Persistence/TDGSaveSubsystem.h"
 #include "Persistence/TDGWorldStateSubsystem.h"
 #include "Player/TDGPlayerController.h"
+#include "Puzzles/TDGPuzzleComponent.h"
 #include "Sound/SoundBase.h"
+#include "UI/TDGCodeLockScreen.h"
 #include "UI/TDGDocumentsScreen.h"
 #include "UI/TDGHudWidget.h"
 #include "UI/TDGInspectionScreen.h"
@@ -143,6 +145,16 @@ bool UTDGInterfaceComponent::OpenInspection(const UTDGObjectDefinition& Object)
 		Inspection->SetObject(Object, Screen && Screen->IsA<UTDGInventoryScreen>());
 	}
 	return Show(Inspection);
+}
+
+bool UTDGInterfaceComponent::OpenCodeLock(UTDGPuzzleComponent& Puzzle)
+{
+	UTDGCodeLockScreen* Padlock = Prepare(CodeLockClass);
+	if (Padlock)
+	{
+		Padlock->SetPuzzle(Puzzle);
+	}
+	return Show(Padlock);
 }
 
 bool UTDGInterfaceComponent::OpenPause()
@@ -319,6 +331,10 @@ void UTDGInterfaceComponent::ShowResult(const FTDGInteractionResult& Result)
 	else if (const UTDGObjectDefinition* Object = Cast<UTDGObjectDefinition>(Result.Show))
 	{
 		OpenInspection(*Object);
+	}
+	else if (UTDGPuzzleComponent* Puzzle = Cast<UTDGPuzzleComponent>(Result.Show))
+	{
+		OpenCodeLock(*Puzzle);
 	}
 }
 

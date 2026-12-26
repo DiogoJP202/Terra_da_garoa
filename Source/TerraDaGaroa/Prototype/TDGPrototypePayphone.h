@@ -61,6 +61,9 @@ private:
 	/** Leva o disco e a mão para onde a regra diz. */
 	void ShowDial();
 
+	/** Com um UTDGPuzzleComponent no Blueprint, o número discado também é uma resposta. A ligação segue igual. */
+	void TryAsAnswer();
+
 	UPROPERTY(VisibleAnywhere, Category = "TDG")
 	TObjectPtr<UTDGPhoneCallComponent> Call;
 

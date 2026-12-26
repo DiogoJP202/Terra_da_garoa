@@ -208,8 +208,65 @@ def strip():
     return im
 
 
+def metal():
+    """Chapa clara do cadeado. Repete."""
+    im = grain(Image.new("RGBA", (64, 64), rgb(METAL, 1.18)), 12, .12)
+    d, r = ImageDraw.Draw(im), random.Random(13)
+    for _ in range(7):
+        x, y, n = r.randrange(64), r.randrange(64), r.randrange(3, 12)
+        d.line([(x, y), (x + n, y - n // 3)], fill=rgb(METAL, r.choice((.95, 1.45))))
+    return im
+
+
+def case():
+    """Borda do corpo do cadeado. O meio é transparente: a chapa fica por baixo."""
+    im = Image.new("RGBA", (64, 64)); d = ImageDraw.Draw(im)
+    d.rectangle([0, 0, 63, 63], outline=rgb(INK, .5))
+    bevel(d, (1, 1, 62, 62), rgb(METAL, 1.9), rgb(METAL, .45), 2)
+    bevel(d, (3, 3, 60, 60), rgb(METAL, 1.5), rgb(METAL, .7))
+    for x, y, sx, sy in ((0, 0, 1, 1), (63, 0, -1, 1), (0, 63, 1, -1), (63, 63, -1, -1)):  # Cantos chanfrados.
+        for i in range(4):
+            d.line([(x, y + sy * i), (x + sx * (3 - i), y + sy * i)], fill=(0, 0, 0, 0))
+        d.line([(x + sx * 4, y), (x, y + sy * 4)], fill=rgb(INK, .5))
+    return im
+
+
+def shackle():
+    """Arco do cadeado: aço redondo, claro no meio. As pernas entram no corpo."""
+    im = Image.new("RGBA", (128, 64)); px = im.load()
+    for y in range(64):
+        for x in range(128):
+            r = math.hypot(x - 63.5, y - 52) if y < 52 else abs(x - 63.5)
+            k = (r - 31) / 17.  # De dentro (0) para fora (1).
+            if 0 <= k <= 1:
+                light = .55 + 1.25 * max(0., math.sin(math.pi * (k * .85 + .08))) ** 1.5 * (.75 + .25 * (63.5 - x) / 48.)
+                level = int(light * 7 + BAYER[y % 4][x % 4] / 16.) / 7.
+                px[x, y] = rgb(METAL, .5 if k < .06 or k > .94 else level)
+    return im
+
+
+def wheel():
+    """Uma roda, vista de frente: clara no meio e escura em cima e embaixo, com serrilha dos lados."""
+    im = Image.new("RGBA", (64, 128)); px = im.load()
+    for y in range(128):
+        turn = (y - 63.5) / 64.
+        light = max(0., 1 - turn * turn) ** .5
+        for x in range(64):
+            level = int(light * 9 + BAYER[y % 4][x % 4] / 16.) / 9.
+            k = .16 + .92 * level
+            if x < 7 or x > 56:  # Os dentes ficam mais juntos perto das pontas, como em algo redondo.
+                k *= .62 if int(math.asin(max(-1., min(1., turn))) * 14) % 2 else 1.05
+            px[x, y] = rgb(PAPER, k)
+    d = ImageDraw.Draw(im)
+    d.line([(0, 0), (0, 127)], fill=rgb(INK, .4)); d.line([(63, 0), (63, 127)], fill=rgb(INK, .4))
+    for y in (43, 84):  # Divisa entre um número e o outro.
+        d.line([(9, y), (54, y)], fill=rgb(METAL, .7))
+    return im
+
+
 ALL = {"Back": back(), "Shade": shade(), "Steel": steel(), "Plate": plate(), "Recess": recess(), "Bezel": bezel(), "Scan": scan(), "Paper": paper(), "Sheet": sheet(),
-       "Tab": tab(False), "TabOn": tab(True), "Tag": tag(False), "TagOn": tag(True), "Pick": corners(AMBER), "Held": corners(PHOSPHOR), "Key": key(), "Lamp": lamp(), "Strip": strip()}
+       "Tab": tab(False), "TabOn": tab(True), "Tag": tag(False), "TagOn": tag(True), "Pick": corners(AMBER), "Held": corners(PHOSPHOR), "Key": key(), "Lamp": lamp(), "Strip": strip(), "Metal": metal(), "Case": case(),
+       "Shackle": shackle(), "Wheel": wheel()}
 
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.abspath(__file__))

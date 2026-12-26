@@ -47,7 +47,16 @@ enum class ETDGNoiseKind : uint8
 	/** O que se ouve no fone de quem liga: linha livre, chamando e ocupado. */
 	DialTone,
 	RingbackTone,
-	BusyTone
+	BusyTone,
+
+	/** Uma gaveta correndo no trilho. */
+	Drawer,
+
+	/** A chave girando, ou o trinco. */
+	LockTurn,
+
+	/** Alguém forçando o que está trancado. */
+	LockRattle
 };
 
 /**

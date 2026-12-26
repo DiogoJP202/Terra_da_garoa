@@ -39,6 +39,15 @@ public:
 
 	UStaticMeshComponent* GetMesh() const { return Mesh; }
 
+	/**
+	 * Para quem guarda este objeto dentro de si, como uma gaveta: se dá para alcançar e se dá para ver.
+	 * O que já foi levado não volta.
+	 */
+	void SetStored(bool bReachable, bool bVisible);
+
+	/** Já foi levado. Continua no mapa só para o save saber dele. */
+	bool IsRemoved() const { return bRemoved; }
+
 	// Para som, luz e efeito no Blueprint. Nenhuma regra do jogo pode depender destes avisos.
 
 	/** Antes de qualquer coisa mudar. */
@@ -92,6 +101,8 @@ protected:
 	float InteractionLift = 0.f;
 
 private:
+	bool bRemoved = false;
+
 	/** Um Blueprint que usa o objeto dentro de um aviso dele não pode começar tudo de novo. */
 	bool bBusy = false;
 };
@@ -104,4 +115,5 @@ namespace TDGState
 	inline const FName On(TEXT("On"));
 	inline const FName Off(TEXT("Off"));
 	inline const FName Taken(TEXT("Taken"));
+	inline const FName Unlocked(TEXT("Unlocked"));
 }

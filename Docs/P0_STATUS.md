@@ -5,8 +5,8 @@ Documento de retomada. Quem continuar o trabalho lê o [AGENTS](../AGENTS.md), e
 ## Estado atual
 
 - **Branch:** `feat/p0-fundacao`, a partir da `main`. Só commits locais: sem push, merge ou tag.
-- **Etapa em andamento:** M6, puzzle da gaveta.
-- **O que muda para quem joga:** o mapa novo, `L_Prototype_Foundation`, abre na tela de início e já tem os sete itens, os três papéis, a criatura, a chuva e o relógio de ponto. Ainda é de caixas cinza, sem puzzle e sem tranca: a chave do arquivo está à vista, em cima do arquivo do escritório. Nos mapas antigos, `Tab` ou `I` abre o inventário, e ser pego continua terminando a partida.
+- **Etapa em andamento:** M7, portas, chaves e trancas.
+- **O que muda para quem joga:** o mapa novo, `L_Prototype_Foundation`, abre na tela de início e já tem os sete itens, os três papéis, a criatura, a chuva, o relógio de ponto e o cadeado. O número no verso da foto abre a gaveta do escritório, onde está a chave do arquivo. Ainda é de caixas cinza, e nenhuma porta tranca: a chave não tem o que abrir. Nos mapas antigos, `Tab` ou `I` abre o inventário, e ser pego continua terminando a partida.
 
 ## Etapas
 
@@ -20,7 +20,7 @@ Uma etapa só é marcada quando compila, passa nos testes e foi olhada em imagem
 | M3. Interação | sim | sim | sim | não se aplica | não |
 | M4. Vida, captura e recuperação | sim | sim | sim | sim, em 720p, 1080p e 1440p | não |
 | M5. Save e ponto de registro | sim | sim | sim | sim, em 720p e 1080p | não |
-| M6. Puzzles | não | não | não | não | não |
+| M6. Puzzles | sim | sim | sim | sim, em 720p e 1080p | não |
 | M7. Portas, chaves e trancas | não | não | não | não | não |
 | M8. Mapa integrado | não | não | não | não | não |
 
@@ -41,6 +41,9 @@ Uma etapa só é marcada quando compila, passa nos testes e foi olhada em imagem
 | Gravar em um processo, fechar e continuar em outro | item, foto combinada, pista, papel lido, vida, lanterna acesa e porta aberta voltaram | 25/12/2026 |
 | Suíte depois do M5, com os dois targets compilados | 136 de 136 | 25/12/2026 |
 | Robô depois do M5 | as 80 partidas idênticas às de antes | 25/12/2026 |
+| Suíte depois do M6, com os dois targets compilados | 141 de 141 | 25/12/2026 |
+| Gravar em um processo e continuar em outro, com o cadeado resolvido e a gaveta aberta | tudo voltou | 25/12/2026 |
+| Robô depois do M6 | as 80 partidas idênticas às de antes | 25/12/2026 |
 
 ## Decisões desta rodada
 
@@ -61,12 +64,18 @@ Vão para o [DECISIONS](DECISIONS.md) no fim, a partir da D-028.
 - Cada objeto do mapa tem um ID gravado nele (`UTDGPersistentComponent`), criado ao pôr o objeto pelo editor e refeito ao copiá-lo. Um teste reprova ID repetido, ou vazio em um mapa com ponto de registro.
 - Não dá para registrar durante a caçada, preso pela criatura, caindo, saindo do mapa ou sem espaço livre no ponto de volta.
 
+- Um puzzle é um componente só, `UTDGPuzzleComponent`, que recebe a resposta inteira de uma vez. Quem a recolhe é outro: a tela do cadeado, ou o disco do telefone. Ele não sabe de interface.
+- O que um puzzle solta segue o contrato `ITDGReleasable`, que tem uma função só. Fechaduras o cumprem hoje. O puzzle guarda se foi resolvido, e soltar de novo ao carregar não repete som, aviso nem entrega.
+- A tranca (`UTDGLockComponent`) é separada de estar aberto ou fechado, e é a mesma para gaveta e porta. Ela diz por que não abre. Uma chave só some se a tranca mandar, e um teste reprova um mapa em que uma chave some na primeira de duas fechaduras.
+- Saber o número basta para abrir o cadeado, mesmo sem ter achado a foto, como já acontece com o ramal do telefone: a investigação vira conhecimento de quem joga.
+- O arquivo de aço fica de lado para a câmera. De frente, o corpo de quem abre escondia a gaveta.
+
 ### O que o save guarda
 
 | Fica | Volta ao começo a cada chegada |
 |---|---|
 | Vida, inventário, item na mão, documentos e quais foram lidos | Posição, memória e estado da criatura |
-| Objetos pegos, portas abertas | Ruídos, chuva, TV, rádio e telefonemas |
+| Objetos pegos, portas e gavetas abertas, trancas e puzzles, até os só tentados | Ruídos, chuva, TV, rádio e telefonemas |
 | Progresso por nome e o estado dos outros mapas visitados | Mola das portas, luzes, relógios e avisos na tela |
 
 - **Voltar ao último registro:** é o que acontece ao cair sem vida, ou pela pausa. Perde o que veio depois do registro.
@@ -77,9 +86,10 @@ Vão para o [DECISIONS](DECISIONS.md) no fim, a partir da D-028.
 
 - **Telas** (`Content/TDG/UI/WBP_*`): abra no editor e mude o que quiser. As classes-base, em `Source/TerraDaGaroa/UI/`, dizem quais nomes cada tela precisa ter (`BindWidget`). As primeiras versões foram geradas por um código de editor descartável, fora do repositório.
 - **Texturas da interface:** `Art/UI/make_ui.py`. **Sons:** `Art/UI/make_ui_sounds.py`.
-- **Som do relógio de ponto:** `Art/Foundation/make_sounds.py`.
+- **Sons do relógio de ponto, da gaveta e das trancas:** `Art/Foundation/make_sounds.py`.
+- **Arquivo de aço e cadeado:** modelos em `Art/Foundation/Foundation_Props.blend`, com a textura de `Art/Foundation/make_props.py`.
 - **Mapa:** `L_Prototype_Foundation` foi montado por script e agora é editado no editor, como qualquer mapa. Um objeto novo ganha o próprio ID ao ser colocado.
-- **Itens provisórios:** `Art/Foundation/make_items.py` desenha a textura e os modelos. O número no verso da foto é a constante `CODE`, e a gaveta do M6 usa o mesmo.
+- **Itens provisórios:** `Art/Foundation/make_items.py` desenha a textura e os modelos. O número no verso da foto é a constante `CODE`, e o cadeado da gaveta usa o mesmo: um teste reprova se eles se separarem.
 
 ## Problemas conhecidos
 
@@ -91,4 +101,4 @@ Vão para o [DECISIONS](DECISIONS.md) no fim, a partir da D-028.
 
 ## Próxima ação
 
-M6: `Puzzles/UTDGPuzzleComponent` (condições, sequência, resultado que só acontece uma vez), a gaveta com cadeado de números no escritório, no lugar do arquivo `Esc_Arquivo`, e a tela do cadeado. A chave do arquivo passa para dentro da gaveta.
+M7: pôr a `UTDGLockComponent` em `ATDGOpening`. O primeiro `E` destranca e o segundo abre. Trancada, a porta conta como passagem que não se atravessa, como a janela, e o som passa igual. Depois, trancar a `Porta_Arquivo` com a chave do arquivo e a `Porta_Saida` com um trinco por dentro.

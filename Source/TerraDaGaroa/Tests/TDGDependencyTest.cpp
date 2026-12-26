@@ -27,6 +27,8 @@ namespace TDGDependencyTest
 		// Quem se fere não sabe por quê, e quem fere não sabe de vida. Só o encontro conhece os dois.
 		{ TEXT("Health"), {} },
 		{ TEXT("Encounter"), { TEXT("Enemy"), TEXT("Health"), TEXT("Persistence"), TEXT("Sound") } },
+		// Um puzzle sabe o que é preciso e o que soltar, mas não sabe se é uma gaveta, um telefone ou uma tela.
+		{ TEXT("Puzzles"), { TEXT("Data"), TEXT("Documents"), TEXT("Interaction"), TEXT("Inventory"), TEXT("Persistence") } },
 		// O save lê o que o jogador tem e pede o resto a cada objeto. Não conhece portas, puzzles nem telas.
 		{ TEXT("Persistence"), { TEXT("Data"), TEXT("Documents"), TEXT("Health"), TEXT("Inventory") } }
 	};

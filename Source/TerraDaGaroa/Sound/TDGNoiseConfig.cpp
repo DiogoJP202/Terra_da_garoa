@@ -29,6 +29,9 @@ UTDGNoiseConfig::UTDGNoiseConfig()
 		{ ETDGNoiseKind::DialTone, 5.f },
 		{ ETDGNoiseKind::RingbackTone, 5.f },
 		{ ETDGNoiseKind::BusyTone, 5.f },
+		{ ETDGNoiseKind::Drawer, 5.f },
+		{ ETDGNoiseKind::LockTurn, 3.f },
+		{ ETDGNoiseKind::LockRattle, 4.f },
 	};
 	for (const TPair<ETDGNoiseKind, float>& Entry : Reaches)
 	{

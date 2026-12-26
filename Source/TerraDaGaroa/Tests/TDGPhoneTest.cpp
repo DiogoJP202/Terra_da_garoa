@@ -1,11 +1,13 @@
 // Terra da Garoa
 
+#include "Environment/TDGLockComponent.h"
 #include "Misc/AutomationTest.h"
 #include "Prototype/TDGPhoneCallComponent.h"
 #include "Prototype/TDGPrototypeNote.h"
 #include "Prototype/TDGPrototypePayphone.h"
 #include "Prototype/TDGPrototypeRoomPhone.h"
 #include "Prototype/TDGPrototypeVisitor.h"
+#include "Puzzles/TDGPuzzleComponent.h"
 #include "Sound/TDGEarComponent.h"
 #include "Tests/TDGTestBuilding.h"
 #include "Tests/TDGVisitor.h"
@@ -249,6 +251,30 @@ bool FTDGPhoneCallTest::RunTest(const FString& Parameters)
 
 	World.Dial(TEXT("9999"));
 	TestTrue(TEXT("Ramal que não existe dá ocupado"), World.GetCall() == ETDGCallState::Busy && World.GetTone() == ETDGNoiseKind::BusyTone);
+	World.ForwardErrorMessages(this);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FTDGDialledAnswerTest, "TerraDaGaroa.Phone.DialledNumberIsAnAnswer", TDGTestFlags)
+
+bool FTDGDialledAnswerTest::RunTest(const FString& Parameters)
+{
+	TDGExpectMissingInputAssets(*this);
+	TDGPhoneTest::FCallBuilding World;
+	AActor& Gate = *World.SpawnBlock(FVector(0, -900, 50), FVector(20));
+	UTDGLockComponent& Lock = *NewObject<UTDGLockComponent>(&Gate);
+	Lock.RegisterComponent();
+	Lock.Setup(ETDGLockState::Blocked);
+	UTDGPuzzleComponent& Puzzle = *NewObject<UTDGPuzzleComponent>(World.Payphone);
+	Puzzle.RegisterComponent();
+	Puzzle.Setup(TEXT("Call"), TEXT("2114"), {}, { &Gate }, nullptr);
+
+	World.Payphone->Interact(World.Body);
+	World.Dial(TEXT("2131"));
+	TestTrue(TEXT("Outro número só faz a ligação dele"), World.GetCall() == ETDGCallState::Ringing && Puzzle.GetState(World.Body) == ETDGPuzzleState::InProgress && !Lock.IsFree());
+	World.Dial(TEXT("2114"));
+	TestTrue(TEXT("O certo resolve"), Puzzle.IsSolved() && Lock.IsFree());
+	TestTrue(TEXT("e a ligação segue igual"), World.GetCall() == ETDGCallState::Ringing && World.Reception->GetState() == ETDGRoomPhoneState::Ringing);
 	World.ForwardErrorMessages(this);
 	return true;
 }

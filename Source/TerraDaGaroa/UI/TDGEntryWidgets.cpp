@@ -65,6 +65,14 @@ FText UTDGTextEntry::GetText() const
 	return Label->GetText();
 }
 
+void UTDGWheelEntry::Show(int32 Digit)
+{
+	// Girar para cima traz o número seguinte, que está embaixo.
+	Above->SetText(FText::AsNumber((Digit + 9) % 10));
+	Current->SetText(FText::AsNumber(Digit));
+	Below->SetText(FText::AsNumber((Digit + 1) % 10));
+}
+
 void UTDGSlotEntry::Show(const FTDGItemStack& Stack)
 {
 	const UTDGItemDefinition* Item = Stack.Item;

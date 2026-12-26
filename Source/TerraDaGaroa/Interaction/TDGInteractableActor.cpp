@@ -71,6 +71,16 @@ void ATDGInteractableActor::SetFocused(bool bFocused)
 
 void ATDGInteractableActor::RemoveFromWorld()
 {
+	bRemoved = true;
 	SetActorHiddenInGame(true);
 	SetActorEnableCollision(false);
+}
+
+void ATDGInteractableActor::SetStored(bool bReachable, bool bVisible)
+{
+	if (!bRemoved)
+	{
+		SetActorHiddenInGame(!bVisible);
+		SetActorEnableCollision(bReachable); // Sem colisão, a esfera de interação não o encontra.
+	}
 }

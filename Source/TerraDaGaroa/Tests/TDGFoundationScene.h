@@ -67,6 +67,14 @@ struct FTDGFoundationScene : FTDGScreenSteps
 		Body().SetActorLocationAndRotation(FVector(X, Y, 90.0), FRotator(0.0, Yaw, 0.0), false, nullptr, ETeleportType::TeleportPhysics);
 	}
 
+	/** Põe o jogador diante da frente de um objeto, virado para ele. */
+	void StandBefore(const AActor& Thing, double Distance = 86.0)
+	{
+		const FVector Front = Thing.GetActorForwardVector();
+		const FVector Place = Thing.GetActorLocation() + Front * Distance;
+		Stand(Place.X, Place.Y, (-Front).Rotation().Yaw);
+	}
+
 	/** Aperta e solta uma tecla do jogo, e não de uma tela. O Enhanced Input ignora as duas coisas no mesmo quadro. */
 	void Tap(const FKey& Key)
 	{

@@ -10,6 +10,7 @@ class ATDGInspectionStage;
 class ATDGPlayerController;
 class UImage;
 class USoundBase;
+class UTDGCodeLockScreen;
 class UTDGDocumentDefinition;
 class UTDGDocumentsScreen;
 class UTDGHudWidget;
@@ -17,6 +18,7 @@ class UTDGInspectionScreen;
 class UTDGInventoryScreen;
 class UTDGObjectDefinition;
 class UTDGPauseScreen;
+class UTDGPuzzleComponent;
 class UTDGScreen;
 class UTDGStartScreen;
 enum class ETDGCondition : uint8;
@@ -47,6 +49,9 @@ public:
 
 	/** Um objeto de perto. Aberto a partir do inventário, "Voltar" leva de volta a ele. */
 	bool OpenInspection(const UTDGObjectDefinition& Object);
+
+	/** As rodas de números de um cadeado. */
+	bool OpenCodeLock(UTDGPuzzleComponent& Puzzle);
 
 	bool OpenPause();
 
@@ -125,6 +130,9 @@ private:
 
 	UPROPERTY(EditDefaultsOnly, Category = "TDG")
 	TSubclassOf<UTDGInspectionScreen> InspectionClass;
+
+	UPROPERTY(EditDefaultsOnly, Category = "TDG")
+	TSubclassOf<UTDGCodeLockScreen> CodeLockClass;
 
 	UPROPERTY(EditDefaultsOnly, Category = "TDG")
 	TSubclassOf<ATDGInspectionStage> StageClass;

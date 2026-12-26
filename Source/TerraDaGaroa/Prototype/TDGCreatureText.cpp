@@ -78,6 +78,12 @@ FString TDGCreatureText::Describe(ETDGNoiseKind Kind)
 		return TEXT("tom de chamada");
 	case ETDGNoiseKind::BusyTone:
 		return TEXT("tom de ocupado");
+	case ETDGNoiseKind::Drawer:
+		return TEXT("gaveta");
+	case ETDGNoiseKind::LockTurn:
+		return TEXT("fechadura girando");
+	case ETDGNoiseKind::LockRattle:
+		return TEXT("maçaneta forçada");
 	}
 	return TEXT("?");
 }

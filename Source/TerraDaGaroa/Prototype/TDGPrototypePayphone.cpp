@@ -14,6 +14,7 @@
 #include "GameFramework/Pawn.h"
 #include "Player/TDGPlayerController.h"
 #include "Prototype/TDGPhoneCallComponent.h"
+#include "Puzzles/TDGPuzzleComponent.h"
 #include "Sound/TDGEarComponent.h"
 #include "Sound/TDGNoise.h"
 #include "Sound/TDGPortalComponent.h"
@@ -207,7 +208,16 @@ void ATDGPrototypePayphone::Tick(float DeltaSeconds)
 		if (Dialled.Len() == ExtensionDigits)
 		{
 			Call->Call(Dialled);
+			TryAsAnswer();
 		}
+	}
+}
+
+void ATDGPrototypePayphone::TryAsAnswer()
+{
+	if (UTDGPuzzleComponent* Puzzle = FindComponentByClass<UTDGPuzzleComponent>())
+	{
+		Puzzle->Submit(Dialled, User.Get());
 	}
 }
 

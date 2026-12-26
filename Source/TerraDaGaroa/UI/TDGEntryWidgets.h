@@ -66,6 +66,26 @@ private:
 	TObjectPtr<UTextBlock> Mark;
 };
 
+/** Uma roda de cadeado. Mostra o número que vale e um pouco dos vizinhos. */
+UCLASS(Abstract)
+class UTDGWheelEntry : public UTDGEntryWidget
+{
+	GENERATED_BODY()
+
+public:
+	void Show(int32 Digit);
+
+private:
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UTextBlock> Above;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UTextBlock> Current;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UTextBlock> Below;
+};
+
 /** Um espaço do inventário. */
 UCLASS(Abstract)
 class UTDGSlotEntry : public UTDGEntryWidget

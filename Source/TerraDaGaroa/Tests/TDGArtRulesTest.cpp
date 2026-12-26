@@ -18,10 +18,13 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
 #include "Environment/TDGCheckpoint.h"
+#include "Environment/TDGLockComponent.h"
 #include "Interaction/TDGInteractionChannel.h"
 #include "Materials/Material.h"
 #include "Misc/AutomationTest.h"
+#include "Inventory/TDGItemDefinition.h"
 #include "Persistence/TDGPersistentComponent.h"
+#include "Puzzles/TDGPuzzleComponent.h"
 #include "Rendering/SkeletalMeshRenderData.h"
 #include "Visual/TDGVisualStyleActor.h"
 
@@ -472,6 +475,8 @@ bool FTDGMapsTest::RunTest(const FString& Parameters)
 		TArray<const ULocalLightComponent*> ShadowLights;
 		int32 Checkpoints = 0;
 		TArray<const UTDGPersistentComponent*> Remembered;
+		TSet<FName> Puzzles;
+		TMap<const UTDGItemDefinition*, TArray<const UTDGLockComponent*>> Locks;
 		for (const AActor* Actor : World->PersistentLevel->Actors)
 		{
 			if (!Actor)
@@ -483,6 +488,19 @@ bool FTDGMapsTest::RunTest(const FString& Parameters)
 			if (const UTDGPersistentComponent* Persistent = Actor->FindComponentByClass<UTDGPersistentComponent>())
 			{
 				Remembered.Add(Persistent);
+			}
+			if (const UTDGPuzzleComponent* Puzzle = Actor->FindComponentByClass<UTDGPuzzleComponent>())
+			{
+				bool bRepeated = false;
+				Puzzles.Add(Puzzle->GetPuzzleId(), &bRepeated);
+				const FString Where = FString::Printf(TEXT("%s: o puzzle de %s"), *Map, *Actor->GetActorNameOrLabel());
+				TestFalse(Where + TEXT(" tem um ID só dele"), bRepeated || Puzzle->GetPuzzleId().IsNone());
+				TestTrue(Where + TEXT(" tem resposta"), Puzzle->GetLength() > 0);
+				TestNotNull(Where + TEXT(" volta com o save"), Actor->FindComponentByClass<UTDGPersistentComponent>());
+			}
+			if (const UTDGLockComponent* Lock = Actor->FindComponentByClass<UTDGLockComponent>(); Lock && Lock->GetKey())
+			{
+				Locks.FindOrAdd(Lock->GetKey()).Add(Lock);
 			}
 			const APostProcessVolume* Volume = Cast<APostProcessVolume>(Actor);
 			GlobalVolumes += Volume && Volume->bUnbound ? 1 : 0;
@@ -514,6 +532,13 @@ bool FTDGMapsTest::RunTest(const FString& Parameters)
 			++PlayableMaps;
 			TestEqual(FString::Printf(TEXT("%s: há um único estilo visual"), *Map), Styles, 1);
 			TestEqual(FString::Printf(TEXT("%s: há um único volume de pós-processo global"), *Map), GlobalVolumes, 1);
+		}
+
+		// Uma chave que some na primeira porta deixaria a segunda trancada para sempre.
+		for (const TPair<const UTDGItemDefinition*, TArray<const UTDGLockComponent*>>& Pair : Locks)
+		{
+			const bool bVanishes = Pair.Value.ContainsByPredicate([](const UTDGLockComponent* Lock) { return Lock->ConsumesKey(); });
+			TestFalse(FString::Printf(TEXT("%s: %s abre %d fechaduras e some na primeira"), *Map, *Pair.Key->GetName(), Pair.Value.Num()), bVanishes && Pair.Value.Num() > 1);
 		}
 
 		// Com dois IDs iguais, o save devolve o estado de um objeto ao outro. Sem ID, o objeto é esquecido.

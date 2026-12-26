@@ -3,6 +3,7 @@
 #pragma once
 
 #include "Interaction/TDGInteractableActor.h"
+#include "Puzzles/TDGPuzzleComponent.h"
 #include "TDGInteractionWitness.generated.h"
 
 /** Objeto de teste: responde do jeito que o teste pedir. */
@@ -59,6 +60,12 @@ public:
 		Object->OnStateChanged.AddDynamic(this, &UTDGInteractionWitness::HearState);
 	}
 
+	void Watch(UTDGPuzzleComponent& Puzzle)
+	{
+		Puzzle.OnSolved.AddDynamic(this, &UTDGInteractionWitness::HearSolved);
+		Puzzle.OnMissed.AddDynamic(this, &UTDGInteractionWitness::HearMissed);
+	}
+
 	TArray<FString> Told;
 
 	/** Usa o objeto de novo dentro do próprio aviso. */
@@ -99,6 +106,12 @@ private:
 
 	UFUNCTION()
 	void HearState(FName State) { Told.Add(TEXT("estado ") + State.ToString()); }
+
+	UFUNCTION()
+	void HearSolved(bool bJustNow) { Told.Add(bJustNow ? TEXT("resolvido agora") : TEXT("já resolvido")); }
+
+	UFUNCTION()
+	void HearMissed(const FString& Given) { Told.Add(TEXT("errou ") + Given); }
 
 	UPROPERTY()
 	TObjectPtr<ATDGInteractableActor> Object;

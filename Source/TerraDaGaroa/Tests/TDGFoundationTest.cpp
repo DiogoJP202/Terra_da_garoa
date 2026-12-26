@@ -1,14 +1,18 @@
 // Terra da Garoa
 
 #include "Camera/TDGCameraDirectorComponent.h"
+#include "Environment/TDGDrawer.h"
+#include "Environment/TDGLockComponent.h"
 #include "Environment/TDGOpening.h"
 #include "Environment/TDGWorldItem.h"
 #include "Health/TDGHealthComponent.h"
 #include "Inventory/TDGCarriedLightComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/AutomationTest.h"
+#include "Puzzles/TDGPuzzleComponent.h"
 #include "TerraDaGaroa.h"
 #include "Tests/TDGFoundationScene.h"
+#include "UI/TDGCodeLockScreen.h"
 #include "UI/TDGPauseScreen.h"
 #include "UI/TDGStartScreen.h"
 
@@ -161,6 +165,9 @@ namespace TDGFoundationTest
 				Body().GetInventory()->SetEquipped(SlotOf(TEXT("Flashlight")), true);
 				Body().GetDocuments()->Add(Card<UTDGDocumentDefinition>(TEXT("Prototype.PhotoCode")));
 				Find<ATDGOpening>(TEXT("Porta_Deposito")).Interact(&Body());
+				ATDGDrawer& Drawer = Find<ATDGDrawer>(TEXT("Arquivo_Escritorio"));
+				Drawer.FindComponentByClass<UTDGPuzzleComponent>()->Submit(TEXT("3816"), &Body());
+				Drawer.Interact(&Body());
 			});
 			Then([this](FAutomationTestBase& Test)
 			{
@@ -182,6 +189,8 @@ namespace TDGFoundationTest
 				Test.TestTrue(TEXT("O bilhete já lido, e a pista"), Body().GetDocuments()->IsRead(&Card<UTDGDocumentDefinition>(TEXT("Foundation.Warning"))) && HasPaper(TEXT("Prototype.PhotoCode")));
 				Test.TestEqual(TEXT("A vida"), Body().GetHealth()->GetHealth(), 65.f);
 				Test.TestTrue(TEXT("A porta que ficou aberta"), Find<ATDGOpening>(TEXT("Porta_Deposito")).GetPortal()->IsOpen());
+				const ATDGDrawer& Drawer = Find<ATDGDrawer>(TEXT("Arquivo_Escritorio"));
+				Test.TestTrue(TEXT("O cadeado resolvido, com a gaveta aberta"), Drawer.FindComponentByClass<UTDGPuzzleComponent>()->IsSolved() && Drawer.GetLock()->IsFree() && Drawer.IsOpen());
 				Test.TestTrue(TEXT("Nada do que foi pego reaparece"), Find<ATDGWorldItem>(TEXT("Chave_Arquivo")).IsTaken() && Find<ATDGWorldItem>(TEXT("Lanterna")).IsTaken());
 				Test.TestTrue(TEXT("Diante do relógio"), FVector::Dist2D(Body().GetActorLocation(), Clock().GetReturnPoint().GetLocation()) < 5.0);
 				TDGSaveFile::Delete(Saves().GetFileName());
@@ -214,6 +223,21 @@ namespace TDGFoundationTest
 			}
 			Tap(EKeys::E);
 			Shot(TEXT("record"), 0.3f);
+
+			// O cadeado: em foco, na tela, errado pelo mouse e aberto.
+			Then([this](FAutomationTestBase&) { StandBefore(Find(TEXT("Arquivo_Escritorio"))); }, 3.f);
+			Shot(TEXT("padlock"), 0.8f);
+			Tap(EKeys::E);
+			Shot(TEXT("puzzle"), 0.5f);
+			Then([this](FAutomationTestBase&) { Point(*FindEntry<UTDGWheelEntry>(2), true); });
+			Then([this](FAutomationTestBase&) { Point(*FindEntry<UTDGWheelEntry>(2), true); }, 0.1f);
+			Keys({ EKeys::Enter });
+			Then([this](FAutomationTestBase& Test) { Test.TestEqual(TEXT("O clique gira a roda debaixo do cursor"), Screen<UTDGCodeLockScreen>()->GetCode(), FString(TEXT("0020"))); }, 0.1f);
+			Shot(TEXT("puzzle-wrong"), 0.2f);
+			Keys({ EKeys::A, EKeys::A, EKeys::Three, EKeys::Eight, EKeys::One, EKeys::Six, EKeys::Enter });
+			Shot(TEXT("puzzle-solved"), 0.3f);
+			Tap(EKeys::E);
+			Shot(TEXT("drawer"), 1.2f);
 			Tap(EKeys::P);
 			Shot(TEXT("pause"), 0.5f);
 			Keys({ EKeys::S, EKeys::Enter });
