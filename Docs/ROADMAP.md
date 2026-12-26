@@ -15,8 +15,7 @@ flowchart LR
   F2c --> F2d[2d Telefone]
   F2d --> G2
   F2c --> F6
-  G2 --> F4[4 Inventário e save]
-  F2 --> F4
+  F2 --> F4[4 Inventário e save]
   G1 --> F5[5 Combate]
   F4 --> F5 --> F6[6 Inimigo comum]
   F4 --> F7[7 Investigação]
@@ -30,6 +29,8 @@ flowchart LR
 
 **Mudanças em relação à sequência inicial:** o visual PSX corre em paralelo às fases 1 e 2, porque a arte já está começando; surgem dois portões de decisão, G1 e G2; save entra junto do inventário; áudio vira trilha contínua a partir da Fase 3.
 
+**Mudança de 25/12/2026:** as fases 2 e 4 foram adiantadas e feitas juntas, sem esperar o portão G2 nem a planta ([D-028](DECISIONS.md#d-028-a-fundação-antes-da-mecânica-central)). O estado está em [P0_STATUS](P0_STATUS.md).
+
 ## Proposta de corte para o prazo
 
 > Proposta de 24/12/2026, aguardando a equipe. Enquanto ela não decidir, valem as fases descritas abaixo.
@@ -38,8 +39,8 @@ Três meses não comportam todas as fases como estão. A sugestão é entregar u
 
 | Fase | Sugestão |
 |---|---|
-| 2 Interação | Fica: porta, documento, telefone e um puzzle |
-| 4 Inventário e save | Encolhe: itens-chave sem grade e um ponto seguro |
+| 2 Interação | Fica: porta, documento, telefone e um puzzle. **Feita na fundação** |
+| 4 Inventário e save | Encolhe: itens-chave sem grade e um ponto seguro. **Feita na fundação,** com 8 espaços |
 | 5 Combate | Encolhe: a arma atual atordoa e faz barulho |
 | 6 Inimigo comum | Vira o Ouvinte, começando pela Fase 2c |
 | 7 Escritório mental | Encolhe para uma cena, e só se couber |
@@ -68,6 +69,8 @@ Detalhes, ordem de corte e riscos em [AI/MILESTONES](AI/MILESTONES.md).
 - **Não implementar:** inventário, combate, arte final.
 
 ## Fase 2: Interação
+
+> **Implementada em 26/12/2026,** com um puzzle de teste no lugar do que virá do game design. Aguarda a primeira partida. Interruptor de luz, objeto que se arrasta e outros tipos de puzzle não foram feitos.
 
 - **Objetivo:** base única para examinar, coletar e acionar puzzles.
 - **Depende de:** Fase 1 e um puzzle especificado pelo game design.
@@ -124,11 +127,13 @@ Detalhes, ordem de corte e riscos em [AI/MILESTONES](AI/MILESTONES.md).
 - **Decisões:** resolução interna, paleta e texel density.
 - **Não implementar:** produção em massa de cenários.
 
-> **Portão G2: mecânica central (D-011).** Validar um caso pequeno do escritório mental em papel ou greybox antes do inventário. É o maior risco do projeto. O teste da Fase 2c também informa esta decisão.
+> **Portão G2: mecânica central (D-011).** Validar um caso pequeno do escritório mental em papel ou greybox. É o maior risco do projeto. O inventário já não espera por ele: os documentos e as anotações ficam em uma coleção que o escritório pode ler. O teste da Fase 2c também informa esta decisão.
 
 ## Fase 4: Inventário e save
 
-- **Depende de:** Fase 2 e G2.
+> **Implementada em 26/12/2026,** junto com vida, documentos e inspeção. Aguarda a primeira partida. A volta entre mapas foi testada, mas o jogo ainda só tem um mapa com save.
+
+- **Depende de:** Fase 2.
 - **Entregáveis:** adquirir, consultar e usar um item; estado persistente entre mapas e sessões.
 - **Aceite:** item e porta mantêm o estado após salvar e carregar.
 - **Riscos:** complexidade antes das decisões de cura e recarga.

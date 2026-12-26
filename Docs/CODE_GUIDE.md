@@ -44,6 +44,9 @@ São funções e structs que recebem valores e devolvem valores. Dá para entend
 | `Enemy/TDGEvidence.h` | Quanto esta lembrança ainda vale? |
 | `Enemy/TDGEnemyRules.h` | O que a criatura faz agora? |
 | `Prototype/TDGDialMotion.h` | Onde estão o disco e o dedo agora? Quantos estalos já passaram? |
+| `Inventory/TDGInventoryState.h` | Esta troca, esta soma ou esta combinação pode acontecer? |
+| `Health/TDGHealthRules.h` | Com esta vida, qual é a condição? |
+| `UI/TDGMenuRules.h` | O que esta tecla pede em um menu? Qual é o próximo da lista? |
 
 Leia cada uma junto com o teste correspondente em `Tests/`. Os testes descrevem o comportamento em frases.
 
@@ -172,6 +175,35 @@ flowchart LR
 
 **Experimente:** em `BP_PrototypeCharacter`, no componente `Footsteps`, mude `Length` do segundo passo de 75 para 50 e ande. O boneco passa a andar agachado, com os pés firmes: quem escolhe a animação é o tamanho do passo, e não a velocidade. Desfaça depois: com passos mais curtos, a criatura ouviria mais passos por metro.
 
+## 13. Fundação
+
+São cerca de 8 mil linhas. Não leia todas: siga três caminhos.
+
+**Um item, do chão à tela**
+
+1. `Environment/TDGWorldItem.cpp`, `HandleInteraction`: pede espaço ao inventário e só some do mapa se couber. Devolve a frase, sem saber quem a mostra.
+2. `Inventory/TDGInventoryState.cpp`: a regra. Repare que toda função trabalha em uma cópia e troca no fim. **É por isso que nada se perde pela metade.**
+3. `UI/TDGInterfaceComponent.cpp`, de `ShowResult` a `GiveControlsBack`: o único lugar que pausa o jogo, solta o mouse e devolve as teclas.
+4. `UI/TDGInventoryScreen.cpp`, `FindCommands`: os comandos saem da ficha do item. Não há lista de permissões.
+
+**Um registro, do relógio ao disco**
+
+1. `Environment/TDGCheckpoint.cpp`: pode registrar agora? Onde o jogador volta?
+2. `Persistence/TDGSaveSubsystem.cpp`, `SaveAt`: junta tudo, confere e grava. `Load` faz o contrário: reabre o mapa e guarda o que falta aplicar.
+3. `Persistence/TDGWorldStateSubsystem.cpp`: cada objeto com ID entrega e recebe números com nome.
+4. `Persistence/TDGSaveFile.cpp`: os dois arquivos. Nunca grava em cima do mais novo.
+
+**Um puzzle, da foto à chave**
+
+1. `Puzzles/TDGPuzzleComponent.cpp`, `Submit`: recebe a resposta inteira e diz se está certa.
+2. `Environment/TDGLockComponent.cpp`, `Try`: por que não abre. O dono pergunta antes de se mexer.
+3. `Environment/TDGDrawer.cpp` e `TDGOpening.cpp`: usam a mesma tranca, e cada um se move do seu jeito.
+4. `Encounter/TDGEncounter.cpp`, à parte: o que acontece quando ela pega alguém.
+
+**O detalhe que costuma confundir:** ao carregar, o estado chega **depois** do `BeginPlay` de todos e **antes** do primeiro quadro. Um objeto não pode decidir nada no `BeginPlay` como se já soubesse se foi usado. Quem precisa esperar escuta `OnReady`, do estado do mundo.
+
+**Experimente:** em `BP_FoundationDoor`, na porta do arquivo, troque `State` de `Trancada` para `Livre` e jogue. A criatura passa a fazer ronda lá dentro sem nenhuma outra mudança. Depois desfaça.
+
 ## Onde mexer para
 
 | Quero | Vou em |
@@ -179,7 +211,13 @@ flowchart LR
 | Mudar velocidade, giro andando ou giro mirando (`Aim Turn Rate`) | Asset `DA_Locomotion`, sem recompilar |
 | Mudar uma tecla | Asset `IMC_Prototype` |
 | Criar uma zona de câmera | Arraste `TDGCameraZone` para o mapa, ajuste `Extent` e escolha a `Camera` |
-| Criar um objeto interativo | Classe que implemente `ITDGInteractable`. Use `TDGPrototypeSwitch` como exemplo |
+| Criar um objeto interativo | Classe filha de `ATDGInteractableActor` que escreva `HandleInteraction`. `ATDGExaminable` é o exemplo mais curto |
+| Criar item, papel, porta trancada, gaveta, puzzle ou ponto de registro | Nada de código: [Montar uma fase](GAMEPLAY_SYSTEMS.md#montar-uma-fase-com-estas-peças) |
+| Mudar a aparência de uma tela | `WBP_*`, em `Content/TDG/UI/`. As regras estão em [ART_PIPELINE](ART_PIPELINE.md#interface) |
+| Mudar quanto custa ser pego | Asset `DA_Capture`, sem recompilar |
+| Mudar quanto a gaze cura | `Healing` em `DA_Item_Gauze` |
+| Mudar uma tecla da fundação | Asset `IMC_Foundation` |
+| Mudar os textos de objetivo e o final | Ator `Objetivo`, no mapa da fundação |
 | Mudar dano, alcance, cadência, tempo de carga ou empurrão | Assets `DA_Pistol`, `DA_Knife` e `DA_KnifeHeavy`, sem recompilar |
 | Mudar o quanto o mouse desvia a mira, o ângulo da trava ou o tempo de erguer a arma | Componente `Combat` em `BP_PrototypeCharacter` |
 | Mudar a velocidade do cursor da mira | `Aim Cursor Speed` em `BP_PrototypeController` |
@@ -219,3 +257,4 @@ flowchart LR
 | 10 | Máquina de estados, malha de navegação, timers, sorteio com semente |
 | 11 | Contextos de input com prioridade, movimento por regra em vez de animação, o que some e o que fica quando o mapa recomeça |
 | 12 | Esqueleto e pesos, Blend Space, Layered Blend per Bone, animação pela distância (distance matching), interpolação de rotações (slerp) |
+| 13 | Data Assets e Asset Manager, `SaveGame`, ordem de criação do mundo, UMG e foco de teclado, `SceneCapture2D`, soma de conferência (CRC) |

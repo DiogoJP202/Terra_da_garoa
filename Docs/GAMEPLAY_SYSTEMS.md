@@ -1,6 +1,6 @@
 # Sistemas de gameplay
 
-Atualize a coluna de estado no mesmo commit que mudar o sistema. Os sistemas das fases 1, 2b, 2c e 2d são protótipo: passam nos testes, mas ainda não foram avaliados por jogadores de fora. O estilo visual não é gameplay e está em [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md#estilo-visual).
+Atualize a coluna de estado no mesmo commit que mudar o sistema. Os sistemas das fases 1, 2b, 2c e 2d são protótipo: passam nos testes, mas ainda não foram avaliados por jogadores de fora. Os da [fundação](#fundação) são definitivos no código e provisórios no conteúdo, e ninguém os jogou ainda. O estilo visual não é gameplay e está em [TECHNICAL_ARCHITECTURE](TECHNICAL_ARCHITECTURE.md#estilo-visual).
 
 Estados: `Implementado e validado`, `Implementado e não validado`, `Planejado`, `Bloqueado`, `Aguardando decisão`, `Descartado`.
 
@@ -10,15 +10,18 @@ Estados: `Implementado e validado`, `Implementado e não validado`, `Planejado`,
 | Câmera por zonas | Implementado, aguardando playtest | 1 | Movimentação |
 | Câmera de terceira pessoa | Descartado e removido ([D-010](DECISIONS.md)) | 1 | Movimentação |
 | Interação de teste | Implementado, aguardando playtest | 1 | Movimentação |
-| Interação unificada | Bloqueado | 2 | Especificação de um puzzle |
+| Interação unificada | Implementado, aguardando playtest | 2 | Movimentação |
 | Mira e ataque de teste | Implementado, aguardando playtest | 2b | Câmera |
 | Som por salas e portas | Implementado, aguardando playtest | 2c | Movimentação |
 | Criatura que caça pelo som | Implementado, aguardando playtest | 2c | Som |
 | Chuva e trovão cobrindo ruídos | Implementado, aguardando playtest | 2c | Som |
 | Telefone de disco e ramais | Implementado e aceito pelo desenvolvedor, aguardando playtest | 2d | Som, criatura |
 | Corpo animado do jogador | Implementado e aceito pelo desenvolvedor, aguardando playtest | Antes do [M3](AI/MILESTONES.md#m3-ouvinte-definitivo) | Movimentação, som, mira |
-| Inventário e recursos | Aguardando decisão | 4 | Mecânica central, regras de cura e recarga |
-| Persistência (save) | Planejado | 4 | IDs estáveis nos objetos |
+| Inventário, documentos e inspeção | Implementado, aguardando playtest | 4 | Interação |
+| Vida, curativo e captura | Implementado, aguardando playtest | 4 | Criatura, inventário |
+| Persistência (save) | Implementado, aguardando playtest | 4 | IDs estáveis nos objetos |
+| Puzzles, gavetas e portas trancadas | Implementado, aguardando playtest | 2 e 4 | Interação, inventário, save |
+| Recarga e munição | Aguardando decisão | 5 | Combate |
 | Combate | Aguardando decisão | 5 | Esquema de controle, A ou B |
 | Inimigo comum | Planejado | 6 | Combate |
 | Investigação e escritório mental | Aguardando decisão | 7 | Design do escritório, mecânica central |
@@ -226,14 +229,95 @@ Estados: `Implementado e validado`, `Implementado e não validado`, `Planejado`,
 - [ ] O controle continua igual ao da cápsula.
 - [ ] Dá para achar o personagem no escuro.
 
+## Fundação
+
+**Mapa:** `Content/TDG/Prototypes/Foundation/L_Prototype_Foundation`, com rua, recepção, escritório, corredor, copa, depósito e arquivo.
+
+**Objetivo:** buscar a pasta do apartamento 32 no arquivo trancado e voltar para a rua. Os textos são de teste, não a história do jogo.
+
+| Tecla | O que faz |
+|---|---|
+| `WASD`, `Shift`, `Ctrl` | Andar, correr, passo leve |
+| `E` | Pegar, ler, abrir, usar |
+| `Tab` ou `I` | Pertences e documentos. Pausa o jogo |
+| `P` ou `Esc` | Pausa |
+| `0` a `9` | Discar no orelhão ou escrever o número no cadeado |
+
+O movimento é o relativo à câmera (B). A troca entre A e B, com `1` e `2`, continua só nos mapas de protótipo.
+
+**Inventário**
+
+- São 8 espaços. Papéis e anotações não ocupam nenhum.
+- Só aparecem os comandos que o item aceita: usar, equipar, examinar, combinar, mover, organizar e descartar.
+- Sem espaço, o item fica onde está. Combinar só acontece se o resultado couber.
+- Item essencial não pode ser descartado. Descartar destrói, depois de confirmar.
+- Equipar a lanterna a acende. É o único item de equipar.
+
+**Documentos e inspeção**
+
+- Ler um papel do mapa o guarda nos documentos. O que está preso à parede ou à mesa também entra na coleção, mas continua no lugar.
+- Na inspeção, `WASD` ou arrastar o mouse gira o objeto, `Q`, `E` ou a roda aproximam e `R` endireita. Uma pista só pode ser anotada depois de virar o objeto para ela e chegar perto.
+
+**Vida e captura**
+
+| Condição | Vida, de 100 |
+|---|---|
+| Estável | mais de 75 |
+| Ferido | até 75 |
+| Grave | até 50 |
+| Crítico | até 25 |
+
+- Ser pego custa 40. Ela segura por 1,2 s, solta e fica parada por 3 s.
+- A gaze devolve 45. Sem ferimento, ela não é gasta.
+- Sem vida, o jogador volta ao último registro e perde o que veio depois dele.
+- Os números estão em `DA_Capture` e na ficha da gaze.
+
+**Registro**
+
+- Bater o ponto na copa registra o progresso. Não dá para registrar com a criatura atrás do jogador.
+- O que fica guardado e o que recomeça está em [P0_STATUS](P0_STATUS.md#o-que-o-save-guarda).
+
+**Trancas e puzzles**
+
+- `E` destranca com a chave certa, se o jogador a tiver, e o segundo `E` abre. A chave errada só pode ser testada pelo inventário.
+- Porta trancada também segura a criatura. O som passa como em qualquer porta fechada.
+- Quem já sabe o número do cadeado pode usá-lo sem ter achado a foto.
+
+**Critérios de aceite**
+
+- [ ] Dá para concluir sem que ninguém explique as teclas.
+- [ ] As letras das telas são legíveis na distância normal do monitor.
+- [ ] O caminho da foto até a chave é entendido sem ajuda.
+- [ ] Ser pego assusta sem parecer injusto.
+- [ ] Ninguém perde progresso sem entender por quê.
+
+### Montar uma fase com estas peças
+
+Nada aqui pede código. As peças estão em `Content/TDG/Prototypes/Foundation/`. Um exemplo de cada uma está no mapa.
+
+| Para ter | Faça |
+|---|---|
+| Um item novo | Crie um Data Asset do tipo `TDGItemDefinition` em qualquer pasta de `Content/TDG`, com um `Id` que nunca mais muda. Ponha um `BP_WorldItem` no mapa e escolha a ficha em `Item` |
+| Um papel | Ficha do tipo `TDGDocumentDefinition` e um `BP_WorldPaper`. Marque `Stays In Place` se ele não sai de onde está |
+| Dois itens que viram um | Data Asset do tipo `TDGItemRecipe` |
+| Uma pista escondida em um objeto | Na ficha dele, em `Points`: o lado, o quanto aproximar, a frase e a anotação que ele revela |
+| Uma porta com chave | `BP_FoundationDoor`. No componente `Lock`, ponha `State` em `Trancada` e escolha `Key` |
+| Um trinco de um lado só | O mesmo, com `State` em `Trinco de um lado`. `Bolt In Front` diz de que lado ele está |
+| Uma gaveta | `BP_FilingCabinet`. Ponha os itens no lugar com ela fechada e liste-os em `Contents` |
+| Um cadeado de números | `BP_PadlockCabinet`. No componente de puzzle, `Puzzle Id` e `Answer` |
+| Um puzzle que solta outra coisa | Em `Releases`, aponte a porta ou a gaveta. Em `Conditions`, o que precisa ter acontecido antes |
+| Um ponto de registro | `BP_PunchClock`, com um `Checkpoint Id` que não se repete no jogo. A seta marca onde o jogador volta |
+| Um objetivo com final | `TDGGoal`: o documento a buscar, os dois textos de objetivo e o final |
+| Captura que fere e solta | Um `TDGEncounter` no mapa, com `DA_Capture` |
+
+**Antes de salvar um mapa:** com uma porta trancada, o `RecastNavMesh` dele precisa de `Runtime Generation` em `Dynamic Modifiers Only`. Os testes `TerraDaGaroa.Art` reprovam o mapa que esquecer isso, repetir um ID ou passar do limite de luzes com sombra.
+
 ## Fases seguintes
 
 Critérios de aceite vindos do quadro da equipe. As regras serão detalhadas no início de cada fase.
 
 | Sistema | Aceite |
 |---|---|
-| Interação unificada | Uma interação comum funciona, dá feedback e permite uma condição de puzzle |
-| Inventário | Adquirir, consultar e usar um item de teste, com estado persistente |
 | Combate | Um encontro com arma à distância e corpo a corpo, sem lógica duplicada por câmera |
 | Inimigo comum | Percebe, aproxima, ataca, recupera e reage, com perigo legível |
 | Escritório mental | Entrada, saída e uma investigação pequena completa |

@@ -74,6 +74,7 @@ Se a Unreal estiver em um local não detectado, defina a variável de ambiente `
 | `.\Scripts\New-Package.ps1` | Gera em `Builds/` uma versão que roda fora do editor |
 | `.\Scripts\New-Package.ps1 -StartMap L_Prototype_Creature` | O mesmo, abrindo direto no mapa da criatura |
 | `.\Scripts\New-Package.ps1 -StartMap L_Prototype_Phone` | O mesmo, abrindo direto no mapa do telefone |
+| `.\Scripts\New-Package.ps1 -StartMap L_Prototype_Foundation` | O mesmo, abrindo na demonstração completa |
 
 As builds têm nomes como `TerraDaGaroa-v0.2.0.19-mira`: a última versão, quantos commits vieram depois dela e o assunto, tirado da branch. Use `-Name laser` para escolher o assunto e `-WhatIf` para ver o nome sem gerar nada.
 
@@ -115,6 +116,15 @@ Abra o projeto e aperte Play, ou execute um pacote gerado. No mapa que abre com 
 | `0` a `9`, em cima ou no teclado numérico | Discar |
 | `E` ou `WASD` | Largar o fone. Uma ligação em andamento continua |
 
+**Na demonstração da fundação,** `L_Prototype_Foundation`, busque a pasta do apartamento 32 no arquivo trancado e volte para a rua. O jogo abre em uma tela de início e grava o progresso no relógio de ponto da copa. Ser pego fere, mas não termina a partida. Para chegar a ela, use o pacote com `-StartMap` ou abra o mapa no editor: a tecla `M` não passa por ela.
+
+| Tecla | Ação |
+|---|---|
+| `WASD`, `Shift`, `Ctrl` | Andar, correr, andar quase sem som |
+| `E` | Pegar, ler, abrir, usar |
+| `Tab` ou `I` | Pertences e documentos |
+| `P` ou `Esc` | Pausa, com o objetivo e os controles |
+
 ## Estrutura
 
 ```
@@ -140,6 +150,7 @@ Pastas de conteúdo nascem junto com o primeiro asset real. Experimentos ficam e
 | [TESTING](Docs/TESTING.md) | Testes e playtests |
 | [DECISIONS](Docs/DECISIONS.md) | Decisões e justificativas |
 | [ROADMAP](Docs/ROADMAP.md) | Fases e dependências |
+| [P0_STATUS](Docs/P0_STATUS.md) | Estado da fundação: o que foi testado e o que falta |
 
 ## Como contribuir
 

@@ -16,7 +16,7 @@ O tempo do jogo avança em passos fixos de 1/60 s. O resultado não depende da v
 | `TerraDaGaroa.Smoke.DefaultMapExists` | Mapa inicial renomeado ou movido, erro que só apareceria no jogo empacotado |
 | `TerraDaGaroa.Locomotion.*` | Direção errada, trava do corte que não solta, tanque influenciado pela câmera |
 | `TerraDaGaroa.Camera.*` | Câmera piscando na fronteira, personagem invertendo no corte, troca de modo que perde a câmera |
-| `TerraDaGaroa.Interaction.*` | Seleção de alvo errada, interação através da parede, porta que só funciona em uma opção |
+| `TerraDaGaroa.Interaction.*` | Seleção de alvo errada, foco que pula entre dois objetos, interação através da parede, porta que só funciona em uma opção |
 | `TerraDaGaroa.Combat.*` | Golpe que atravessa parede ou passa do alcance, disparo antes da hora, facada forte sem carga ou sem empurrão, alvo que avança sem parar ou não volta ao lugar |
 | `TerraDaGaroa.Aim.*` | Cursor que passa do limite ou vai para o lado errado, tiro que segue o chão, cabeça que não vale mais, trava no alvo errado, troca para o lado errado, personagem que anda mirando, dano diferente entre opções |
 | `TerraDaGaroa.Playtest.*` | Dados de playtest incompletos ou contados em dobro |
@@ -29,6 +29,14 @@ O tempo do jogo avança em passos fixos de 1/60 s. O resultado não depende da v
 | `TerraDaGaroa.Creature.*` | Criatura que sabe onde o jogador está, trava em porta, desiste sem motivo, sai do prédio, pega quem já está na rua, procura para sempre, muda de ideia a cada ruído ou ataca sem que dê para ouvir |
 | `TerraDaGaroa.Creature.Match.*` | Partida que não dá para ganhar ou perder, que não recomeça, que acaba sem o documento ou antes de o jogador sair do prédio, que muda com a câmera, que não se repete com a mesma semente ou que é registrada errado |
 | `TerraDaGaroa.Phone.*` | Telefone que ninguém atende ou que toca para sempre, disco que erra o número, dedo fora do furo, teclas de andar que não voltam, bilhete que não bate com os ramais, objeto que não dá para alcançar, puzzle que não dá para vencer |
+| `TerraDaGaroa.Inventory.*` | Item que some, se duplica ou é gasto pela metade, combinação sem espaço para o resultado, item essencial descartado |
+| `TerraDaGaroa.Documents.*` | Papel repetido, papel lido que volta a ser novo |
+| `TerraDaGaroa.Inspection.*` | Objeto que sai do quadro, pista que se revela sozinha, sobras ao reabrir |
+| `TerraDaGaroa.Interface.*` | Tecla presa, jogo que continua pausado, mouse solto, tela borrada |
+| `TerraDaGaroa.Health.*` | Morte repetida, curativo gasto à toa, captura logo depois de ser solto |
+| `TerraDaGaroa.Save.*` | Save perdido quando uma gravação falha, item que reaparece no mapa, estado que volta pela metade |
+| `TerraDaGaroa.Puzzles.*`, `TerraDaGaroa.Environment.*` | Recompensa em dobro, gaveta que entrega duas vezes, tranca que não segura o jogador ou não explica por quê |
+| `TerraDaGaroa.Foundation.*` | Demonstração que não dá para terminar. Um robô a joga inteira pelo teclado, uma vez sem ser pego e outra sendo pego, caindo e voltando do registro |
 | `TerraDaGaroa.Architecture.FoldersStayApart` | Pasta que inclui o que não deve: o som conhecendo o jogo, a criatura conhecendo o jogador, código definitivo usando o protótipo |
 | `TerraDaGaroa.Prototype.MapSetup` | Alvo faltando e porta na fronteira entre zonas |
 | `TerraDaGaroa.Prototype.WalkTheStreet` | Rua intransitável, câmera que não aparece, teclas `V` e `M` que não respondem |
@@ -74,6 +82,18 @@ Select-String -Path .\Saved\Automation\*\editor.log -Pattern 'RESULTADO jeito' |
 .\Scripts\Invoke-Tests.ps1 -Filter TDGLong.Phone.StillSolvable -ExtraArguments '-TDGFrom=1 -TDGCount=5'
 ```
 
+**Dá para terminar a fundação sem ser pego?** Um robô que só se guia pelo que ouve joga a demonstração do início ao fim. Não aprova nem reprova. Use depois de mexer no mapa ou na criatura. O log ganha uma linha `PARTIDA` por jogo, com o fim, o tempo e onde ele foi pego:
+
+```powershell
+.\Scripts\Invoke-Tests.ps1 -Filter TDGLong.Foundation.UnseenRate -ExtraArguments '-TDGFrom=1 -TDGCount=4'
+```
+
+**O save sobrevive a fechar o jogo?** Rode duas vezes seguidas, com o mesmo nome. A primeira joga e registra. A segunda abre outro processo, continua, confere tudo e apaga o arquivo:
+
+```powershell
+.\Scripts\Invoke-Tests.ps1 -Filter TDGLong.Foundation.QuitAndComeBack -ExtraArguments '-TDGSave=Volta'
+```
+
 ### Como escrever
 
 - Arquivos em `Source/TerraDaGaroa/Tests/`, dentro de `#if WITH_DEV_AUTOMATION_TESTS`.
@@ -97,6 +117,7 @@ Registre aqui o que o teste automatizado não cobre: passos, resultado esperado 
 |---|---|---|
 | Imagem nativa em Windows com escala | Com escala de 125%, abrir o jogo em tela cheia e conferir que a imagem não está borrada | A Unreal desliga a resolução nativa por padrão. Ver [D-014](DECISIONS.md) |
 | Som da criatura | Jogar `L_Prototype_Creature` com fone. Dá para dizer de que lado e a que distância ela está? Nenhum teste escuta: eles só conferem volume, lado e abafamento | Os sons são provisórios |
+| Leitura das telas | Abrir `L_Prototype_Foundation` em 720p e em 1080p. Ler um papel, a descrição de um item e os controles, sem se aproximar do monitor | Os testes conferem tamanho e foco, mas não se a leitura cansa |
 | Avisos vermelhos na tela | Abrir o pacote Development sem parâmetros e percorrer o mapa. Nenhum aviso da engine deve aparecer | O excesso de luzes com sombra só foi notado em uma imagem do pacote |
 
 ## Playtests
@@ -249,21 +270,51 @@ Depois responda:
 
 O teste da criatura e a comparação entre A e B foram preparados com a cápsula. Não misture partidas da cápsula com partidas do boneco na mesma comparação.
 
+### Partida na fundação
+
+É a primeira vez que inventário, save, puzzle e criatura são jogados juntos. Reserve 20 minutos, com fone. Gere a build:
+
+```powershell
+.\Scripts\New-Package.ps1 -Name p0-foundation -StartMap L_Prototype_Foundation
+```
+
+**Primeira partida: jogue até o fim sem consultar nada.** Anote onde ficou parado e por quanto tempo. É a única vez em que você não sabe o caminho.
+
+**Segunda: procure defeito.**
+
+1. Aperte `Tab` no meio de uma corrida e feche. O personagem não pode continuar andando sozinho.
+2. No cadeado, erre o número, saia no meio e volte.
+3. Pelo inventário, use a chave antiga na porta do arquivo.
+4. Do orelhão, ligue para o depósito antes de entrar.
+5. Bata o ponto, seja pego até cair e veja se tudo voltou como estava no registro.
+6. Bata o ponto, feche com `Alt+F4`, abra de novo e continue.
+
+**Depois responda:**
+
+- Em que momento você não soube o que fazer?
+- Depois de apertar `E`, faltou alguma resposta na tela?
+- Dá para usar o inventário com ela por perto, ou ele quebra a tensão?
+- Alguém entenderia a foto sem ajuda?
+- Ser pego assustou, irritou ou pareceu injusto?
+- Os números estão bons? São 40 de dano por captura, 45 de cura e um só ponto de registro.
+
+O que mudar por causa das respostas está em [CODE_GUIDE](CODE_GUIDE.md#onde-mexer-para). Quase tudo é número em asset.
+
 ## Medição de desempenho
 
-Cada mapa do protótipo tem um modo que percorre de três a sete câmeras fixas em 360 e em 270 linhas, com o estilo do mapa, grava um CSV e uma imagem por passo e fecha o jogo em um a três minutos. No pacote Development:
+Cada mapa do protótipo tem um modo que percorre de três a nove câmeras fixas em 360 e em 270 linhas, com o estilo do mapa, grava um CSV e uma imagem por passo e fecha o jogo em um a três minutos. No pacote Development:
 
 ```powershell
 .\TerraDaGaroa.exe -TDGBench=nome -ResX=1920 -ResY=1080 -fullscreen
 ```
 
-Para medir outro mapa, ponha o nome dele logo depois do nome do jogo: `L_Prototype_Street`, `L_Prototype_Creature` ou `L_Prototype_Phone`. Para medir outro estilo, acrescente `-TDGStyle=DA_Style_Soft`.
+Para medir outro mapa, ponha o nome dele logo depois do nome do jogo: `L_Prototype_Street`, `L_Prototype_Creature`, `L_Prototype_Phone` ou `L_Prototype_Foundation`. Para medir outro estilo, acrescente `-TDGStyle=DA_Style_Soft`.
 
 O personagem aparece parado no meio de cada imagem, menos na de perto do orelhão, em que o jogo também o esconde. Até a `v0.4.0` ele ficava escondido, e mostrá-lo custou perto de 0,1 ms. Os números dos quatro mapas estão na [D-027](DECISIONS.md#d-027-o-passo-manda-na-animação-e-no-ruído).
 
 **Nos mapas da criatura e do telefone,** ela passa a medição inteira caçando, atraída por passos. No do telefone, a sétima câmera é a de perto do orelhão. Para chover, acrescente `-dpcvars="TDG.Weather=1"`. O custo dela está nas colunas `Exclusive/GameThread/` do CSV: `TDGSound`, `TDGCreature`, `Pathfinding` e `CharacterMovement`.
 
-Os arquivos vão para `Saved/Benchmarks/nome/`. Meça na tomada, sem outros programas pesados, e repita: duas medições que divergem mais de 10% não valem. Se divergirem, compare `GameThreadTime`: quando ele dobra junto com a GPU em uma cena parada, a causa é outro programa, não o jogo. Um vídeo no navegador também multiplica o tempo de GPU, e aí `GameThreadTime` quase não muda: meça o `L_Prototype_Camera` junto e compare com a tabela da [D-027](DECISIONS.md#d-027-o-passo-manda-na-animação-e-no-ruído).
+Os arquivos vão para `Saved/Benchmarks/nome/`. Meça na tomada, sem outros programas pesados, e repita: duas medições que divergem mais de 10% não valem. **Na bateria, os números triplicam,** e o computador pode sair da tomada no meio da medição sem que nada avise. Se divergirem, compare `GameThreadTime`: quando ele dobra junto com a GPU em uma cena parada, a causa é outro programa, não o jogo. Um vídeo no navegador também multiplica o tempo de GPU, e aí `GameThreadTime` quase não muda: meça o `L_Prototype_Camera` junto e compare com a tabela da [D-027](DECISIONS.md#d-027-o-passo-manda-na-animação-e-no-ruído).
 
 ## Imagens de cada câmera
 

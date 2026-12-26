@@ -33,6 +33,15 @@ Estados: `Aceita`, `Provisória`, `Aberta`, `Substituída`.
 | [D-025](#d-025-o-telefone-antes-do-teste-do-m1) | O telefone antes do teste do M1 | Aceita |
 | [D-026](#d-026-repositório-público-no-github) | Repositório público no GitHub | Aceita |
 | [D-027](#d-027-o-passo-manda-na-animação-e-no-ruído) | O passo manda na animação e no ruído | Aceita |
+| [D-028](#d-028-a-fundação-antes-da-mecânica-central) | A fundação antes da mecânica central | Aceita |
+| [D-029](#d-029-regras-em-c-e-telas-em-umg) | Regras em C++ e telas em UMG | Aceita |
+| [D-030](#d-030-itens-e-documentos-são-fichas-com-id) | Itens e documentos são fichas com ID | Aceita |
+| [D-031](#d-031-a-interação-devolve-um-resultado) | A interação devolve um resultado | Aceita |
+| [D-032](#d-032-ser-pego-fere-e-solta) | Ser pego fere e solta | Provisória |
+| [D-033](#d-033-save-em-dois-arquivos) | Save em dois arquivos | Aceita |
+| [D-034](#d-034-puzzle-tranca-e-consequência-separados) | Puzzle, tranca e consequência separados | Aceita |
+| [D-035](#d-035-porta-trancada-segura-os-dois) | Porta trancada segura os dois | Aceita |
+| [D-036](#d-036-cenário-provisório-de-caixas-vestidas) | Cenário provisório de caixas vestidas | Provisória |
 
 ---
 
@@ -353,3 +362,87 @@ O limite da [D-006](#d-006-renderer-forward-sem-lumen) é 8 ms. Com e sem o bone
 
 - **Consequências:** toda animação de andar começa com o pé esquerdo encostando, tem o direito na metade e não sai do lugar. Um teste confere. O tamanho do passo passa a variar com a velocidade, e de costas ele encurta de 75 para 58 cm.
 - **Estado:** aceita em 25/12/2026, junto com o boneco, depois da partida do desenvolvedor.
+
+## D-028: A fundação antes da mecânica central
+
+- **Data:** 25/12/2026
+- **Problema:** o roadmap deixava inventário, save e puzzles esperando a escolha da mecânica central e a planta da primeira fase. Nenhuma das duas tem data, e o prazo é curto.
+- **Alternativas:** esperar; ou fazer só o inventário.
+- **Decisão:** adiantar o que não depende delas: inventário, documentos, inspeção, vida, save, puzzle e trancas (fases 2 e 4), com conteúdo de teste e um mapa jogável do começo ao fim.
+- **Justificativa:** escolha do desenvolvedor. São peças que qualquer versão do jogo usa, e a equipe passa a montar uma fase sem programar cada objeto.
+- **Consequências:** a [D-011](#d-011-mecânica-central) continua aberta. Textos, nomes e objetos do mapa são de teste e não valem como história. O estado de cada etapa está em [P0_STATUS](P0_STATUS.md).
+
+## D-029: Regras em C++ e telas em UMG
+
+- **Data:** 25/12/2026
+- **Problema:** a equipe precisa mudar a aparência das telas sem mexer nas regras, e as regras precisam de teste sem abrir janela.
+- **Alternativas:** o HUD desenhado por código, que servia aos protótipos; telas inteiras em Blueprint, com a lógica dentro delas.
+- **Decisão:** cada tela tem uma classe C++, que sabe o que mostrar e o que cada tecla faz, e um Widget Blueprint, que só desenha. Um único componente do controller, `UTDGInterfaceComponent`, abre e fecha telas, pausa o jogo e devolve os controles. O módulo passou a usar `UMG`, `Slate` e `SlateCore`, da própria Unreal.
+- **Justificativa:** tecla presa, mouse solto e jogo pausado nascem de vários donos para a mesma coisa. Com um dono só, cada combinação cabe em um teste.
+- **Consequências:** inventário, vida, save e puzzle não conhecem a interface, e um teste confere. As telas são desenhadas em 640×360 e ampliadas 2, 3 ou 4 vezes, para a letra não borrar. Os mapas de protótipo continuam com o HUD antigo.
+
+## D-030: Itens e documentos são fichas com ID
+
+- **Data:** 25/12/2026
+- **Problema:** criar um item não pode pedir código, e renomear um arquivo não pode estragar um save.
+- **Alternativas:** uma tabela de dados única, que não aceita edição por duas pessoas ao mesmo tempo; o nome do arquivo como identificação.
+- **Decisão:** cada item, documento e receita é um Data Asset com um `Id` próprio, achado pelo Asset Manager. O que um item aceita (usar, combinar, descartar, examinar) é calculado a partir da ficha, sem lista de permissões. Documentos e pistas ficam em uma coleção à parte do inventário.
+- **Justificativa:** uma só fonte de verdade para cada pergunta. A partida da criatura e o objetivo do mapa perguntam à mesma coleção se o jogador tem o papel.
+- **Consequências:** toda operação do inventário acontece em uma cópia, que só vale se der certo inteira: nada some, duplica ou é gasto pela metade. Os campos `CustomState`, `InteractionTags` e `AudioReferences`, sugeridos na diretriz, ficaram de fora até um item precisar deles. O `Id` não muda depois que alguém salvou.
+
+## D-031: A interação devolve um resultado
+
+- **Data:** 25/12/2026
+- **Problema:** a porta não pode conhecer a tela, mas quem joga precisa saber por que ela não abriu.
+- **Alternativas:** o objeto avisar a interface; textos fixos por tipo de objeto.
+- **Decisão:** `Interact` devolve se deu certo, a frase e o que mostrar: um documento, um objeto ou um puzzle. Quem mostra é a interface. A interação ganhou um canal de colisão só dela, `TDGInteraction`.
+- **Justificativa:** a mesma porta serve ao HUD antigo, às telas novas e aos testes.
+- **Consequências:** todo objeto também avisa o Blueprint quando ganha foco, começa, termina, recusa, recebe um item ou muda de estado, mas as regras não podem depender desses avisos. `WeaponTrace`, `EnemySense` e `Interactable`, sugeridos na diretriz, não foram criados: nada hoje precisa que a arma ou a criatura vejam o cenário de outro jeito.
+
+## D-032: Ser pego fere e solta
+
+- **Data:** 25/12/2026
+- **Problema:** nos protótipos, ser pego termina a partida. Com exploração, itens e save, isso puniria demais.
+- **Alternativas:** voltar direto ao último registro; escapar apertando teclas.
+- **Decisão:** ser pego custa 40 de 100 de vida, e ela solta quem pegou, com 3 s de folga. Sem vida, o jogador volta ao último registro. Os números ficam em um Data Asset, `DA_Capture`, e quem junta criatura e vida é o ator `ATDGEncounter`, posto no mapa.
+- **Justificativa:** a criatura só ganhou a ordem de soltar. Percepção e velocidade não mudaram, e ela continua sem saber de vida ou de save.
+- **Medição:** um robô jogou 16 partidas inteiras no mapa novo, escolhendo o passo só pelo que ouvia dela, sem se esconder nem usar o telefone. Em 6 terminou sem nenhum arranhão. Dá para concluir sem se ferir, mas não de qualquer jeito.
+- **Consequências:** mapas sem esse ator, como os dois protótipos, continuam com a regra antiga.
+- **Estado:** provisória até alguém jogar.
+
+## D-033: Save em dois arquivos
+
+- **Data:** 25/12/2026
+- **Problema:** a gravação da Unreal não é atômica. Uma queda de energia no meio dela perderia o único save.
+- **Alternativas:** um arquivo só; gravar em um temporário e trocar os nomes.
+- **Decisão:** o save alterna `TerraDaGaroa_A.sav` e `_B.sav`, cada um com número de ordem e soma de conferência. Vale o mais novo que estiver inteiro. Carregar sempre reabre o mapa e só depois aplica o estado.
+- **Justificativa:** o arquivo bom nunca é tocado enquanto o outro é gravado. Reabrir o mapa faz criatura, relógios e ouvintes nascerem de novo, sem sobras.
+- **Consequências:** cada objeto que muda tem um ID gravado no mapa, criado ao pôr o objeto pelo editor e refeito ao copiá-lo. Um teste reprova ID repetido ou vazio. Não dá para registrar durante a caçada, preso, caindo ou sem espaço livre no ponto de volta. O que fica e o que volta ao começo está em [P0_STATUS](P0_STATUS.md#o-que-o-save-guarda).
+
+## D-034: Puzzle, tranca e consequência separados
+
+- **Data:** 25/12/2026
+- **Problema:** o puzzle do Luiz ainda não chegou, e a fase vai ter mais de um.
+- **Alternativas:** um puzzle por classe, com a gaveta e a porta dentro dele.
+- **Decisão:** `UTDGPuzzleComponent` só recebe uma resposta inteira e diz se está certa. Quem a recolhe é outro: o cadeado na tela ou o disco do telefone. Quem sofre a consequência cumpre `ITDGReleasable`, uma função só. A tranca, `UTDGLockComponent`, é separada de estar aberto ou fechado, e é a mesma para porta e gaveta.
+- **Justificativa:** número, telefone, chave e porta se combinam sem código novo.
+- **Consequências:** saber o número basta para abrir o cadeado, mesmo sem ter achado a foto, como já acontece com o ramal: a investigação vira conhecimento de quem joga. Um teste reprova um mapa em que uma chave que some serve a duas fechaduras.
+
+## D-035: Porta trancada segura os dois
+
+- **Data:** 26/12/2026
+- **Problema:** uma tranca que só vale para o jogador deixaria a criatura atravessar, e ela ficaria empurrando a porta.
+- **Alternativas:** uma regra nova na criatura; tirar a porta da navegação para sempre.
+- **Decisão:** porta trancada conta como passagem que não se atravessa, igual a uma janela, e corta a rota enquanto estiver trancada. O som passa como em qualquer porta fechada.
+- **Justificativa:** a criatura já sabia o que fazer nesse caso: vai até perto, escuta e volta à ronda.
+- **Consequências:** a navegação do mapa precisa aceitar mudanças com o jogo rodando (`Runtime Generation` em `Dynamic Modifiers Only`), e um teste reprova um mapa com tranca que esqueça isso. Os mapas antigos não mudaram. `E` usa a chave certa, se o jogador a tiver. A errada só se testa pelo inventário.
+
+## D-036: Cenário provisório de caixas vestidas
+
+- **Data:** 26/12/2026
+- **Problema:** a demonstração precisa parecer um prédio brasileiro antes de a arte definitiva existir, e a planta vai mudar.
+- **Alternativas:** caixas cinza; modelar cada sala no Blender.
+- **Decisão:** paredes, pisos e tetos são caixas da Unreal com o material `M_PSXWorld`, que tira a textura da posição no mundo. Mover ou esticar uma parede não estica a textura. Portas, placas e móveis são modelos simples, feitos por script.
+- **Justificativa:** a planta muda sem refazer arte.
+- **Consequências:** cada sala tem as próprias paredes, para cada lado ter seu acabamento. O renderer só dá sombra a quatro luzes que se encostam. Passou disso, a sombra de uma delas some, e a luz atravessa a parede. Por isso cada luz com sombra alcança no máximo outras três, e um teste confere. Tudo fica em `Prototypes/Foundation/` até o artista trocar.
+- **Estado:** provisória, à espera da equipe.

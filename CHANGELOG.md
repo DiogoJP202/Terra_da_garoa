@@ -4,16 +4,31 @@ Formato inspirado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/)
 
 ## Não lançado
 
-Primeiro personagem animado do projeto, provisório, aceito pelo desenvolvedor.
+Fundação do gameplay: inventário, documentos, inspeção, vida, save, puzzles e trancas, com um mapa jogável do começo ao fim. Ninguém a jogou ainda. Antes dela, o primeiro personagem animado do projeto, provisório, aceito pelo desenvolvedor.
 
 ### Adicionado
 
+- Mapa `L_Prototype_Foundation`: rua com chuva, recepção, escritório, corredor, copa, depósito e um arquivo trancado, com tela de início, objetivo e final. Arte provisória feita por script em `Art/Foundation/`.
+- Inventário de 8 espaços: pegar, juntar, mover, organizar, combinar, equipar, usar e descartar.
+- Documentos e anotações, que não ocupam espaço e podem ser relidos.
+- Inspeção de objetos em 3D, com pistas que só aparecem ao virar e aproximar.
+- Vida em cinco condições, com monitor cardíaco, gaze que cura e captura que fere e solta.
+- Save no relógio de ponto, em dois arquivos com conferência. Continuar, começar de novo e voltar ao último registro.
+- Puzzles reutilizáveis, cadeado de números e gavetas.
+- Portas com chave, com trinco de um lado, bloqueadas ou quebradas. A porta trancada também segura a criatura.
+- Telas de início, pausa, pertences, documentos, inspeção, cadeado e fim, feitas em UMG, com as letras VT323 e Special Elite.
+- `Tab` ou `I` abre o inventário também nos mapas da criatura e do telefone.
+- Material `M_PSXWorld`, para vestir caixas sem esticar a textura.
+- Um robô joga a demonstração inteira pelo teclado, sem ser pego e sendo pego.
 - Boneco animado no lugar da cápsula do jogador, nos quatro mapas: respira, anda, corre, troca os pés ao girar, agacha no passo leve e mira com as duas mãos. Fontes em `Art/Dummy/`.
 - Tecla `B`, que troca entre o corpo que dobra e o corpo em partes rígidas.
 - Regras de arte para personagens, e testes que reprovam escala, frente, faces, material e caminhada errados.
 
 ### Alterado
 
+- Porta, janela e objeto interativo saíram de `Prototype/`. Os mapas antigos continuam iguais.
+- Usar um objeto devolve um resultado, com a frase que o jogador lê. A interação ganhou um canal de colisão próprio e não perde mais o foco entre dois objetos vizinhos.
+- No orelhão, a tela mostra o número já discado e como largar o fone.
 - O passo avança com a distância andada, e o ruído sai quando o pé encosta no chão. De costas, os passos ficam mais curtos.
 - A medição de desempenho mostra o personagem.
 

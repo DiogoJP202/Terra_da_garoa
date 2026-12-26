@@ -23,6 +23,8 @@ Em inglês, como o resto dos identificadores, sem acentos, espaços ou cedilha. 
 | Animation Blueprint | `ABP_Nome` | `ABP_Protagonist` |
 | Blueprint | `BP_Nome` | `BP_Phone` |
 | Som | `S_Nome` | `S_DoorCreak` |
+| Tela | `WBP_Nome` | `WBP_Inventory` |
+| Ficha de item, papel ou receita | `DA_Item_Nome`, `DA_Doc_Nome`, `DA_Recipe_Nome` | `DA_Item_KeyArchive` |
 
 Sufixos de textura: `_D` cor, `_N` normal, `_E` emissivo, `_M` máscara.
 
@@ -84,7 +86,7 @@ Com 64 px por metro, um pixel da textura equivale a cerca de um pixel da imagem 
 
 ## Materiais
 
-Um só material-base, `M_PSX`, em `Content/TDG/Materials/`. Crie uma instância (`MI_`) por superfície e mexa nos parâmetros. **Material novo do zero não treme nem distorce**, e fica fora do estilo.
+O material-base dos objetos é `M_PSX`, em `Content/TDG/Materials/`. Crie uma instância (`MI_`) por superfície e mexa nos parâmetros. **Material novo do zero não treme nem distorce**, e fica fora do estilo.
 
 | Parâmetro | Uso |
 |---|---|
@@ -92,6 +94,8 @@ Um só material-base, `M_PSX`, em `Content/TDG/Materials/`. Crie uma instância 
 | `Glow` | Brilho próprio: janela acesa, lâmpada |
 | `Roughness`, `Specular` | Brilho das luzes. Chão molhado usa 0,24 e 0,7; superfície seca, o padrão |
 | `Opacity` | Transparência por pontos, junto com o alfa da textura. Exige trocar o `Blend Mode` da instância para `Masked` |
+
+**Paredes, pisos e tetos feitos de caixas** usam `M_PSXWorld`. Ele tira a textura da posição no mundo, e não da malha: dá para mover ou esticar a caixa sem esticar o desenho. `MetersU` e `MetersV` dizem quantos metros a textura cobre. Ele treme como o outro, mas não distorce. Serve enquanto a planta muda ([D-036](DECISIONS.md#d-036-cenário-provisório-de-caixas-vestidas)); um cômodo modelado usa `M_PSX`.
 
 Pixel grande, redução de cores e dithering são aplicados na imagem inteira. **Não os pinte na textura.**
 
@@ -105,7 +109,28 @@ A luz é dinâmica, sem lightmaps ([D-006](DECISIONS.md)).
 
 - Cada luz com sombra pode alcançar até três outras. Passou disso, a engine desliga a sombra de alguma e avisa em vermelho na tela. Desligue `Cast Shadows` nas de preenchimento.
 - Limite o raio de cada luz (`Attenuation Radius`) ao ambiente dela.
+- Luz sem sombra atravessa parede. Mantenha o raio dela curto, para não clarear o cômodo vizinho.
+- Dê a cada cômodo as próprias paredes, com um lado só à vista. Uma parede dividida por dois cômodos não aceita dois acabamentos.
 - Não há reflexo em tempo real: evite materiais que dependam de espelhar a cena.
+
+## Interface
+
+As telas (`WBP_*`) ficam em `Content/TDG/UI/` e são editadas na Unreal. As texturas e os sons delas saem de `Art/UI/`.
+
+- **Desenhe em 640×360.** A Unreal amplia 2, 3 ou 4 vezes, e a letra não borra. Use posições inteiras.
+- **Texturas** seguem as mesmas regras das outras. Os ícones de item têm fundo transparente e saem de `Art/Foundation/make_items.py`.
+- **Letras:** `Font_Menu` (VT323) nos menus e `Font_Paper` (Special Elite) nos papéis. Corpo 12 é o menor que foi conferido em 720p. As licenças estão em `Art/Fonts/`, ao lado de cada letra, e precisam continuar lá.
+- **Não mude o nome** de um elemento que a classe da tela procura. A Unreal recusa compilar a tela e diz qual falta.
+
+| Uso | Cor |
+|---|---|
+| Fundo | `#101212` |
+| Verde industrial | `#283832` |
+| Metal | `#68665C` |
+| Papel | `#D6C9AA` |
+| Fósforo do monitor | `#8EB78A` |
+| Seleção | `#CF9D58` |
+| Perigo, sobre papel | `#913B35` |
 
 ## Exportação do Blender
 

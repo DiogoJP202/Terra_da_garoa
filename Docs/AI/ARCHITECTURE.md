@@ -297,7 +297,7 @@ sequenceDiagram
 - **Onde ela não entra, ela escuta.** Se o ruído veio da rua ou por uma janela, ela vai até a abertura e fica ali enquanto houver barulho do outro lado.
 - **A porta só fica aberta ou fechada no M1,** e ela deixa abertas as que atravessa. A porta encostada quase não mudou a [simulação](PROTOTYPE.md#portas-que-ficam-como-foram-deixadas).
 - **Se não sair do lugar em 3 s,** ela refaz a rota. Na segunda vez, desiste e volta à ronda. Isso fica no registro, com o nome da abertura mais próxima.
-- **O M1 tem uma porta própria,** `ATDGPrototypeOpening`, que fica como foi deixada. A do mapa de câmera fecha sozinha, e nas portas de dentro isso apagaria a consequência de esquecê-las abertas. A da rua é a exceção: `SpringSeconds` a fecha depois de 3 s ([D-024](../DECISIONS.md#d-024-a-porta-da-rua-se-fecha-sozinha)). A definitiva vem com a Fase 2.
+- **O M1 tem uma porta própria,** hoje `ATDGOpening`, que fica como foi deixada. A do mapa de câmera fecha sozinha, e nas portas de dentro isso apagaria a consequência de esquecê-las abertas. A da rua é a exceção: `SpringSeconds` a fecha depois de 3 s ([D-024](../DECISIONS.md#d-024-a-porta-da-rua-se-fecha-sozinha)). Em 25/12/2026 ela virou a porta definitiva e ganhou trancas ([D-035](../DECISIONS.md#d-035-porta-trancada-segura-os-dois)).
 
 **Proteção dos puzzles.** Todo objeto que uma criatura pode mexer tem uma categoria:
 

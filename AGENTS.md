@@ -4,7 +4,12 @@ Fonte única das regras do projeto, para pessoas e agentes. O [CLAUDE.md](CLAUDE
 
 ## Contexto
 
-Terra da Garoa é um survival horror autoral com estética PSX, feito como TCC por uma equipe pequena. Está em pré-produção: **só existem protótipos**: câmera, movimento, interação e mira (fases 1 e 2b) e a criatura que caça pelo som (Fase 2c), à espera de playtest; o telefone de disco que a atrai (Fase 2d), que fica no jogo; o visual PSX da Fase 3, à espera de aprovação da equipe; e um boneco animado provisório no lugar da cápsula do jogador, aceito pelo desenvolvedor. Consulte o estado em [GAMEPLAY_SYSTEMS](Docs/GAMEPLAY_SYSTEMS.md) e a fase atual em [ROADMAP](Docs/ROADMAP.md).
+Terra da Garoa é um survival horror autoral com estética PSX, feito como TCC por uma equipe pequena. Está em pré-produção. Existem:
+
+- **A fundação do gameplay** (fases 2 e 4): inventário, documentos, inspeção, vida, save, puzzles e trancas, com um mapa jogável do começo ao fim e conteúdo de teste. Ninguém a jogou ainda. O estado está em [P0_STATUS](Docs/P0_STATUS.md).
+- **Protótipos:** câmera, movimento e mira (fases 1 e 2b) e a criatura que caça pelo som (Fase 2c), à espera de playtest; o telefone de disco que a atrai (Fase 2d), que fica no jogo; o visual PSX da Fase 3, à espera de aprovação da equipe; e um boneco animado provisório no lugar da cápsula do jogador, aceito pelo desenvolvedor.
+
+Consulte o estado em [GAMEPLAY_SYSTEMS](Docs/GAMEPLAY_SYSTEMS.md) e a fase atual em [ROADMAP](Docs/ROADMAP.md).
 
 O desenvolvedor responsável precisa conseguir manter e explicar todo o código sem depender de IA. Explique decisões e trade-offs, avance em etapas pequenas e não gere grandes volumes de código sem dizer para que servem.
 
@@ -46,6 +51,9 @@ Só acrescente comandos a esta tabela depois de executá-los com sucesso.
 - Não adicione plugin, módulo ou framework sem registrar o motivo em [DECISIONS](Docs/DECISIONS.md).
 - Não crie pastas vazias nem código para fases futuras.
 - `Sound/` não inclui nenhuma outra pasta do jogo, e `Enemy/` e `Weather/` só incluem `Sound/`: a criatura não pode saber onde o jogador está nem se chove. Um teste confere.
+- Regra não conhece tela: `Inventory/`, `Documents/`, `Health/`, `Persistence/` e `Puzzles/` não incluem `UI/`. Só `Encounter/` conhece a criatura e a vida ao mesmo tempo. O mesmo teste confere.
+- Objeto do mapa que precisa ser lembrado pelo save leva um `UTDGPersistentComponent`. O estado chega depois do `BeginPlay`: não decida nada nele como se já soubesse o que aconteceu.
+- `Id` de item, documento, puzzle e ponto de registro não muda depois que alguém salvou.
 - Nada fora de `Source/TerraDaGaroa/Prototype/` inclui arquivos dessa pasta. Ela será descartada. Só os testes podem usá-la.
 
 ## Convenções
@@ -104,6 +112,9 @@ Antes de dizer que algo funciona, compile os dois targets e rode os testes. Rela
 | O console não abre em teclado brasileiro | Nenhuma tecla do ABNT2 é a que a Unreal espera | Use a tecla à esquerda do `1`. Ela foi acrescentada em `Config/DefaultInput.ini` |
 | Gatilho dispara antes de o jogador chegar, até através da parede | A esfera de interação do personagem tem 1,80 m de raio e também encosta em caixas de gatilho | Conte só o corpo: compare o componente que encostou com `GetRootComponent()`, como em `ATDGCameraZone` e `ATDGPrototypeMatch` |
 | Osso parado em teste, embora a animação funcione no jogo | Sem imagem, a engine não atualiza os ossos de uma malha que ninguém vê | Ponha `VisibilityBasedAnimTickOption` em `AlwaysTickPoseAndRefreshBones` no teste, como em `TDGDummyTest.cpp` |
+| Porta destrancada que a criatura continua sem atravessar | A navegação do mapa não aceita mudanças com o jogo rodando | No `RecastNavMesh` do mapa, `Runtime Generation` em `Dynamic Modifiers Only`, e reconstrua a navegação |
+| Tela que recusa compilar no editor, com "required widget binding" | Um elemento da tela mudou de nome ou foi apagado | Devolva o nome que a classe em `UI/` procura (`BindWidget`) |
+| Medição de desempenho com números que triplicam | O computador está na bateria | Ligue na tomada e meça de novo |
 | Jogo mudo | A Unreal zera o volume quando a janela perde o foco | Clique na janela do jogo |
 | Erro de redefinição que só aparece depois do commit ou em um clone | A Unreal junta vários `.cpp` em um só, menos os que têm mudança sem commit. Dois nomes iguais em namespaces anônimos só se encontram depois | Use nomes diferentes e compile de novo depois do commit |
 | Mudança feita à mão em `Saved/Config/Windows/Engine.ini` do pacote some | A engine apaga o arquivo ao fechar | Use `Config/UserEngine.ini` dentro da pasta do jogo, como faz o `New-Package.ps1 -StartMap` |
