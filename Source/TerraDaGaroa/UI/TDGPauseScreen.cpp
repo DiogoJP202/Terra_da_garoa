@@ -7,6 +7,11 @@
 
 #define LOCTEXT_NAMESPACE "TDGInterface"
 
+FText UTDGPauseScreen::DescribeSituation() const
+{
+	return GetInterface().GetObjective();
+}
+
 TArray<FTDGChoice> UTDGPauseScreen::FindChoices()
 {
 	UTDGSaveSubsystem* Saves = UTDGSaveSubsystem::Find(*GetWorld());

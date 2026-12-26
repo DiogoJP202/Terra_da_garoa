@@ -90,6 +90,7 @@ void UTDGCameraDirectorComponent::EnterCloseUp(AActor& Subject)
 {
 	CloseUp = &Subject;
 	CutTo(&Subject);
+	OnCloseUpChanged.Broadcast();
 }
 
 void UTDGCameraDirectorComponent::LeaveCloseUp()
@@ -99,6 +100,7 @@ void UTDGCameraDirectorComponent::LeaveCloseUp()
 	{
 		CutTo(ActiveZone->GetCamera());
 	}
+	OnCloseUpChanged.Broadcast();
 }
 
 void UTDGCameraDirectorComponent::CutTo(AActor* ViewTarget)

@@ -149,6 +149,9 @@ struct FTDGKeyboardPlayer
 		return false;
 	}
 
+	/** A tecla de interagir está apertada. Use ainda precisa rodar para soltá-la. */
+	bool IsPressing() const { return PressedAt >= 0.f; }
+
 private:
 	/** Tempo entre ver o texto e apertar. */
 	static constexpr float ReactionSeconds = 0.2f;

@@ -51,6 +51,9 @@ public:
 	/** Volta ao começo da partida, sem apagar nada do disco. */
 	void StartOver();
 
+	/** A partida acabou. O primeiro mapa dela abre de novo e pergunta como começar. */
+	void ReturnToTitle();
+
 	void ReturnToRecord();
 
 	/** O jogador já escolheu entre continuar e começar. */

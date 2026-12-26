@@ -9,6 +9,8 @@
 #include "Components/Image.h"
 #include "Documents/TDGDocumentDefinition.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
+#include "Environment/TDGGoal.h"
 #include "Health/TDGHealthComponent.h"
 #include "Inspection/TDGInspectionStage.h"
 #include "Inspection/TDGInspectionView.h"
@@ -23,6 +25,7 @@
 #include "Sound/SoundBase.h"
 #include "UI/TDGCodeLockScreen.h"
 #include "UI/TDGDocumentsScreen.h"
+#include "UI/TDGEndScreen.h"
 #include "UI/TDGHudWidget.h"
 #include "UI/TDGInspectionScreen.h"
 #include "UI/TDGInventoryScreen.h"
@@ -53,23 +56,53 @@ void UTDGInterfaceComponent::BeginPlay()
 		Hud->ShowMessage(FText::GetEmpty());
 	}
 	UpdatePrompt();
-	if (StartClass)
-	{
-		GetWorld()->GetSubsystem<UTDGWorldStateSubsystem>()->OnReady.AddUObject(this, &UTDGInterfaceComponent::HandleWorldReady);
-	}
+	GetPlayer().GetCameraDirector()->OnCloseUpChanged.AddUObject(this, &UTDGInterfaceComponent::UpdatePrompt);
+	GetWorld()->GetSubsystem<UTDGWorldStateSubsystem>()->OnReady.AddUObject(this, &UTDGInterfaceComponent::HandleWorldReady);
 }
 
 void UTDGInterfaceComponent::HandleWorldReady()
 {
-	const UTDGSaveSubsystem* Saves = UTDGSaveSubsystem::Find(*GetWorld());
-	if (Saves && !Saves->HasStarted())
+	if (TActorIterator<ATDGGoal> It(GetWorld()); It)
 	{
-		Show(Prepare(StartClass));
+		Goal = *It;
+		Goal->OnReached.AddUObject(this, &UTDGInterfaceComponent::HandleGoalReached);
+	}
+	const UTDGSaveSubsystem* Saves = UTDGSaveSubsystem::Find(*GetWorld());
+	if (Saves && !Saves->HasStarted() && Show(Prepare(StartClass)))
+	{
+		return; // O objetivo espera a escolha.
+	}
+	AnnounceObjective();
+}
+
+void UTDGInterfaceComponent::HandleGoalReached()
+{
+	UTDGEndScreen* End = Prepare(EndClass);
+	if (End)
+	{
+		End->SetEnding(Goal->GetEnding());
+	}
+	bEndWaits = !Show(End);
+}
+
+FText UTDGInterfaceComponent::GetObjective() const
+{
+	return Goal.IsValid() && Body.IsValid() ? Goal->GetObjective(*Body) : FText::GetEmpty();
+}
+
+void UTDGInterfaceComponent::AnnounceObjective()
+{
+	const FText Objective = GetObjective();
+	if (!Objective.EqualTo(Announced))
+	{
+		Announced = Objective;
+		ShowMessage(Objective);
 	}
 }
 
 void UTDGInterfaceComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	bEndWaits = false;
 	Follow(nullptr);
 	if (Screen)
 	{
@@ -220,6 +253,7 @@ void UTDGInterfaceComponent::Close()
 	Play(CloseSound);
 	GiveControlsBack();
 	UpdatePrompt();
+	AnnounceObjective();
 }
 
 void UTDGInterfaceComponent::TakeControls()
@@ -263,6 +297,10 @@ void UTDGInterfaceComponent::Unblock(const UObject& Reason)
 {
 	Blockers.Remove(&Reason);
 	UpdatePrompt();
+	if (bEndWaits && !IsBlocked())
+	{
+		HandleGoalReached();
+	}
 }
 
 void UTDGInterfaceComponent::HandleInteracted(AActor&, const FTDGInteractionResult& Result)
@@ -349,11 +387,18 @@ void UTDGInterfaceComponent::ShowMessage(const FText& Message)
 
 void UTDGInterfaceComponent::UpdatePrompt()
 {
-	if (Hud)
+	if (!Hud)
 	{
-		const ITDGInteractable* Target = Body.IsValid() && !IsOpen() && !IsBlocked() ? Cast<ITDGInteractable>(Body->GetInteraction()->GetFocus()) : nullptr;
-		Hud->SetPrompt(Target ? Target->GetInteractionText() : FText::GetEmpty());
+		return;
 	}
+	// De perto, o alvo é o que o jogador tem na mão.
+	const AActor* Target = GetPlayer().GetCameraDirector()->GetCloseUp();
+	if (!Target && Body.IsValid() && !IsBlocked())
+	{
+		Target = Body->GetInteraction()->GetFocus();
+	}
+	const ITDGInteractable* Usable = IsOpen() ? nullptr : Cast<ITDGInteractable>(Target);
+	Hud->SetPrompt(Usable ? Usable->GetInteractionText() : FText::GetEmpty());
 }
 
 void UTDGInterfaceComponent::Play(USoundBase* Sound) const

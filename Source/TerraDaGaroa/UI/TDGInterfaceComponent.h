@@ -6,6 +6,7 @@
 #include "TDGInterfaceComponent.generated.h"
 
 class ATDGCharacter;
+class ATDGGoal;
 class ATDGInspectionStage;
 class ATDGPlayerController;
 class UImage;
@@ -13,6 +14,7 @@ class USoundBase;
 class UTDGCodeLockScreen;
 class UTDGDocumentDefinition;
 class UTDGDocumentsScreen;
+class UTDGEndScreen;
 class UTDGHudWidget;
 class UTDGInspectionScreen;
 class UTDGInventoryScreen;
@@ -66,6 +68,9 @@ public:
 	void ShowResult(const FTDGInteractionResult& Result);
 	void ShowMessage(const FText& Message);
 
+	/** O que falta fazer neste mapa. Vazio em um mapa sem objetivo. */
+	FText GetObjective() const;
+
 	/**
 	 * Enquanto alguém bloqueia, nenhuma tela abre, e a que estiver aberta se fecha. É para quem já
 	 * tem o jogador ocupado: uma ligação, a captura, a troca de mapa.
@@ -100,6 +105,12 @@ private:
 
 	/** Tudo nasceu e está no lugar. Quem acabou de abrir o jogo escolhe entre continuar e começar. */
 	void HandleWorldReady();
+
+	/** Mostra o final. Se algo ocupa o jogador na chegada, mostra assim que ele estiver livre. */
+	void HandleGoalReached();
+
+	/** Diz o objetivo quando ele muda, e uma vez a quem chega. */
+	void AnnounceObjective();
 
 	void HandleInteracted(AActor& Target, const FTDGInteractionResult& Result);
 
@@ -143,6 +154,9 @@ private:
 
 	UPROPERTY(EditDefaultsOnly, Category = "TDG")
 	TSubclassOf<UTDGPauseScreen> PauseClass;
+
+	UPROPERTY(EditDefaultsOnly, Category = "TDG")
+	TSubclassOf<UTDGEndScreen> EndClass;
 
 	UPROPERTY(EditDefaultsOnly, Category = "TDG|Sound")
 	TObjectPtr<USoundBase> OpenSound;
@@ -190,5 +204,13 @@ private:
 	TWeakObjectPtr<const UTDGObjectDefinition> StagedObject;
 
 	TWeakObjectPtr<ATDGCharacter> Body;
+	TWeakObjectPtr<ATDGGoal> Goal;
+
+	/** O último objetivo dito ao jogador. */
+	FText Announced;
+
+	/** O jogador chegou ao objetivo e ainda não viu o final. */
+	bool bEndWaits = false;
+
 	TSet<TWeakObjectPtr<const UObject>> Blockers;
 };

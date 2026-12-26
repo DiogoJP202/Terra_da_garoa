@@ -82,6 +82,23 @@ struct FTDGFoundationScene : FTDGScreenSteps
 		Then([this](FAutomationTestBase&) { Hands.HoldOnly(*Stage.Player, {}); }, 0.1f);
 	}
 
+	static FKey GetDigitKey(TCHAR Digit)
+	{
+		static const FKey Row[] = { EKeys::Zero, EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine };
+		return Row[Digit - TEXT('0')];
+	}
+
+	/** Os algarismos de um texto, na ordem. */
+	static FString FindDigits(const FText& Text)
+	{
+		FString Digits;
+		for (const TCHAR Letter : Text.ToString())
+		{
+			Digits += FChar::IsDigit(Letter) ? FString::Chr(Letter) : FString();
+		}
+		return Digits;
+	}
+
 	/** Sai da tela de início para uma partida nova. */
 	void NewGame()
 	{

@@ -12,12 +12,10 @@ class UTDGStartScreen : public UTDGChoiceScreen
 {
 	GENERATED_BODY()
 
-public:
-	virtual bool HandleCommand(ETDGMenuCommand Command) override;
-
 protected:
 	virtual TArray<FTDGChoice> FindChoices() override;
 	virtual FText DescribeSituation() const override { return Situation; }
+	virtual bool HasGameBehind() const override { return false; }
 
 private:
 	static FText Describe(const TDGSaveFile::FFound& Found);

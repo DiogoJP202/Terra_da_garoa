@@ -18,6 +18,7 @@
 #include "Sound/TDGEarComponent.h"
 #include "Sound/TDGNoise.h"
 #include "Sound/TDGPortalComponent.h"
+#include "UI/TDGInterfaceComponent.h"
 
 #define LOCTEXT_NAMESPACE "TDGPrototype"
 
@@ -83,6 +84,10 @@ void ATDGPrototypePayphone::BindInput()
 
 FText ATDGPrototypePayphone::GetInteractionText() const
 {
+	if (IsInUse())
+	{
+		return LOCTEXT("LeavePayphone", "Largar o fone");
+	}
 	return Call->GetState() == ETDGCallState::HungUp ? InteractionText : LOCTEXT("BackToPayphone", "Voltar ao fone");
 }
 
@@ -98,7 +103,7 @@ FTDGInteractionResult ATDGPrototypePayphone::HandleInteraction(AActor* Interacto
 	MoveHandset(ETDGHandsetPlace::InHand);
 	MakeNoise(ETDGNoiseKind::PhoneHook, Body);
 	Call->PickUp();
-	return FTDGInteractionResult::Done();
+	return FTDGInteractionResult::Done(LOCTEXT("HowToDial", "Os números do teclado discam o ramal."));
 }
 
 void ATDGPrototypePayphone::Leave()
@@ -184,6 +189,10 @@ void ATDGPrototypePayphone::Press(int32 Digit)
 	{
 		Typed.AppendInt(Digit);
 		Motion.Press(Digit);
+		if (const ATDGPlayerController* Player = User->GetController<ATDGPlayerController>())
+		{
+			Player->GetInterface()->ShowMessage(FText::Format(LOCTEXT("Dialled", "Ramal {0}"), FText::FromString(Typed)));
+		}
 	}
 }
 

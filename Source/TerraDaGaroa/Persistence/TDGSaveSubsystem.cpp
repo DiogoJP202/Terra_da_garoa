@@ -167,6 +167,12 @@ void UTDGSaveSubsystem::StartOver()
 	Open(Map);
 }
 
+void UTDGSaveSubsystem::ReturnToTitle()
+{
+	StartOver();
+	FirstMap.Reset();
+}
+
 void UTDGSaveSubsystem::ReturnToRecord()
 {
 	if (Record)

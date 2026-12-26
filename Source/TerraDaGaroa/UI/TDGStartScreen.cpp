@@ -8,12 +8,6 @@
 
 #define LOCTEXT_NAMESPACE "TDGInterface"
 
-bool UTDGStartScreen::HandleCommand(ETDGMenuCommand Command)
-{
-	// Atrás desta tela ainda não há partida para onde voltar.
-	return Super::HandleCommand(Command) || Command == ETDGMenuCommand::Back || Command == ETDGMenuCommand::Close;
-}
-
 FText UTDGStartScreen::Describe(const TDGSaveFile::FFound& Found)
 {
 	switch (Found.Status)

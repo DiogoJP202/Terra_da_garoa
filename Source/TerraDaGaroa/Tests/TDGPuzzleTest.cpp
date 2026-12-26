@@ -287,10 +287,7 @@ namespace TDGPuzzleTest
 					Find<ATDGWorldItem>(Label).Interact(&Body());
 				}
 				Body().GetInventory()->Combine(SlotOf(TEXT("PhotoLeft")), SlotOf(TEXT("PhotoRight")));
-				for (const TCHAR Letter : Card<UTDGItemDefinition>(TEXT("Photo")).Points[0].Finding.ToString())
-				{
-					Number += FChar::IsDigit(Letter) ? FString::Chr(Letter) : FString();
-				}
+				Number = FindDigits(Card<UTDGItemDefinition>(TEXT("Photo")).Points[0].Finding);
 				Test.TestEqual(TEXT("O verso da foto dá um número para cada roda"), Number.Len(), Puzzle().GetLength());
 				Test.TestTrue(TEXT("Ninguém mexeu no cadeado"), Puzzle().GetState(&Body()) == ETDGPuzzleState::Available);
 				StandBefore(Drawer());
@@ -330,10 +327,9 @@ namespace TDGPuzzleTest
 			OpenPadlock();
 			Then([this](FAutomationTestBase&)
 			{
-				static const FKey Row[] = { EKeys::Zero, EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine };
 				for (const TCHAR Digit : Number)
 				{
-					Press(Row[Digit - TEXT('0')]);
+					Press(GetDigitKey(Digit));
 				}
 				Press(EKeys::Enter);
 			});

@@ -64,7 +64,7 @@ void ATDGOpening::OnConstruction(const FTransform& Transform)
 	RouteBlock->SetRelativeLocation(FVector(0.0, 0.0, Middle));
 	RouteBlock->SetBoxExtent(FVector(LeafThickness, Width, Height) * 0.5);
 	Hinge->SetRelativeLocation(FVector(0.0, Side * Width * 0.5, 0.0));
-	Mesh->SetRelativeLocation(FVector(0.0, -Side * Width * 0.5, Middle));
+	Mesh->SetRelativeLocationAndRotation(FVector(0.0, -Side * Width * 0.5, Middle), FRotator(0.0, bHingeOnRight ? 180.0 : 0.0, 0.0));
 	Mesh->SetRelativeScale3D(FVector(LeafThickness, Width - LeafGap * 2.0, Height - LeafGap * 2.0) / 100.0);
 }
 

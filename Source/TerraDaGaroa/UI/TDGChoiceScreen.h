@@ -39,6 +39,9 @@ protected:
 	/** O que fica escrito embaixo das respostas enquanto a tela não pergunta de novo. */
 	virtual FText DescribeSituation() const { return FText::GetEmpty(); }
 
+	/** Falso para uma tela que não tem partida para onde voltar. Nela, só uma resposta tira o jogador daqui. */
+	virtual bool HasGameBehind() const { return true; }
+
 	void Quit();
 
 private:

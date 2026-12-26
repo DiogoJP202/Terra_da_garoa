@@ -13,4 +13,7 @@ class UTDGPauseScreen : public UTDGChoiceScreen
 
 protected:
 	virtual TArray<FTDGChoice> FindChoices() override;
+
+	/** O que o jogador veio fazer aqui. */
+	virtual FText DescribeSituation() const override;
 };

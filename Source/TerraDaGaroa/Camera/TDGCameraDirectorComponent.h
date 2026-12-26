@@ -34,10 +34,16 @@ public:
 	void LeaveCloseUp();
 	bool IsInCloseUp() const { return CloseUp.IsValid(); }
 
+	/** O que o jogador está usando de perto, ou nulo. */
+	AActor* GetCloseUp() const { return CloseUp.Get(); }
+
 	/** Direção horizontal da câmera da zona atual. É a referência do movimento relativo à câmera. */
 	float GetViewYaw() const;
 
 	FTDGOnCameraCut OnCameraCut;
+
+	/** Entrou em um close ou saiu dele. */
+	FSimpleMulticastDelegate OnCloseUpChanged;
 
 protected:
 	virtual void BeginPlay() override;

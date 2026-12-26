@@ -48,6 +48,13 @@ struct FTDGScreenSteps : FTDGCreatureScene
 		}, 0.f });
 	}
 
+	/** Esquece os passos que faltam, para a cena seguir por outro caminho. */
+	void DropSteps()
+	{
+		Steps.SetNum(Next);
+		RanAt = Clock;
+	}
+
 	/** Quem espera um mapa novo diz antes. Um que abre sem ninguém esperar é um erro. */
 	void ExpectNewWorld() { ++ExpectedWorlds; }
 

@@ -86,7 +86,7 @@ private:
 	UPROPERTY(VisibleAnywhere, Category = "TDG")
 	TObjectPtr<UTDGPersistentComponent> Persistent;
 
-	/** Eixo da dobradiça. A malha é filha dele e precisa ter 1 m de lado. */
+	/** Eixo da dobradiça. A malha é filha dele, precisa ter 1 m de lado, e a maçaneta dela fica em +Y. */
 	UPROPERTY(VisibleAnywhere, Category = "TDG")
 	TObjectPtr<USceneComponent> Hinge;
 

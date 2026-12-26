@@ -71,11 +71,13 @@ bool UTDGChoiceScreen::HandleCommand(ETDGMenuCommand Command)
 	case ETDGMenuCommand::Back:
 		if (Asked == INDEX_NONE)
 		{
-			return false;
+			return !HasGameBehind();
 		}
 		GetInterface().PlayMove();
 		Ask(INDEX_NONE);
 		return true;
+	case ETDGMenuCommand::Close:
+		return !HasGameBehind();
 	default:
 		return false;
 	}

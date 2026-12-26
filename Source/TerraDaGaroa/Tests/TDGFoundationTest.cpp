@@ -202,7 +202,7 @@ namespace TDGFoundationTest
 		}
 	};
 
-	/** Cada câmera com o jogador nela, e as telas de início, pausa e registro. Precisa de GPU e de -TDGShots. */
+	/** Cada câmera com o jogador nela, a ligação e as telas de início, pausa, registro e fim. Precisa de GPU e de -TDGShots. */
 	struct FShotsOfMapScene : FTDGFoundationScene
 	{
 		void Shot(const FString& Which, float After = 0.4f)
@@ -217,6 +217,13 @@ namespace TDGFoundationTest
 			Shot(TEXT("start"), 1.5f);
 			NewGame();
 			Then([this](FAutomationTestBase&) { Stage.Creature->Destroy(); });
+			Shot(TEXT("objective"), 0.5f);
+			Then([this](FAutomationTestBase&) { StandBefore(Find(TEXT("Orelhao"))); });
+			Then([this](FAutomationTestBase&) { Hands.HoldOnly(*Stage.Player, { EKeys::E }); }, 0.5f);
+			Then([this](FAutomationTestBase&) { Hands.HoldOnly(*Stage.Player, {}); }, 0.1f);
+			Tap(EKeys::Two);
+			Shot(TEXT("phone"), 0.2f); // A frase dura pouco: com imagem, o jogo corre mais que o relógio.
+			Tap(EKeys::E);
 			struct FView { const TCHAR* Name; double X; double Y; float Yaw; };
 			for (const FView& View : { FView{ TEXT("street-a"), 300, -200, 90 }, FView{ TEXT("street-b"), 1500, -250, 0 }, FView{ TEXT("reception"), 320, 260, 90 }, FView{ TEXT("office"), 830, 420, 180 },
 				FView{ TEXT("archive"), 1580, 420, 0 }, FView{ TEXT("corridor-a"), 480, 750, 0 }, FView{ TEXT("corridor-b"), 1400, 740, 180 }, FView{ TEXT("deposit"), 1080, 1050, 180 }, FView{ TEXT("copa"), 445, 1010, -90 } })
@@ -263,6 +270,10 @@ namespace TDGFoundationTest
 			}, 0.4f);
 			UntilNewWorld();
 			Shot(TEXT("start-continue"), 1.5f);
+			Then([this](FAutomationTestBase&) { ExpectNewWorld(); Press(EKeys::Enter); }, 0.4f);
+			UntilNewWorld();
+			Then([this](FAutomationTestBase&) { Find<ATDGInteractableActor>(TEXT("Pasta_32")).Interact(&Body()); Stand(1500, -300); }, 0.5f);
+			Shot(TEXT("end"), 1.f);
 			Then([this](FAutomationTestBase&) { TDGSaveFile::Delete(Saves().GetFileName()); }, 0.4f);
 		}
 	};
